@@ -207,3 +207,8 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 
 - **Dotknięcie pola limitu zaznacza całą kwotę, więc wpisana zastępuje starą; drugie dotknięcie tylko stawia kursor (poprawa jednej cyfry).** Powód: kwota jest dosunięta do prawej, a dotknięcie pustego miejsca z lewej stawiało kursor przed nią, więc cyfry dopisywały się z przodu (500 → 22 500). *Odrzucone:* kursor zawsze na końcu (nadal trzeba kasować), węższe pole (trudniej trafić, kasowanie zostaje).
 - Zaznaczenie przy fokusie i jeszcze raz przy kliknięciu kończącym to samo dotknięcie, bo puszczenie palca w WebKit stawia kursor w miejscu dotknięcia. Sprawdzenie w scenariuszu zrzutów (`sprawdz_limit`): scenariusz kończy się błędem, gdy zapisana kwota się nie zgadza. (założenie)
+
+## 2026-11-29 – jedna gałąź `main` zamiast gałęzi `github`
+
+- **Jedna gałąź `main`, wysyłana na GitHub wprost; stara lokalna historia (z pamięcią Gradle ponad limit GitHuba) usunięta na dobre, nowa zaczyna się od historii z GitHuba.** Powód: dwie gałęzie to niepotrzebna komplikacja (wybór użytkownika: „upraszczajmy, wróćmy do jednego brancha”, „usuń starą historię i pilnuj nowej”). Zastępuje decyzję o gałęzi `github` z tego dnia. *Odrzucone:* stara historia zachowana lokalnie w zakładce; przepisanie całej historii (`git filter-repo`).
+- Pilnowanie nowej historii: bramka odrzuca pliki powyżej 5 MB (największy dziś plik ma 137 KB), a zasada każe sprawdzać każdy dodawany plik pod kątem prywatnych danych, bo każdy commit trafia na GitHub. (założenie: limit 5 MB)

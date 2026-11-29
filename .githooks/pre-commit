@@ -8,6 +8,17 @@ if [ -n "$bad" ]; then
   printf 'Bramka: w commicie jest plik z sekretami:\n%s\n' "$bad" >&2
   exit 1
 fi
+# Historia idzie wprost na GitHub: duży plik (np. pamięć Gradle, APK, nagranie) zostałby w niej na zawsze.
+LIMIT_BAJTOW=5000000
+duze=$(printf '%s\n' "$staged" | while IFS= read -r plik; do
+  [ -n "$plik" ] || continue
+  rozmiar=$(git cat-file -s ":$plik" 2>/dev/null) || continue
+  [ "$rozmiar" -gt "$LIMIT_BAJTOW" ] && printf '%s (%s B)\n' "$plik" "$rozmiar"
+done)
+if [ -n "$duze" ]; then
+  printf 'Bramka: za duży plik w commicie (limit %s B); dodaj go do .gitignore:\n%s\n' "$LIMIT_BAJTOW" "$duze" >&2
+  exit 1
+fi
 if git diff --cached -U0 | grep -qE '^\+.*-----BEGIN [A-Z ]*PRIVATE KEY-----'; then
   echo 'Bramka: w zmianach jest prywatny klucz (nagłówek BEGIN ... PRIVATE KEY).' >&2
   exit 1

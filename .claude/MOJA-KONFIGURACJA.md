@@ -26,12 +26,16 @@ Wszystko działa tylko w tym projekcie. Skill „sam” Claude włącza, gdy pas
 | Blokada gita | `.claude/hooks/blokada-gita.js` + wpis `PreToolUse` w `.claude/settings.json` | zatrzymuje push, `reset --hard`, kasowanie zmian, `branch -D`, `rebase`, `--no-verify` | usuń wpis `PreToolUse` z `.claude/settings.json` |
 | Izolacja | `.claude/settings.json` (`./zabezpiecz-projekt` ze startera, 2026-11-29) | sandbox dla Basha, odczyt i zapis tylko w projekcie, zakaz terminala/Chrome/pulpitu, sieć: rejestry pakietów | starter: `./edytor`, zakładka Uprawnienia |
 | Bez podpisu Claude | klucz `attribution` w `.claude/settings.json` | commity i PR bez `Co-Authored-By: Claude` i „Generated with Claude Code” | usuń klucz `attribution` |
-| Bramka przed commitem | `.githooks/pre-commit` (włącza ją `git config core.hooksPath .githooks`, robi to każde `./zbuduj`) | zatrzymuje commit z sekretami, z niedodanymi plikami kodu albo gdy `./zbuduj sprawdz` nie przechodzi | `git config --unset core.hooksPath` |
+| Bramka przed commitem | `.githooks/pre-commit` (włącza ją `git config core.hooksPath .githooks`, robi to każde `./zbuduj`) | zatrzymuje commit z sekretami, z plikiem ponad 5 MB, z niedodanymi plikami kodu albo gdy `./zbuduj sprawdz` nie przechodzi | `git config --unset core.hooksPath` |
 | Narzędzia do budowania | `narzedzia/Containerfile`, skrypt `zbuduj`; obraz, SDK Androida i biblioteki w `~/.cache/budzet-narzedzia/` | Rust, dx, Java, SDK Androida w kontenerze Podmana zamiast w systemie; kontener bez sieci (poza komendami z „pobierz”), telemetria dx i narzędzi Google wyłączona; komendy z siecią wypisują raport połączeń (`logi/`) | `./zbuduj usun-narzedzia` |
 
 Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
 
 ## Zmiany
+
+- 2026-11-29: jedna gałąź `main` wysyłana wprost na GitHub (bez gałęzi `github`, stara historia usunięta); bramka odrzuca pliki ponad 5 MB; zasada o prywatnych danych sprawdza każdy dodawany plik. Wpis o gałęzi `github` z tego dnia nieaktualny.
+
+- 2026-11-29: w `CLAUDE.md` (Pułapki) wysyłanie na GitHub: gałąź `github` (commit z drzewem `main`), push `git push origin github:main`, nigdy `main`.
 
 - 2026-11-29: wyjątek `adb *` w `sandbox.excludedCommands` (`.claude/settings.json`, wpisał użytkownik) – Claude steruje telefonem przez USB; w `CLAUDE.md` (część „Telefon”) nazwa aplikacji, folder budżetu na telefonie i `adb` tylko w prostej postaci. Wyłączenie: usuń `"adb *"` z listy.
 
