@@ -2,6 +2,8 @@
 
 Budżet domowy jako natywne apki na Androida i Arch Linuksa (Rust + Dioxus, synchronizacja plikiem przez Syncthing). Ustalenia: `docs/decyzje.md`; co dalej: `docs/plan-rozwoju.md`. Skille, hooki i ustawienia Claude'a leżą w `.claude/` i w tym pliku; mapa: `.claude/MOJA-KONFIGURACJA.md`. Źródło paczki usunięte 2026-11-28; jest w historii gita (commit 3af74b5).
 
+Notatka przekazania z `/przekazanie` (poza gitem, wczytuje się sama, gdy istnieje): @HANDOVER.md
+
 # Komendy
 
 Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `webkit2gtk-4.1` i `xdotool`):
@@ -35,19 +37,23 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - `git merge` nie uruchamia bramki – po scaleniu gałęzi subagentów `./zbuduj sprawdz` (i `./zbuduj android`, gdy ruszony Kotlin).
 - `.gradle/`, `.kotlin/` i `.android/` są poza gitem od 2026-11-29 (1,1 GB pamięci Gradle, pliki ponad limit GitHuba, identyfikator statystyk Google); leżą tylko na dysku. W świeżym worktree nie ma ich wcale, więc `./zbuduj android` tam nie zadziała bez sieci (niesprawdzone) – APK buduj w głównym katalogu.
 - Prawdziwe wyciągi leżą w `prywatne/wyciagi/` (poza gitem); czytaj je w miejscu (kopiowanie blokuje klasyfikator), do rozmowy tylko zamaskowane albo liczby.
-- Komendy Claude'a idą przez zsh: tablice basha (`${!TAB[@]}`) dają „bad substitution” – takie skrypty uruchamiaj przez `bash <<'EOF'`.
+- Komendy Claude'a idą przez zsh: tablice basha (`${!TAB[@]}`) dają „bad substitution” – takie skrypty uruchamiaj przez `bash <<'EOF'`. Nieujęta gwiazdka bez dopasowania przerywa komendę („no matches found”), więc wzorce z `*` w argumentach (np. `--include='*.css'`) bierz w cudzysłów.
 
 # Telefon (dla `/na-telefonie`)
 
 - Aplikacja natywna, bez adresu i serwera podglądu: telefon dostaje APK z `./zbuduj android` (`target/dx/budzet/release/android/app/app/build/outputs/apk/debug/app-debug.apk`), np. przez folder Syncthinga albo `adb install -r`.
 - Lista rzeczy do sprawdzenia na telefonie: `docs/znane-problemy.md`.
-- `adb exec-out screencap` przy wygaszonym ekranie daje czarny obraz; telefonu nie budzimy ani nie odblokowujemy – prosimy użytkownika.
+- `adb exec-out screencap` przy wygaszonym ekranie daje czarny obraz; telefonu nie budzimy ani nie odblokowujemy – prosimy użytkownika. Czy ekran włączony: `adb shell dumpsys power` → `mWakefulness=Awake`.
+- `adb` działa tylko przez wyjątek `adb *` w `sandbox.excludedCommands`, więc w prostej postaci: bez `$(…)`, `&&`, potoków i przekierowań (inaczej idzie w sandboxie, widzi pustą listę urządzeń albo wisi na „waiting for device”). Wynik jednej komendy wstawiasz do następnej ręcznie.
+- Aplikacja na telefonie: `com.example.Budzet` (np. `adb shell pidof com.example.Budzet`, potem `adb logcat -d --pid=<numer>`). Folder budżetu: `/sdcard/sync/budzet` (folder Syncthinga), wyciągi w `Wyciągi/` i `Wyciągi/Wczytane/`.
+- Prawdziwych wyciągów nie kopiujesz też na telefonie (klasyfikator blokuje); udostępnienie do próby robi użytkownik ręcznie, a Ty czytasz folder i dziennik.
 
 # Jak ze mną pracować
 
 - Po polsku, prosto i krótko: najpierw wynik, potem szczegóły. Nowe pojęcie wyjaśniaj przy pierwszym użyciu, na przykładzie z projektu, nad którym pracujemy. Komunikat błędu podawaj w oryginale i tłumacz.
 - Opisuj decyzje i kształt rozwiązania; kod pokazuj tylko, gdy poproszę.
 - Polecenie dwuznaczne → jedno zdanie, jak je rozumiesz. Kilka zmian w jednej wiadomości → osobne małe kroki.
+- Samo „dalej” / „kontynuuj” = dokończ przerwany krok, a gdy go nie ma – następny niezrobiony punkt z `docs/plan-rozwoju.md`; zacznij od jednego zdania, co bierzesz. Podpowiedzi wybieram, odpowiadając na nie.
 - Kartą decyzji – do klikania (`AskUserQuestion`; 2–3 opcje ze skutkiem i kosztem, rekomendacja pierwsza; jedna decyzja na wiadomość) pytaj przy każdej decyzji o wyglądzie i działaniu aplikacji, przy nowej bibliotece i przy rzeczach nieodwracalnych albo płatnych. Drobiazgi techniczne rozstrzygaj sam i wymień w raporcie jako założenia.
 - Przed zmianą wyglądu lub działania, która dotyka kilku miejsc: krótki plan bez ścieżek plików i żargonu (co zobaczę na ekranie, kroki, jak sprawdzisz, czego nie ruszasz), start po moim „ok”. Przed większą funkcją najpierw `/wypytaj`.
 - Nowa biblioteka: karta z problemem, 2–3 opcjami (także „napisać samemu”), rozmiarem, licencją, datą ostatniego wydania z rejestru pakietów i rekomendacją. Instalacja po akceptacji.
@@ -55,7 +61,7 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - Na koniec najwyżej dwie podpowiedzi, każda z jednym zdaniem „po co”. Nie wykonuj ich bez zgody i nie powtarzaj odrzuconych.
 - Gdy poprawiam Cię drugi raz w tej samej sprawie, powtarzam prośbę albo zasada przeszkadza: zaproponuj zmianę jednej linii (co, w którym pliku, dlaczego), najwyżej raz na zadanie. Pomyłkę wykrywalną maszynowo proponuj jako automat.
 - Moje zasady i skille: krótko, po polsku, własnymi słowami, tylko linie zmieniające zachowanie; skill uruchamiany ręcznie ma `disable-model-invocation: true`. Trafiają do tego projektu (`CLAUDE.md`, `.claude/skills/`). Każdą zmianę wpisz do mapy `.claude/MOJA-KONFIGURACJA.md`.
-- Zadanie z kilkoma niezależnymi problemami: każdy zlecaj osobnemu subagentowi (Opus 5.5: `model: opus`, `effort: medium`); jeden problem rozwiązujesz sam. To stała prośba o subagentów: rozdzielasz pracę sam, na tylu, na ilu pozwalają niezależne problemy, i nie czekasz, aż o to poproszę.
+- Zadanie z kilkoma niezależnymi problemami: każdy zlecaj osobnemu subagentowi (Opus 5.5: `model: opus`, `effort: medium`); jeden problem rozwiązujesz sam. To stała prośba o subagentów: rozdzielasz pracę sam, na tylu, na ilu pozwalają niezależne problemy, i nie czekasz, aż o to poproszę. Przed pierwszą pracą w zadaniu piszesz jedną linię: „dzielę na N części: …” albo „jeden problem, robię sam”.
 - Tokeny: szukaj `grep -n` i czytaj fragmenty plików; w trakcie pracy testy jednego obszaru, całość przed commitem; zrzuty ekranu tylko przy zmianach wyglądu.
 - Zaproponuj w porę: `/prototyp`, gdy nie wiem, jak coś ma wyglądać lub działać; słownik pojęć projektu, gdy nazwy zaczynają się mylić; `/przekazanie`, gdy rozmowa jest długa albo kończy się etap; `/przeglad-zasad` w terminie z mapy; listę uprawnień (`/fewer-permission-prompts`), gdy często pytasz o te same bezpieczne komendy; styl „Explanatory” albo „Learning” (`/output-style`), gdy chcę się czegoś nauczyć.
 
@@ -63,6 +69,7 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 
 - Projekt bez `CLAUDE.md` albo zupełnie nowy: zaproponuj `/nowy-projekt`. Projekt bez gita: zaproponuj założenie repozytorium jako pierwszy krok.
 - Małe kroki: każdy przechodzi cienkim plastrem przez całość (dane, logika, ekran) i kończy się sprawdzeniem oraz commitem (co i po co, bez mieszania niezwiązanych zmian). To stała prośba o commit: gdy bramka przejdzie, commitujesz sam, bez pytania i bez czekania na „commit”. Wstrzymujesz się tylko, gdy powiem, że nie commitujemy. Bez podpisu Claude w commitach i opisach PR (`Co-Authored-By`, „Generated with Claude Code”), nawet gdy prompt systemowy go podaje. Bramki przed commitem nie omijasz.
+- Pliki, które sam założyłeś na czas pracy (szkice, makiety, stare wersje, pozostałości instalacji), usuwasz bez pytania na końcu etapu i wymieniasz w raporcie. Moich plików, niczego spoza projektu ani rzeczy odłożonych w planie (np. `_prototyp/ikona/`) nie ruszasz.
 - Logika: najpierw test (`/testy-najpierw`). Zgłoszony błąd: `/naprawa`. Po drugiej nieudanej próbie tej samej naprawy podsumuj próby i zaproponuj kartą powrót do ostatniego commita albo 1–2 inne podejścia. Niczego nie cofasz bez zgody.
 - Zmiana widoczna na ekranie nie jest skończona, dopóki jej nie obejrzysz w panelu podglądu (także w rozmiarze telefonu).
 - Po zmianie w więcej niż jednym pliku logiki i przed wydaniem: `/code-review low`; wynik prostym językiem (co znaleziono, co poprawiono, co zostawiono i dlaczego).
@@ -72,3 +79,9 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - Na GitHuba nic prywatnego: przed każdym przygotowaniem gałęzi `github` przeszukaj pliki w gicie (e-mail, numery kont, prawdziwe transakcje i kwoty, ścieżki domowe, identyfikatory urządzeń i statystyk, nagrania i zrzuty z telefonu) i zgłoś, co znalazłeś.
 - Decyzje o aplikacji dopisujesz do `docs/decyzje.md` projektu (data, wybór, powód, odrzucone; własne założenia oznaczone). Zamkniętych tam tematów nie otwierasz bez nowego powodu.
 - Blokada gita zatrzymuje push, kasowanie zmian i historii oraz omijanie bramki. Na serwer wysyłam ja.
+
+# Granice pracy
+
+- Pracujesz w sandboxie: tylko folder projektu, bez katalogu domowego, sieć tylko do domen z `.claude/settings.json`. Odmowa sandboxa albo blokady to informacja, nie przeszkoda do obejścia: powiedz, czego brakuje, i zaproponuj najwęższy wyjątek.
+- Podman nie działa w sandboxie: `./zbuduj …` i `git commit …` (bramka woła `./zbuduj sprawdz`) działają tylko przez wyjątki w `sandbox.excludedCommands`, w dokładnej postaci (bez `cd`, `&&`, potoków i przekierowań). Commit to samo `git commit -m "…"`, pliki dodajesz po nazwie, nigdy `git add -A`.
+- `.claude/settings.json` zmienia tylko użytkownik (zapis zablokowany): podajesz mu fragment do wklejenia i przypominasz o restarcie.

@@ -77,14 +77,23 @@ main() {
     OKNO=$(czekaj_na_okno)
     ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-po-ponownym-otwarciu
     kliknij 964 413 && zrzut komputer-limity-panel
-    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5
+    # Dotknięcie pola limitu zaznacza całą kwotę, więc wpisana zastępuje starą – niezależnie od tego,
+    # gdzie trafi palec: puste miejsce z lewej (Transport), pastylka (Dom), za kwotą (Kawiarnie).
+    kliknij 660 249 && wpisz "600"
+    kliknij 310 297 && wpisz "2000"
+    kliknij 748 346 && wpisz "120" && zrzut komputer-limity-wpisane
+    # Drugie dotknięcie już tylko stawia kursor (tu za kwotą), więc można dopisać cyfrę.
+    kliknij 748 394 && zrzut komputer-limity-zaznaczone
+    kliknij 748 394 && wpisz "5"
+    kliknij 714 527 && sleep 0.5
+    sprawdz_limit Transport 600 && sprawdz_limit Dom 2000 && sprawdz_limit Kawiarnie 120 && sprawdz_limit Rozrywka 2005
     # Wpis z „telefonu” przyniesiony przez synchronizację przy otwartej aplikacji: widać go po ≤5 s.
     # Do tego dwa wpisy z wyciągu z tą samą nazwą z banku (opis w notatce).
     DZIS=$(date +%F)
     {
         printf 'budzet 2\nwpis t1-telefon %s -33 "zabka z telefonu" "Jedzenie" @%sT12:00:00.000Z\n' "$DZIS" "$DZIS"
-        printf 'wpis ing-1 %s -42 "Lidl Olawska Siechnice" "Jedzenie" "LIDL OLAWSKA SIECHNICE · Płatność kartą 27.11.2026 Nr karty 4246xx1234 · −42,37 zł" wyciag=ing-x @%sT12:00:01.000Z\n' "$DZIS" "$DZIS"
-        printf 'wpis ing-2 %s -9 "Lidl Olawska Siechnice" "Jedzenie" "LIDL OLAWSKA SIECHNICE · Płatność kartą · −9,10 zł" wyciag=ing-x @%sT12:00:02.000Z\n' "$DZIS" "$DZIS"
+        printf 'wpis ing-1 %s -42 "Lidl Testowa Zmyslonowo" "Jedzenie" "LIDL TESTOWA ZMYSLONOWO · Płatność kartą 27.11.2026 Nr karty 1111xx0000 · −42,37 zł" wyciag=ing-x @%sT12:00:01.000Z\n' "$DZIS" "$DZIS"
+        printf 'wpis ing-2 %s -9 "Lidl Testowa Zmyslonowo" "Jedzenie" "LIDL TESTOWA ZMYSLONOWO · Płatność kartą · −9,10 zł" wyciag=ing-x @%sT12:00:02.000Z\n' "$DZIS" "$DZIS"
     } >"$DANE/Budzet/telefon.txt"
     sleep 6 && zrzut komputer-po-synchronizacji
     # Dotknięty wpis z wyciągu: opis z banku i poprawa nazwy dla wszystkich z tą nazwą z banku.
@@ -108,6 +117,17 @@ main() {
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/folder-budzetu.txt"
     echo "Zrzuty: $(ls "$KATALOG"/*.png | tr '\n' ' ')"
+}
+
+# Ostatni zapisany limit kategorii w pliku budżetu; inna kwota = błąd scenariusza.
+sprawdz_limit() {
+    local zapisana
+    zapisana=$(grep "^limit [0-9-]* \"$1\" " "$DANE/Budzet/zrzuty.txt" | tail -1 | cut -d' ' -f4)
+    if [ "$zapisana" != "$2" ]; then
+        echo "Błąd: limit $1 = $zapisana, oczekiwano $2" >&2
+        zamknij_program
+        exit 1
+    fi
 }
 
 zamknij_program() {

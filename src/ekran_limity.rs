@@ -159,6 +159,9 @@ fn PanelLimitow(
             .collect::<Vec<_>>()
     });
     let mut bledne = use_signal(Vec::<&'static str>::new);
+    // Pole dostało fokus, a dotknięcie jeszcze się nie skończyło: kliknięcie zaznacza kwotę ponownie,
+    // bo puszczenie palca stawia kursor tam, gdzie dotknął. Następne dotknięcie już tylko ustawia kursor.
+    let mut swiezy_fokus = use_signal(|| false);
     let mut zapisz = move || {
         let odczytane: Vec<(&'static str, Option<i64>)> = pola
             .read()
@@ -204,7 +207,20 @@ fn PanelLimitow(
                         placeholder: "bez limitu",
                         "aria-label": "Limit: {kategoria}",
                         value: "{tekst}",
-                        oninput: move |zdarzenie| pola.write()[pozycja].1 = zdarzenie.value(),
+                        onfocus: move |_| {
+                            swiezy_fokus.set(true);
+                            zaznacz_cale_pole();
+                        },
+                        onclick: move |_| {
+                            if swiezy_fokus() {
+                                swiezy_fokus.set(false);
+                                zaznacz_cale_pole();
+                            }
+                        },
+                        oninput: move |zdarzenie| {
+                            swiezy_fokus.set(false);
+                            pola.write()[pozycja].1 = zdarzenie.value();
+                        },
                         onkeydown: move |zdarzenie| {
                             if zdarzenie.key() == Key::Enter {
                                 zapisz();
@@ -223,6 +239,16 @@ fn PanelLimitow(
             }
         }
     }
+}
+
+/// Zaznacza całą kwotę w polu z fokusem, żeby wpisana zastąpiła starą zamiast dopisać się do niej
+/// (kwota dosunięta do prawej: dotknięcie pustego miejsca z lewej stawiało kursor przed nią).
+fn zaznacz_cale_pole() {
+    spawn(async {
+        let _ = document::eval("document.activeElement?.select?.(); return true;")
+            .join::<bool>()
+            .await;
+    });
 }
 
 /// Kwota bez znaku i „zł”, z odstępami tysięcy jak w wierszu wpisu („1 000”).

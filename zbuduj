@@ -15,7 +15,10 @@ PLIK_RUCHU="$KATALOG_LOGOW/ruch.pcap"
 ANDROID_PAKIETY=("platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.3.13750724")
 
 main() {
-    git config core.hooksPath .githooks
+    # Zapis tylko przy braku: sandbox chroni .git/config, a odczyt działa wszędzie.
+    if [[ "$(git config --get core.hooksPath || true)" != .githooks ]]; then
+        git config core.hooksPath .githooks
+    fi
     KOMENDA="${1:-}"
     case "$KOMENDA" in
         odbuduj-narzedzia | aktualizuj-narzedzia | usun-narzedzia | "") ;;

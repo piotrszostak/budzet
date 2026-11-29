@@ -425,7 +425,7 @@ mod tests {
                 kwota_gr: -8710,
                 waluta: "PLN".to_string(),
                 kontrahent: "LIDL SKLEP 123".to_string(),
-                tytul: "Płatność kartą 27.11.2026 Nr karty 4246xx1234".to_string(),
+                tytul: "Płatność kartą 27.11.2026 Nr karty 1111xx0000".to_string(),
                 konto: "Konto Jana".to_string(),
                 zaksiegowana: false,
                 wlasny_przelew: false,

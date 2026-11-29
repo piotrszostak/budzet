@@ -24,7 +24,7 @@ Wszystko działa tylko w tym projekcie. Skill „sam” Claude włącza, gdy pas
 | `post-mortem` (sam) | `.claude/skills/post-mortem/`; wyniki w `~/.claude/post-mortem/` | analiza ostatnich sesji → propozycje skilli, zasad, automatów | usuń folder skilla |
 | Zasady pracy | `CLAUDE.md` (części „Jak ze mną pracować” i „Praca z kodem”) | styl rozmowy, karty decyzji, małe kroki z commitem, dziennik decyzji | usuń linię albo część z `CLAUDE.md` |
 | Blokada gita | `.claude/hooks/blokada-gita.js` + wpis `PreToolUse` w `.claude/settings.json` | zatrzymuje push, `reset --hard`, kasowanie zmian, `branch -D`, `rebase`, `--no-verify` | usuń wpis `PreToolUse` z `.claude/settings.json` |
-| Formatowanie po edycji | `.claude/hooks/formatuj.js` + wpis `PostToolUse` w `.claude/settings.json` | Prettier na pliku zmienionym przez Claude'a (tylko z konfiguracją Prettiera, bez Markdowna) | usuń wpis `PostToolUse` z `.claude/settings.json` |
+| Izolacja | `.claude/settings.json` (`./zabezpiecz-projekt` ze startera, 2026-11-29) | sandbox dla Basha, odczyt i zapis tylko w projekcie, zakaz terminala/Chrome/pulpitu, sieć: rejestry pakietów | starter: `./edytor`, zakładka Uprawnienia |
 | Bez podpisu Claude | klucz `attribution` w `.claude/settings.json` | commity i PR bez `Co-Authored-By: Claude` i „Generated with Claude Code” | usuń klucz `attribution` |
 | Bramka przed commitem | `.githooks/pre-commit` (włącza ją `git config core.hooksPath .githooks`, robi to każde `./zbuduj`) | zatrzymuje commit z sekretami, z niedodanymi plikami kodu albo gdy `./zbuduj sprawdz` nie przechodzi | `git config --unset core.hooksPath` |
 | Narzędzia do budowania | `narzedzia/Containerfile`, skrypt `zbuduj`; obraz, SDK Androida i biblioteki w `~/.cache/budzet-narzedzia/` | Rust, dx, Java, SDK Androida w kontenerze Podmana zamiast w systemie; kontener bez sieci (poza komendami z „pobierz”), telemetria dx i narzędzi Google wyłączona; komendy z siecią wypisują raport połączeń (`logi/`) | `./zbuduj usun-narzedzia` |
@@ -32,6 +32,18 @@ Wszystko działa tylko w tym projekcie. Skill „sam” Claude włącza, gdy pas
 Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
 
 ## Zmiany
+
+- 2026-11-29: wyjątek `adb *` w `sandbox.excludedCommands` (`.claude/settings.json`, wpisał użytkownik) – Claude steruje telefonem przez USB; w `CLAUDE.md` (część „Telefon”) nazwa aplikacji, folder budżetu na telefonie i `adb` tylko w prostej postaci. Wyłączenie: usuń `"adb *"` z listy.
+
+- 2026-11-29: w `CLAUDE.md` (pułapka o zsh) dopisek: wzorce z `*` w argumentach brać w cudzysłów (post-mortem: `zsh-gwiazdka`).
+
+- 2026-11-29: w `CLAUDE.md` (część „Praca z kodem”) zasada: własne pliki robocze (szkice, makiety, stare wersje, pozostałości instalacji) Claude usuwa sam na końcu etapu i wymienia w raporcie; pliki użytkownika i rzeczy odłożone w planie zostają (post-mortem: `smieci-po-pracy`).
+
+- 2026-11-29: w `CLAUDE.md` (część „O projekcie”) import `@HANDOVER.md` – notatka przekazania wczytuje się w każdej sesji bez polecenia; wyłączenie: usuń tę linię (post-mortem: `handover-recznie`).
+
+- 2026-11-29: w `CLAUDE.md` (część „Jak ze mną pracować”) zasada: samo „dalej” / „kontynuuj” = przerwany krok albo następny punkt z `docs/plan-rozwoju.md`; podpowiedzi tylko na odpowiedź (post-mortem: `dalej-bez-tresci`).
+
+- 2026-11-29: w `CLAUDE.md` (część „Jak ze mną pracować”, linia o subagentach) decyzja o podziale na subagentów jawnie, jedną linią przed pierwszą pracą w zadaniu (post-mortem: `subagenci-przypominani`). W `~/.claude/CLAUDE.md` `effort: high` → `effort: medium` zmienia użytkownik.
 
 - 2026-11-29: podagenci na Opus 5.5 z `effort: medium` (wcześniej `high`) – linia w `CLAUDE.md`, część „Jak ze mną pracować”.
 - 2026-11-29: w `CLAUDE.md` (część „O projekcie”) odnośnik do planu rozwoju `docs/plan-rozwoju.md`.

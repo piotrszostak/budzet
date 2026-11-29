@@ -388,20 +388,20 @@ mod tests {
             zmiany: vec![
                 z_wyciagu(
                     "w1",
-                    "Lidl Olawska Siechnice",
-                    "LIDL OLAWSKA SIECHNICE · Płatność kartą · −42,37 zł",
+                    "Lidl Testowa Zmyslonowo",
+                    "LIDL TESTOWA ZMYSLONOWO · Płatność kartą · −42,37 zł",
                     1,
                 ),
                 z_wyciagu(
                     "w2",
-                    "Lidl Olawska Siechnice",
-                    "LIDL OLAWSKA SIECHNICE · Płatność kartą · −9,10 zł",
+                    "Lidl Testowa Zmyslonowo",
+                    "LIDL TESTOWA ZMYSLONOWO · Płatność kartą · −9,10 zł",
                     2,
                 ),
                 z_wyciagu("w3", "Zabka", "ZABKA Z1 · Płatność kartą · −5,00 zł", 3),
                 Zmiana::Wpis {
                     id: "r1".into(),
-                    wpis: wpis(-12, "Lidl Olawska Siechnice", "Jedzenie"),
+                    wpis: wpis(-12, "Lidl Testowa Zmyslonowo", "Jedzenie"),
                     notatka: None,
                     wyciag: None,
                     czas: Czas(4),
@@ -415,17 +415,17 @@ mod tests {
                 .iter()
                 .map(|(nazwa, _)| *nazwa)
                 .collect::<Vec<_>>(),
-            ["Lidl", "Lidl", "Zabka", "Lidl Olawska Siechnice"]
+            ["Lidl", "Lidl", "Zabka", "Lidl Testowa Zmyslonowo"]
         );
         assert!(zmiany.iter().any(|zmiana| matches!(
             zmiana,
-            Zmiana::NazwaZBanku { surowa, nazwa, .. } if surowa == "LIDL OLAWSKA SIECHNICE" && nazwa == "Lidl"
+            Zmiana::NazwaZBanku { surowa, nazwa, .. } if surowa == "LIDL TESTOWA ZMYSLONOWO" && nazwa == "Lidl"
         )));
         // Notatka, znacznik wyciągu i kategoria zostają.
         let w1 = &budzet.wpisy()[0];
         assert_eq!(
             w1.notatka.as_deref(),
-            Some("LIDL OLAWSKA SIECHNICE · Płatność kartą · −42,37 zł")
+            Some("LIDL TESTOWA ZMYSLONOWO · Płatność kartą · −42,37 zł")
         );
         assert_eq!(w1.wyciag.as_deref(), Some("ing-1"));
         assert_eq!(w1.wpis.kategoria, "Jedzenie");

@@ -16,3 +16,27 @@ key.properties
 /.gradle/
 /.kotlin/
 /.android/
+# Ustawienia lokalne Claude Code
+.claude/settings.local.json
+# Wyniki /post-mortem (zawierają Twoje prompty)
+.post-mortem/
+
+# Zaślepki sandboxa Claude'a (puste, wskazują na /dev/null; wracają przy każdej komendzie)
+/.bash_profile
+/.bashrc
+/.gitconfig
+/.gitmodules
+/.mcp.json
+/.profile
+/.ripgreprc
+/.zprofile
+/.zshrc
+/.idea
+/.vscode
+/.claude/agents
+/.claude/commands
+/.claude/loop.md
+/.claude/output-styles
+/.claude/routines
+/.claude/scheduled_tasks.json
+/.claude/workflows
