@@ -1,0 +1,189 @@
+#!/usr/bin/env bash
+# Budowanie budżetu w kontenerze Podmana. Uruchom bez argumentów, żeby zobaczyć komendy.
+# Kontener domyślnie nie ma sieci; dostają ją tylko komendy z „pobierz” w nazwie.
+set -euo pipefail
+cd "$(dirname "$0")"
+
+OBRAZ=budzet-narzedzia
+CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/budzet-narzedzia"
+# Osobny magazyn obrazów projektu: `usun-narzedzia` czyści go w całości,
+# nie ruszając innych obrazów i kontenerów Podmana.
+PODMAN=(podman --root "$CACHE/podman" --runroot "${XDG_RUNTIME_DIR:-/tmp}/budzet-podman" --storage-driver btrfs)
+# Ruch komend z siecią: pasta zapisuje go do pliku, a narzedzia/polaczenia.py robi z niego raport.
+KATALOG_LOGOW="$CACHE/logi"
+PLIK_RUCHU="$KATALOG_LOGOW/ruch.pcap"
+ANDROID_PAKIETY=("platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.3.13750724")
+
+main() {
+    git config core.hooksPath .githooks
+    KOMENDA="${1:-}"
+    case "$KOMENDA" in
+        odbuduj-narzedzia | aktualizuj-narzedzia | usun-narzedzia | "") ;;
+        *) "${PODMAN[@]}" image exists "$OBRAZ" || zbuduj_obraz ;;
+    esac
+    case "${1:-}" in
+        linux)             zbuduj_linux ;;
+        uruchom)           zbuduj_linux && uruchom_linux ;;
+        android)           zbuduj_android bez_sieci ;;
+        android-pobierz)   zbuduj_android z_siecia ;;
+        android-pobierz-sdk) przygotuj_android ;;
+        pobierz)           z_siecia cargo fetch ;;
+        sprawdz)           bez_sieci bash -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test' ;;
+        testuj)            bez_sieci cargo test --lib -- "${@:2}" ;;
+        formatuj)          bez_sieci cargo fmt ;;
+        konsola)           bez_sieci bash ;;
+        sprawdz-apk)       sprawdz_apk "$2" ;;
+        odbuduj-narzedzia) zbuduj_obraz ;;
+        aktualizuj-narzedzia) zbuduj_obraz --pull --no-cache ;;
+        zrzut)             zbuduj_linux && bez_sieci bash narzedzia/zrzut.sh ;;
+        usun-narzedzia)    usun_narzedzia ;;
+        *)                 pomoc ;;
+    esac
+}
+
+pomoc() {
+    cat <<'TEKST'
+Bez sieci:
+./zbuduj linux             buduje program dla Linuksa
+./zbuduj uruchom           buduje i uruchamia program na tym komputerze
+./zbuduj android           buduje plik APK na telefon
+./zbuduj sprawdz           formatowanie, ostrzeżenia i testy (to samo co bramka)
+./zbuduj testuj [nazwa]    testy logiki (opcjonalnie tylko te z nazwą)
+./zbuduj formatuj          poprawia formatowanie kodu
+./zbuduj konsola           terminal w kontenerze z narzędziami
+./zbuduj zrzut             zrzuty ekranu apki (telefon i komputer) do target/zrzuty/
+
+Z siecią (tylko pobieranie):
+./zbuduj pobierz           pobiera biblioteki Rusta z Cargo.lock (crates.io)
+./zbuduj android-pobierz-sdk raz: pobiera SDK i NDK (warunki Google:
+                           https://developer.android.com/studio/terms)
+./zbuduj android-pobierz   buduje APK z siecią (pierwszy raz: Gradle pobiera swoje biblioteki)
+./zbuduj odbuduj-narzedzia dobudowuje kontener po zmianie przepisu (narzedzia/Containerfile)
+./zbuduj aktualizuj-narzedzia pobiera wszystkie narzędzia od nowa, w najnowszych wersjach
+
+Każda komenda z siecią wypisuje na końcu, z czym się łączyła (zapytania DNS
+i nowe połączenia), i zapisuje to w ~/.cache/budzet-narzedzia/logi/.
+
+./zbuduj usun-narzedzia    usuwa kontener i pobrane narzędzia
+TEKST
+}
+
+zbuduj_linux() {
+    bez_sieci dx build --release --platform linux
+    echo "Gotowe: $(sciezka_programu_linux)"
+}
+
+uruchom_linux() {
+    "$(sciezka_programu_linux)"
+}
+
+zbuduj_android() {
+    local tryb_sieci=$1
+    if [[ ! -d "$CACHE/android-sdk/ndk" ]]; then
+        echo "Brak SDK Androida. Najpierw: ./zbuduj android-pobierz-sdk" >&2
+        exit 1
+    fi
+    "$tryb_sieci" bash -c 'export NDK_HOME=$(ls -d "$ANDROID_HOME"/ndk/* | tail -1) && dx build --release --platform android --target aarch64-linux-android'
+    local apk
+    apk=$(find target/dx/budzet/release/android -name '*.apk' | head -1)
+    sprawdz_apk "$apk"
+    echo "Gotowe: $apk"
+}
+
+# Telefony mają procesory ARM; APK tylko z x86_64 (emulator) telefon odrzuca
+# komunikatem „App not installed”.
+sprawdz_apk() {
+    local apk=$1
+    local architektury
+    architektury=$(bez_sieci bash -c '"$(ls -d "$ANDROID_HOME"/build-tools/* | tail -1)"/aapt2 dump badging "$1" | sed -n "s/^native-code: //p"' _ "$apk")
+    if [[ "$architektury" != *arm64-v8a* ]]; then
+        echo "Błąd: APK nie ma kodu dla telefonów (arm64-v8a), tylko: ${architektury:-brak}" >&2
+        exit 1
+    fi
+}
+
+przygotuj_android() {
+    z_siecia bash -c 'android --no-metrics --sdk="$ANDROID_HOME" sdk install "$@"' _ "${ANDROID_PAKIETY[@]}"
+}
+
+usun_narzedzia() {
+    read -r -p "Usunąć obraz $OBRAZ i katalog $CACHE (SDK Androida, pobrane biblioteki)? [t/N] " odpowiedz
+    [[ "$odpowiedz" == "t" ]] || exit 0
+    "${PODMAN[@]}" system reset --force
+    rm -rf "$CACHE"
+}
+
+bez_sieci() {
+    w_kontenerze --network=none -e CARGO_NET_OFFLINE=true -- "$@"
+}
+
+z_siecia() {
+    z_zapisem_ruchu w_kontenerze --network="pasta:--pcap,$PLIK_RUCHU" -- "$@"
+}
+
+# Obraz bazowy Arch pobiera sam Podman poza kontenerem: tego ruchu zapis nie obejmuje.
+zbuduj_obraz() {
+    z_zapisem_ruchu "${PODMAN[@]}" build "$@" --network="pasta:--pcap,$PLIK_RUCHU" -t "$OBRAZ" narzedzia
+}
+
+z_zapisem_ruchu() {
+    echo "Uwaga: ta komenda korzysta z internetu; zapisuję, z czym się łączy." >&2
+    mkdir -p "$KATALOG_LOGOW"
+    rm -f "$PLIK_RUCHU"
+    local kod=0
+    "$@" || kod=$?
+    local raport
+    raport="$KATALOG_LOGOW/$(date +%F_%H%M%S)-$KOMENDA.txt"
+    if [[ -f "$PLIK_RUCHU" ]]; then
+        python3 -I narzedzia/polaczenia.py "$PLIK_RUCHU" > "$raport"
+        rm -f "$PLIK_RUCHU"
+        cat "$raport" >&2
+        echo "Raport połączeń: $raport" >&2
+    else
+        echo "Uwaga: nie powstał zapis ruchu sieciowego." >&2
+    fi
+    return "$kod"
+}
+
+w_kontenerze() {
+    local opcje=()
+    while [[ "$1" != "--" ]]; do opcje+=("$1"); shift; done
+    shift
+    mkdir -p "$CACHE/cargo" "$CACHE/android-sdk" "$CACHE/home"
+    wylacz_telemetrie
+    local terminal=()
+    [[ -t 0 ]] && terminal=(-it)
+    "${PODMAN[@]}" run --rm "${terminal[@]}" "${opcje[@]}" --userns=keep-id \
+        -v "$PWD:/projekt" -w /projekt \
+        -v "$CACHE/cargo:/cache/cargo" \
+        -v "$CACHE/home:/cache/home" -e HOME=/cache/home \
+        -v "$CACHE/android-sdk:/opt/android-sdk" \
+        -e DX_TELEMETRY_ENABLED=false \
+        -e ANDROID_CLI_ANALYTICS_URL=http://127.0.0.1:9/ -e ANDROID_CLI_CRASH_URL=http://127.0.0.1:9/ \
+        "$OBRAZ" "$@"
+}
+
+# Narzędzia zbierają statystyki i raporty błędów do wysłania:
+# - dx (dx-cli-stats.dioxus.dev); sam też pobiera narzędzia z GitHuba,
+# - android od Google (play.google.com/log) i wtyczka Androida w Gradle (analytics.settings).
+# Ustawienia wyłączają zbieranie, adresy wysyłki z env wskazują donikąd, kolejki są czyszczone.
+wylacz_telemetrie() {
+    local katalog_dx="$CACHE/home/.local/share/.dx"
+    mkdir -p "$katalog_dx"
+    printf 'disable_telemetry = true\nno_downloads = true\n' > "$katalog_dx/settings.toml"
+    rm -rf "$katalog_dx/stats"
+
+    local katalog_android="$CACHE/home/.android"
+    mkdir -p "$katalog_android/cli"
+    printf '{"userId":"00000000-0000-0000-0000-000000000000","hasOptedIn":false,"debugDisablePublishing":true}\n' \
+        > "$katalog_android/analytics.settings"
+    rm -rf "$katalog_android/cli/analytics" "$katalog_android/metrics" "$CACHE/home/.java/.userPrefs/google"
+    # Narzędzie android samo sprawdza aktualizacje w sieci; data w przyszłości odkłada sprawdzanie.
+    echo 9999999999 > "$katalog_android/cli/last_update_check"
+}
+
+sciezka_programu_linux() {
+    find target/dx -type f -executable -path '*release/linux/app/*' -name budzet | head -1
+}
+
+main "$@"

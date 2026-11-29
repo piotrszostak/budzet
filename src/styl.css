@@ -1,0 +1,223 @@
+:root {
+  --tlo: #f4f4f1; --karta: #ffffff; --tekst: #1d1d1b; --szary: #6b6b66; --linia: #e2e2dc;
+  --akcent: #2f6f4f; --akcent-tekst: #ffffff; --wydatek: #b3261e; --wplyw: #2f6f4f; --chip: #ecece6;
+  /* kategorie: tło pastylki (-t) i tekst (-x), jak w makietach */
+  --zielony-t: #dbeddb; --zielony-x: #1c3829; --niebieski-t: #d3e5ef; --niebieski-x: #183347;
+  --pomar-t: #fadec9; --pomar-x: #49290e; --fiolet-t: #e8deee; --fiolet-x: #412454;
+  --roz-t: #f5e0e9; --roz-x: #4c2337; --zolty-t: #fdecc8; --zolty-x: #402c1b;
+  --braz-t: #eee0da; --braz-x: #442a1e; --szary-t: #e3e2e0; --szary-x: #32302c;
+  /* kolor kategorii na paskach i wykresach (-p) */
+  --zielony-p: #4f9a6a; --niebieski-p: #3d7fb8; --pomar-p: #d9792b; --fiolet-p: #8a5cb5; --roz-p: #c25a8a; --zolty-p: #c9a227; --braz-p: #9a6b52; --szary-p: #9b9a97;
+  --tor: #ececea; --ostrzez: #d9a400; --przekr: #d44c47; --hover: #f1f1ef;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tlo: #161615; --karta: #22221f; --tekst: #ecece6; --szary: #9a9a92; --linia: #33332f;
+    --akcent: #7cc6a0; --akcent-tekst: #10241a; --wydatek: #f28b82; --wplyw: #7cc6a0; --chip: #2e2e2a;
+    --zielony-t: #2b4a37; --zielony-x: #cfe8d5; --niebieski-t: #233f5c; --niebieski-x: #cfe3f5;
+    --pomar-t: #5c3a1e; --pomar-x: #fbe3cf; --fiolet-t: #41304f; --fiolet-x: #eadcf5;
+    --roz-t: #522c3e; --roz-x: #f7dbe7; --zolty-t: #56461e; --zolty-x: #fbeecb;
+    --braz-t: #4a3328; --braz-x: #f0dfd7; --szary-t: #373735; --szary-x: #d7d6d3;
+    --zielony-p: #5fb07d; --niebieski-p: #5a9bd4; --pomar-p: #e08a45; --fiolet-p: #a57dd0; --roz-p: #d77aa5; --zolty-p: #d8b43c; --braz-p: #b4846a; --szary-p: #8a8a87;
+    --tor: #333332; --ostrzez: #e6b93a; --przekr: #f08a84; --hover: #2a2a29;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst); font: 16px/1.4 system-ui, sans-serif; }
+
+.ekran { position: relative; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+.naglowek { display: flex; align-items: center; padding: 10px 8px 2px; }
+.naglowek .tytul { display: none; font-weight: 700; }
+.miesiac { flex: 1; font-weight: 600; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
+.miesiac button { background: none; border: none; color: var(--szary); font-size: 24px; padding: 4px 12px; }
+
+/* Telefon: trzy karty przesuwane w bok, zakładki u góry i kropki u dołu. */
+.zakladki { display: flex; gap: 4px; padding: 0 12px 6px; }
+.zakladki button { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; padding: 6px 0;
+  font: inherit; font-size: 14px; color: var(--szary); }
+.zakladki button.wl { color: var(--tekst); font-weight: 600; border-bottom-color: var(--akcent); }
+.karty { flex: 1; min-height: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.karty::-webkit-scrollbar { display: none; }
+.karty > section { flex: 0 0 100%; scroll-snap-align: start; overflow-y: auto; padding: 4px 12px 96px;
+  display: flex; flex-direction: column; gap: 12px; }
+.kropki { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 6px;
+  padding: 8px 0 10px; pointer-events: none; }
+.kropki i { width: 6px; height: 6px; border-radius: 3px; background: var(--linia); transition: width .2s; }
+.kropki i.wl { width: 18px; background: var(--akcent); }
+
+.karta, .lista { background: var(--karta); border: 1px solid var(--linia); border-radius: 12px; }
+.karta { padding: 14px 16px; }
+.karta h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--szary); }
+.lista { padding: 0 12px 6px; }
+.lista-gora { display: none; align-items: center; gap: 12px; padding-top: 12px; }
+.lista-gora h2 { margin: 0; font-size: 20px; }
+.nowy-wpis { margin-left: auto; border: none; background: var(--akcent); color: var(--akcent-tekst); border-radius: 8px;
+  padding: 6px 12px; font: inherit; font-weight: 600; cursor: pointer; }
+.nowy-wpis kbd { font: inherit; font-size: 11px; opacity: .75; margin-left: 6px; border: 1px solid currentColor;
+  border-radius: 3px; padding: 0 4px; }
+.filtr { display: none; flex-wrap: wrap; gap: 6px; padding: 10px 0 2px; }
+.filtr .pastylka { opacity: .55; }
+.filtr .pastylka.wl { opacity: 1; box-shadow: 0 0 0 1.5px var(--k-p); }
+.mini { display: flex; justify-content: space-between; font-size: 13px; color: var(--szary); padding: 0 4px; }
+.mini strong { color: var(--tekst); }
+.bilans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bilans div { font-size: 13px; color: var(--szary); }
+.bilans strong { display: block; font-size: 18px; color: var(--tekst); font-variant-numeric: tabular-nums; }
+
+/* Komputer: lista po lewej, podsumowanie i wykres w prawym panelu. */
+@media (min-width: 760px) {
+  .naglowek { display: grid; grid-template-columns: 1fr minmax(0, 280px) 1fr; padding: 10px 24px;
+    background: var(--karta); border-bottom: 1px solid var(--linia); }
+  .naglowek .tytul { display: block; }
+  .zakladki, .kropki, .mini { display: none; }
+  .karty { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr;
+    grid-template-areas: "wpisy podsumowanie" "wpisy wykres"; gap: 14px 24px; padding: 16px 24px 24px;
+    overflow: auto; align-content: start; max-width: 1240px; width: 100%; margin: 0 auto; }
+  .karty > section { overflow: visible; padding: 0; }
+  .karta-wpisy { grid-area: wpisy; }
+  .karta-podsumowanie { grid-area: podsumowanie; }
+  .karta-wykres { grid-area: wykres; }
+  .lista { padding: 0 16px 8px; }
+  .lista-gora { display: flex; }
+  .filtr { display: flex; }
+  .plus { display: none; }
+}
+
+.pusto { color: var(--szary); text-align: center; margin-top: 48px; }
+.dzien { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--szary);
+  padding: 14px 0 2px; text-transform: uppercase; letter-spacing: .03em; }
+.liczba { font-variant-numeric: tabular-nums; }
+.dzien .liczba { text-transform: none; }
+.wpis { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
+.wpis .opis { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.wpis .nazwa { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wpis .kwota { color: var(--tekst); }
+.wpis .kwota.wplyw { color: var(--wplyw); }
+.wpis .pastylka { font-size: 12px; padding: 0 6px; border-radius: 4px; line-height: 18px; }
+.kwota, .kw { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--wydatek); white-space: nowrap; }
+.wplyw { color: var(--wplyw); }
+
+.plus { position: absolute; right: 16px; bottom: 16px; width: 56px; height: 56px; border-radius: 16px; border: none;
+  background: var(--akcent); color: var(--akcent-tekst); font-size: 30px; box-shadow: 0 4px 12px rgb(0 0 0 / .25); }
+
+.zaslona { position: absolute; inset: 0; background: rgb(0 0 0 / .3); }
+.panel { position: absolute; left: 0; right: 0; bottom: 0; background: var(--karta); border-radius: 20px 20px 0 0;
+  padding: 16px 16px 24px; box-shadow: 0 -6px 24px rgb(0 0 0 / .2); }
+.uchwyt { width: 40px; height: 4px; border-radius: 2px; background: var(--linia); margin: 0 auto 12px; }
+.pole { width: 100%; font: inherit; font-size: 18px; padding: 12px; border: 2px solid var(--akcent); border-radius: 10px;
+  background: var(--karta); color: var(--tekst); }
+.podglad { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; min-height: 36px; }
+.chip { background: var(--chip); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.blad { color: var(--wydatek); font-size: 14px; }
+.wskazowka { font-size: 13px; color: var(--szary); margin-top: 8px; }
+
+.pastylka { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; padding: 4px 10px; font-size: 14px;
+  white-space: nowrap; background: var(--k-t); color: var(--k-x); }
+button.pastylka { border: none; font: inherit; font-size: 14px; cursor: pointer; }
+.wpis button.pastylka { font-size: 12px; }
+.panel h4 { margin: 0 0 4px; font-size: 16px; }
+.wybor-kat { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.wybor-kat .pastylka { padding: 8px 12px; }
+.pastylka.bez { outline: 1px dashed var(--szary); outline-offset: -1px; }
+.pastylka .ik { display: inline-flex; width: 1.05em; height: 1.05em; }
+.pastylka .ik svg { width: 100%; height: 100%; }
+
+/* Komunikat nad nagłówkiem (folder niedostępny, pominięte linijki pliku). */
+.komunikat {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 16px 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--zolty-t);
+  color: var(--zolty-x);
+  font-size: 14px;
+}
+.komunikat p { margin: 0 0 4px; flex: 1; }
+.komunikat button { border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: inherit; }
+
+/* Ekran wyboru folderu. */
+.ekran-folderu {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 48px 16px;
+}
+.ekran-folderu h1 { font-size: 22px; margin: 0 0 32px; }
+.ekran-folderu h2 { font-size: 18px; margin: 0 0 8px; }
+.ekran-folderu p { margin: 0 0 20px; line-height: 1.4; }
+.ekran-folderu .blad { color: var(--przekr); }
+.przycisk-folderu {
+  display: inline-block;
+  padding: 12px 20px;
+  border-radius: 12px;
+  background: var(--akcent);
+  color: var(--akcent-tekst);
+  font-weight: 600;
+  cursor: pointer;
+}
+.przycisk-folderu input { display: none; }
+.przycisk-folderu { border: 0; font: inherit; font-weight: 600; }
+.przycisk-cichy {
+  display: block;
+  margin: 16px 0 0;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--szary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.ekran-folderu .sciezka { color: var(--szary); font-size: 14px; word-break: break-all; margin-bottom: 12px; }
+.foldery {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 20px;
+  border: 1px solid var(--linia);
+  border-radius: 12px;
+  background: var(--karta);
+  max-height: 55vh;
+  overflow-y: auto;
+}
+.folder {
+  padding: 14px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--linia);
+  background: none;
+  font: inherit;
+  color: var(--tekst);
+  text-align: left;
+  cursor: pointer;
+}
+.folder:last-child { border-bottom: 0; }
+.folder:hover { background: var(--hover); }
+.folder.wyzej { color: var(--szary); }
+
+/* Wczytanie wyciągu z banku: przycisk w panelu „+” i pasek z wynikiem. */
+.przycisk-wyciagu { display: block; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--linia); border-radius: 10px;
+  text-align: center; font-size: 15px; color: var(--akcent); cursor: pointer;
+  width: 100%; box-sizing: border-box; background: none; font-family: inherit; }
+.przycisk-wyciagu:hover { background: var(--hover); }
+.przycisk-wyciagu input { display: none; }
+.pasek-wyciagu { position: absolute; left: 16px; right: 88px; bottom: 16px; display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px; border-radius: 12px; background: var(--tekst); color: var(--tlo); box-shadow: 0 4px 12px rgb(0 0 0 / .25); z-index: 1; }
+.pasek-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
+.pasek-tekst span { font-size: 12px; opacity: .8; }
+.pasek-cofnij { border: 0; background: none; color: inherit; text-decoration: underline; font: inherit; font-weight: 600; cursor: pointer; padding: 6px; }
+.pasek-zamknij { border: 0; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; padding: 4px; }
+@media (min-width: 760px) { .pasek-wyciagu { right: auto; max-width: 520px; } }
+
+/* Dotknięty wpis: pełny opis z banku pod polem nazwy. */
+.wpis { cursor: pointer; }
+.notatka { margin: 10px 0 0; font-size: 13px; color: var(--szary); overflow-wrap: anywhere; }
+
+/* Panele od dołu wysuwają się i chowają; zasłona pojawia się i znika (klasa „zamyka” – chowanie.rs). */
+@keyframes panel-wysun { from { transform: translateY(100%); } }
+@keyframes panel-schowaj { to { transform: translateY(100%); } }
+@keyframes zaslona-pokaz { from { opacity: 0; } }
+@keyframes zaslona-ukryj { to { opacity: 0; } }
+.panel { animation: panel-wysun .22s cubic-bezier(.2, .8, .2, 1); }
+.panel.zamyka { animation: panel-schowaj .18s ease-in forwards; }
+.zaslona { animation: zaslona-pokaz .22s ease-out; }
+.zaslona.zamyka { animation: zaslona-ukryj .18s ease-in forwards; }

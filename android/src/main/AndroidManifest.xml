@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Niewidoczne okno: otwiera systemowy wybór folderu i odbiera wynik. -->
+        <activity
+            android:name="pl.budzet.folder.WyborFolderuActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- Niewidoczne okno: otwiera systemowy wybór pliku (wyciąg z banku) i odbiera wynik. -->
+        <activity
+            android:name="pl.budzet.folder.WyborPlikuActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <!-- „Udostępnij → Budżet”: jeden plik CSV albo tekstowy (Pobrane podają CSV różnie). -->
+        <activity
+            android:name="pl.budzet.folder.UdostepnijActivity"
+            android:exported="true"
+            android:label="Budżet"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/*" />
+                <data android:mimeType="application/csv" />
+                <data android:mimeType="application/vnd.ms-excel" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

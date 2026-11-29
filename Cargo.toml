@@ -1,0 +1,19 @@
+[package]
+name = "budzet"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+dioxus = { version = "0.7.10", features = [] }
+# Lokalna data (strefa czasowa z czasem letnim) z systemu – już w projekcie przez dioxus-desktop.
+libc = "0.2.191"
+
+# Android: makro `manganis::ffi` dołącza moduł Kotlina z `android/` (wybór folderu);
+# manganis jest już w projekcie przez dioxus, ta sama wersja.
+[target.'cfg(target_os = "android")'.dependencies]
+manganis = "=0.7.10"
+
+[features]
+default = ["desktop"]
+desktop = ["dioxus/desktop"]
+mobile = ["dioxus/mobile"]

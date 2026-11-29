@@ -1,0 +1,65 @@
+/* Style karty: limity. */
+.limit-karta { margin-top: 12px; cursor: pointer; }
+.limit-karta h3 { display: flex; justify-content: space-between; align-items: center; }
+.limit-edytuj { font: inherit; font-weight: 500; color: var(--akcent); background: none; border: none; padding: 0; cursor: pointer; }
+.limit-pusto { margin: 4px 0; font-size: 14px; color: var(--szary); }
+
+.limit-wiersz { display: flex; gap: 10px; align-items: center; padding: 7px 0; }
+.limit-kolko { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  background: var(--k-t); color: var(--k-x); }
+.limit-kolko svg { width: 16px; height: 16px; }
+.limit-srodek { flex: 1; min-width: 0; }
+.limit-gora { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.limit-zostalo { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--szary); white-space: nowrap; }
+.limit-uwaga { display: inline-flex; }
+.limit-uwaga svg { width: 13px; height: 13px; }
+.limit-ostrz .limit-zostalo { color: var(--ostrzez); font-weight: 600; }
+.limit-przekr .limit-zostalo { color: var(--przekr); font-weight: 600; }
+
+/* Pasek: szary (żółty przy szybkim tempie) do limitu, czerwony tylko ponad limit, kreska tempa dziś. */
+.limit-tor { position: relative; height: 6px; border-radius: 3px; background: var(--tor); margin-top: 5px; }
+.limit-wydane { display: block; height: 100%; border-radius: 3px; background: var(--szary); opacity: .55; }
+.limit-ostrz .limit-wydane { background: var(--ostrzez); opacity: 1; }
+.limit-przekr .limit-wydane { border-radius: 3px 0 0 3px; }
+.limit-ponad { position: absolute; top: 0; bottom: 0; right: 0; background: var(--przekr); border-radius: 0 3px 3px 0; }
+.limit-kreska { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--tekst); border-radius: 1px; }
+.limit-ile { font-size: 11px; color: var(--szary); margin-top: 3px; }
+.limit-wiecej { font-size: 13px; color: var(--szary); text-align: center; padding-top: 4px; }
+
+/* Edycja: panel nad całym ekranem, także gdy karta siedzi w kontenerze przewijanym w bok. */
+.limit-zaslona { position: fixed; z-index: 10; cursor: auto; }
+.limit-panel { position: fixed; z-index: 11; max-height: 85dvh; overflow-y: auto; }
+.limit-panel h4 { margin-bottom: 12px; }
+.limit-edyt { display: grid; grid-template-columns: 1fr 110px; gap: 8px; align-items: center; padding: 6px 0; }
+.limit-edyt .pastylka { justify-self: start; }
+.limit-pole { width: 100%; font: inherit; padding: 6px 8px; border: 1px solid var(--linia); border-radius: 8px;
+  background: var(--tlo); color: var(--tekst); text-align: right; }
+.limit-pole:focus { outline: 2px solid var(--akcent); outline-offset: -1px; }
+.limit-pole.limit-zle { border-color: var(--przekr); }
+.limit-blad { margin-top: 8px; font-size: 14px; color: var(--przekr); }
+.limit-przyciski { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.limit-przyciski button { font: inherit; border: 1px solid var(--linia); background: none; color: var(--tekst);
+  border-radius: 8px; padding: 8px 14px; cursor: pointer; }
+.limit-przyciski .limit-glowny { background: var(--akcent); color: var(--akcent-tekst); border-color: var(--akcent); font-weight: 600; }
+
+@media (max-width: 759px) {
+  .limit-nadmiar { display: none; }
+}
+@media (min-width: 760px) {
+  .limit-wiecej { display: none; }
+  .limit-panel { left: 50%; right: auto; bottom: auto; top: 18vh; transform: translateX(-50%);
+    width: 520px; max-width: calc(100vw - 32px); border-radius: 14px; }
+  .limit-panel .uchwyt { display: none; }
+}
+
+/* Na komputerze okno limitów na środku: pojawia się z lekkim powiększeniem. */
+@keyframes okno-pokaz { from { opacity: 0; transform: translateX(-50%) scale(.96); } }
+@keyframes okno-ukryj { to { opacity: 0; transform: translateX(-50%) scale(.96); } }
+@media (min-width: 760px) {
+  .limit-panel { animation-name: okno-pokaz; }
+  .limit-panel.zamyka { animation-name: okno-ukryj; }
+}
+/* Ograniczony ruch w systemie: bez animacji. */
+@media (prefers-reduced-motion: reduce) {
+  .panel, .panel.zamyka, .zaslona, .zaslona.zamyka { animation: none; }
+}

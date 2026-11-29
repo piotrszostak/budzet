@@ -1,0 +1,561 @@
+//! Budżet w pamięci: zmiany ze wszystkich plików urządzeń i operacje użytkownika,
+//! które zwracają linijki do dopisania we własnym pliku urządzenia.
+
+use crate::kategorie::PamiecKategorii;
+use crate::limity::Limity;
+use crate::plik_danych::{Czas, WczytanyWyciag, Zmiana};
+use crate::scalanie::{Dane, PlikUrzadzenia, ZapisanyWpis, czas_zmiany, scal};
+use crate::szybki_wpis::Wpis;
+use crate::wczytanie_wyciagu::surowa_nazwa;
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct Budzet {
+    /// Nazwa tego urządzenia = nazwa jego pliku (np. „laptop” → laptop.txt).
+    urzadzenie: String,
+    pliki: Vec<PlikUrzadzenia>,
+    dane: Dane,
+    /// Ostatni czas nadany przez to urządzenie: kolejne zmiany mają zawsze późniejszy,
+    /// nawet gdy zegar się cofnie.
+    ostatni_czas: Czas,
+}
+
+impl Budzet {
+    pub fn nowy(urzadzenie: &str, mut pliki: Vec<PlikUrzadzenia>) -> Self {
+        if !pliki.iter().any(|plik| plik.urzadzenie == urzadzenie) {
+            pliki.push(PlikUrzadzenia {
+                urzadzenie: urzadzenie.to_string(),
+                zmiany: Vec::new(),
+            });
+        }
+        let ostatni_czas = pliki
+            .iter()
+            .filter(|plik| plik.urzadzenie == urzadzenie)
+            .flat_map(|plik| plik.zmiany.iter().map(czas_zmiany))
+            .max()
+            .unwrap_or(Czas(i64::MIN));
+        let dane = scal(&pliki);
+        Self {
+            urzadzenie: urzadzenie.to_string(),
+            pliki,
+            dane,
+            ostatni_czas,
+        }
+    }
+
+    pub(crate) fn nastepny_czas(&mut self, teraz: Czas) -> Czas {
+        self.ostatni_czas = teraz.max(Czas(self.ostatni_czas.0.saturating_add(1)));
+        self.ostatni_czas
+    }
+
+    pub(crate) fn zastosuj(&mut self, zmiany: Vec<Zmiana>) -> Vec<Zmiana> {
+        let wlasny = self
+            .pliki
+            .iter_mut()
+            .find(|plik| plik.urzadzenie == self.urzadzenie)
+            .expect("plik tego urządzenia dodany w Budzet::nowy");
+        wlasny.zmiany.extend(zmiany.iter().cloned());
+        self.dane = scal(&self.pliki);
+        zmiany
+    }
+
+    /// Podmienia pliki innych urządzeń na wczytane z folderu (np. po synchronizacji).
+    /// Własny plik zostaje z pamięci – każda zmiana trafia tam dopiero po zapisie na dysk.
+    /// `true`, gdy coś się zmieniło.
+    pub fn odswiez(&mut self, z_folderu: Vec<PlikUrzadzenia>) -> bool {
+        let wlasny = self
+            .pliki
+            .iter()
+            .find(|plik| plik.urzadzenie == self.urzadzenie)
+            .cloned()
+            .expect("plik tego urządzenia dodany w Budzet::nowy");
+        let mut pliki: Vec<PlikUrzadzenia> = z_folderu
+            .into_iter()
+            .filter(|plik| plik.urzadzenie != self.urzadzenie)
+            .collect();
+        pliki.push(wlasny);
+        let mut obecne = self.pliki.clone();
+        obecne.sort_by(|a, b| a.urzadzenie.cmp(&b.urzadzenie));
+        pliki.sort_by(|a, b| a.urzadzenie.cmp(&b.urzadzenie));
+        if pliki == obecne {
+            return false;
+        }
+        self.dane = scal(&pliki);
+        self.pliki = pliki;
+        true
+    }
+
+    pub fn urzadzenie(&self) -> &str {
+        &self.urzadzenie
+    }
+
+    pub fn wpisy(&self) -> &[ZapisanyWpis] {
+        &self.dane.wpisy
+    }
+
+    pub fn pamiec(&self) -> &PamiecKategorii {
+        &self.dane.pamiec
+    }
+
+    /// Wczytane wyciągi, każdy raz; wycofany ma `liczba_wpisow` 0.
+    pub fn wyciagi(&self) -> &[WczytanyWyciag] {
+        &self.dane.wyciagi
+    }
+
+    pub(crate) fn dane(&self) -> &Dane {
+        &self.dane
+    }
+
+    pub fn limity_na(&self, rok: i32, miesiac: u32) -> Limity {
+        self.dane.limity.na_miesiac(rok, miesiac)
+    }
+
+    pub fn czy_bez_limitow(&self) -> bool {
+        self.dane.limity.czy_puste()
+    }
+
+    /// Nowy wpis; zwraca zmiany do dopisania w pliku.
+    pub fn dodaj_wpis(&mut self, wpis: Wpis, teraz: Czas) -> Vec<Zmiana> {
+        let czas = self.nastepny_czas(teraz);
+        // Czas tego urządzenia nigdy się nie powtarza, więc z nazwą urządzenia daje
+        // identyfikator niepowtarzalny we wszystkich plikach.
+        let id = format!("{}-{}", w_systemie_36(czas.0), self.urzadzenie);
+        self.zastosuj(vec![Zmiana::Wpis {
+            id,
+            wpis,
+            notatka: None,
+            wyciag: None,
+            czas,
+        }])
+    }
+
+    /// Nowa kategoria wpisu `id` i zapamiętanie jej dla nazwy tego wpisu.
+    pub fn zmien_kategorie(&mut self, id: &str, kategoria: &str, teraz: Czas) -> Vec<Zmiana> {
+        let Some(zapisany) = self.dane.wpisy.iter().find(|zapisany| zapisany.id == id) else {
+            return Vec::new();
+        };
+        let mut wpis = zapisany.wpis.clone();
+        let notatka = zapisany.notatka.clone();
+        let wyciag = zapisany.wyciag.clone();
+        wpis.kategoria = kategoria.to_string();
+        let czas = self.nastepny_czas(teraz);
+        let poprawka = Zmiana::PoprawkaKategorii {
+            nazwa: wpis.nazwa.clone(),
+            kategoria: kategoria.to_string(),
+            czas,
+        };
+        self.zastosuj(vec![
+            Zmiana::Wpis {
+                id: id.to_string(),
+                wpis,
+                notatka,
+                wyciag,
+                czas,
+            },
+            poprawka,
+        ])
+    }
+
+    /// Nowa nazwa wpisu `id`. Wpis z wyciągu: nazwa dla wszystkich wpisów z tą samą
+    /// nazwą z banku i zapamiętana na kolejne wyciągi; ręczny wpis – tylko on.
+    pub fn zmien_nazwe(&mut self, id: &str, nowa: &str, teraz: Czas) -> Vec<Zmiana> {
+        let nowa = nowa.trim();
+        let Some(zapisany) = self.dane.wpisy.iter().find(|zapisany| zapisany.id == id) else {
+            return Vec::new();
+        };
+        if nowa.is_empty() || zapisany.wpis.nazwa == nowa {
+            return Vec::new();
+        }
+        let surowa = zapisany
+            .wyciag
+            .as_ref()
+            .and(zapisany.notatka.as_deref())
+            .map(|notatka| surowa_nazwa(notatka).to_string());
+        let z_ta_sama_nazwa_z_banku = |inny: &ZapisanyWpis| {
+            inny.wyciag.is_some() && inny.notatka.as_deref().map(surowa_nazwa) == surowa.as_deref()
+        };
+        let do_zmiany: Vec<ZapisanyWpis> = self
+            .dane
+            .wpisy
+            .iter()
+            .filter(|inny| {
+                inny.id == id
+                    || (surowa.is_some()
+                        && z_ta_sama_nazwa_z_banku(inny)
+                        && inny.wpis.nazwa != nowa)
+            })
+            .cloned()
+            .collect();
+        let czas = self.nastepny_czas(teraz);
+        let mut zmiany: Vec<Zmiana> = do_zmiany
+            .into_iter()
+            .map(|zapisany| Zmiana::Wpis {
+                id: zapisany.id,
+                wpis: Wpis {
+                    nazwa: nowa.to_string(),
+                    ..zapisany.wpis
+                },
+                notatka: zapisany.notatka,
+                wyciag: zapisany.wyciag,
+                czas,
+            })
+            .collect();
+        if let Some(surowa) = surowa {
+            zmiany.push(Zmiana::NazwaZBanku {
+                surowa,
+                nazwa: nowa.to_string(),
+                czas,
+            });
+        }
+        self.zastosuj(zmiany)
+    }
+
+    pub fn zapamietaj_kategorie(
+        &mut self,
+        nazwa: &str,
+        kategoria: &str,
+        teraz: Czas,
+    ) -> Vec<Zmiana> {
+        let czas = self.nastepny_czas(teraz);
+        self.zastosuj(vec![Zmiana::PoprawkaKategorii {
+            nazwa: nazwa.to_string(),
+            kategoria: kategoria.to_string(),
+            czas,
+        }])
+    }
+
+    /// Limit od miesiąca `rok`-`miesiac` w górę; 0 = bez limitu.
+    pub fn ustaw_limit(
+        &mut self,
+        rok: i32,
+        miesiac: u32,
+        kategoria: &str,
+        kwota_zl: i64,
+        teraz: Czas,
+    ) -> Vec<Zmiana> {
+        let czas = self.nastepny_czas(teraz);
+        self.zastosuj(vec![Zmiana::Limit {
+            rok,
+            miesiac,
+            kategoria: kategoria.to_string(),
+            kwota_zl: kwota_zl.max(0),
+            czas,
+        }])
+    }
+}
+
+fn w_systemie_36(liczba: i64) -> String {
+    const CYFRY: &[u8] = b"0123456789abcdefghijklmnopqrstuvwxyz";
+    let mut reszta = liczba.unsigned_abs();
+    let mut cyfry = Vec::new();
+    loop {
+        cyfry.push(CYFRY[(reszta % 36) as usize]);
+        reszta /= 36;
+        if reszta == 0 {
+            break;
+        }
+    }
+    if liczba < 0 {
+        cyfry.push(b'_');
+    }
+    cyfry.reverse();
+    String::from_utf8(cyfry).expect("same cyfry ASCII")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::data::Data;
+
+    fn wpis(kwota_zl: i64, nazwa: &str, kategoria: &str) -> Wpis {
+        Wpis {
+            kwota_zl,
+            nazwa: nazwa.into(),
+            kategoria: kategoria.into(),
+            data: Data::new(2026, 11, 28),
+        }
+    }
+
+    fn nazwy(budzet: &Budzet) -> Vec<(&str, &str)> {
+        budzet
+            .wpisy()
+            .iter()
+            .map(|z| (z.wpis.nazwa.as_str(), z.wpis.kategoria.as_str()))
+            .collect()
+    }
+
+    #[test]
+    fn dodany_wpis_widac_od_razu_i_w_zmianach_do_pliku() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        let zmiany = budzet.dodaj_wpis(wpis(-39, "biedra", "Jedzenie"), Czas(1000));
+        assert_eq!(nazwy(&budzet), vec![("biedra", "Jedzenie")]);
+        assert_eq!(zmiany.len(), 1);
+        let Zmiana::Wpis {
+            id,
+            wpis: zapisany,
+            czas,
+            ..
+        } = &zmiany[0]
+        else {
+            panic!("{zmiany:?}");
+        };
+        assert_eq!(zapisany.nazwa, "biedra");
+        assert_eq!(*czas, Czas(1000));
+        assert_eq!(budzet.wpisy()[0].id, *id);
+    }
+
+    #[test]
+    fn identyfikatory_sa_rozne_takze_miedzy_urzadzeniami() {
+        let mut laptop = Budzet::nowy("laptop", vec![]);
+        let mut telefon = Budzet::nowy("telefon", vec![]);
+        let a = laptop.dodaj_wpis(wpis(-1, "a", "Jedzenie"), Czas(1000));
+        let b = laptop.dodaj_wpis(wpis(-2, "b", "Jedzenie"), Czas(1000));
+        let c = telefon.dodaj_wpis(wpis(-3, "c", "Jedzenie"), Czas(1000));
+        let id = |zmiany: &[Zmiana]| match &zmiany[0] {
+            Zmiana::Wpis { id, .. } => id.clone(),
+            inna => panic!("{inna:?}"),
+        };
+        let (a, b, c) = (id(&a), id(&b), id(&c));
+        assert_ne!(a, b);
+        assert_ne!(a, c);
+        assert_ne!(b, c);
+        for id in [a, b, c] {
+            assert!(!id.contains([' ', '"']), "{id}");
+        }
+    }
+
+    #[test]
+    fn czas_zmian_rosnie_nawet_gdy_zegar_sie_cofnie() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        budzet.dodaj_wpis(wpis(-39, "biedra", "Jedzenie"), Czas(5000));
+        let zmiany = budzet.ustaw_limit(2026, 11, "Jedzenie", 900, Czas(4000));
+        let Zmiana::Limit { czas, .. } = zmiany[0] else {
+            panic!("{zmiany:?}");
+        };
+        assert_eq!(czas, Czas(5001));
+    }
+
+    #[test]
+    fn zmiana_kategorii_poprawia_wpis_i_zapamietuje_nazwe() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        budzet.dodaj_wpis(wpis(-12, "u Zdzicha", "Bez kategorii"), Czas(1000));
+        let id = budzet.wpisy()[0].id.clone();
+        let zmiany = budzet.zmien_kategorie(&id, "Kawiarnie", Czas(2000));
+        assert_eq!(nazwy(&budzet), vec![("u Zdzicha", "Kawiarnie")]);
+        assert_eq!(budzet.pamiec().zgadnij("U ZDZICHA"), "Kawiarnie");
+        assert_eq!(zmiany.len(), 2);
+        assert!(matches!(&zmiany[0], Zmiana::Wpis { id: zmieniony, .. } if *zmieniony == id));
+        assert!(
+            matches!(&zmiany[1], Zmiana::PoprawkaKategorii { kategoria, .. } if kategoria == "Kawiarnie")
+        );
+    }
+
+    #[test]
+    fn zmiana_kategorii_przenosi_notatke_i_znacznik_wyciagu() {
+        let z_wyciagu = PlikUrzadzenia {
+            urzadzenie: "telefon".into(),
+            zmiany: vec![Zmiana::Wpis {
+                id: "w1".into(),
+                wpis: wpis(-40, "Żabka", "Bez kategorii"),
+                notatka: Some("ŻABKA Z1234 39,99 PLN".into()),
+                wyciag: Some("ing-1".into()),
+                czas: Czas(500),
+            }],
+        };
+        let mut budzet = Budzet::nowy("laptop", vec![z_wyciagu]);
+        let zmiany = budzet.zmien_kategorie("w1", "Jedzenie", Czas(1000));
+        assert!(matches!(
+            &zmiany[0],
+            Zmiana::Wpis { notatka: Some(notatka), wyciag: Some(wyciag), .. }
+                if notatka == "ŻABKA Z1234 39,99 PLN" && wyciag == "ing-1"
+        ));
+        assert_eq!(budzet.wpisy()[0].wyciag.as_deref(), Some("ing-1"));
+    }
+
+    fn z_wyciagu(id: &str, nazwa: &str, notatka: &str, czas: i64) -> Zmiana {
+        Zmiana::Wpis {
+            id: id.into(),
+            wpis: wpis(-40, nazwa, "Jedzenie"),
+            notatka: Some(notatka.into()),
+            wyciag: Some("ing-1".into()),
+            czas: Czas(czas),
+        }
+    }
+
+    #[test]
+    fn nowa_nazwa_wpisu_z_wyciagu_dla_wszystkich_z_ta_nazwa_z_banku_i_zapamietana() {
+        let telefon = PlikUrzadzenia {
+            urzadzenie: "telefon".into(),
+            zmiany: vec![
+                z_wyciagu(
+                    "w1",
+                    "Lidl Olawska Siechnice",
+                    "LIDL OLAWSKA SIECHNICE · Płatność kartą · −42,37 zł",
+                    1,
+                ),
+                z_wyciagu(
+                    "w2",
+                    "Lidl Olawska Siechnice",
+                    "LIDL OLAWSKA SIECHNICE · Płatność kartą · −9,10 zł",
+                    2,
+                ),
+                z_wyciagu("w3", "Zabka", "ZABKA Z1 · Płatność kartą · −5,00 zł", 3),
+                Zmiana::Wpis {
+                    id: "r1".into(),
+                    wpis: wpis(-12, "Lidl Olawska Siechnice", "Jedzenie"),
+                    notatka: None,
+                    wyciag: None,
+                    czas: Czas(4),
+                },
+            ],
+        };
+        let mut budzet = Budzet::nowy("laptop", vec![telefon]);
+        let zmiany = budzet.zmien_nazwe("w2", "  Lidl ", Czas(1000));
+        assert_eq!(
+            nazwy(&budzet)
+                .iter()
+                .map(|(nazwa, _)| *nazwa)
+                .collect::<Vec<_>>(),
+            ["Lidl", "Lidl", "Zabka", "Lidl Olawska Siechnice"]
+        );
+        assert!(zmiany.iter().any(|zmiana| matches!(
+            zmiana,
+            Zmiana::NazwaZBanku { surowa, nazwa, .. } if surowa == "LIDL OLAWSKA SIECHNICE" && nazwa == "Lidl"
+        )));
+        // Notatka, znacznik wyciągu i kategoria zostają.
+        let w1 = &budzet.wpisy()[0];
+        assert_eq!(
+            w1.notatka.as_deref(),
+            Some("LIDL OLAWSKA SIECHNICE · Płatność kartą · −42,37 zł")
+        );
+        assert_eq!(w1.wyciag.as_deref(), Some("ing-1"));
+        assert_eq!(w1.wpis.kategoria, "Jedzenie");
+        assert_eq!(zmiany.len(), 3, "dwa wpisy i jedna nazwa z banku");
+    }
+
+    #[test]
+    fn nowa_nazwa_recznego_wpisu_tylko_dla_niego() {
+        let mut budzet = Budzet::nowy(
+            "laptop",
+            vec![
+                plik("telefon", "r1", "biedra", 1),
+                plik("tablet", "r2", "biedra", 2),
+            ],
+        );
+        let zmiany = budzet.zmien_nazwe("r1", "Biedronka", Czas(1000));
+        assert_eq!(zmiany.len(), 1);
+        let mut nazwy_wpisow: Vec<&str> = nazwy(&budzet).iter().map(|(nazwa, _)| *nazwa).collect();
+        nazwy_wpisow.sort();
+        assert_eq!(nazwy_wpisow, ["Biedronka", "biedra"]);
+    }
+
+    #[test]
+    fn pusta_albo_ta_sama_nazwa_niczego_nie_zmienia() {
+        let mut budzet = Budzet::nowy("laptop", vec![plik("telefon", "r1", "biedra", 1)]);
+        assert!(budzet.zmien_nazwe("r1", "   ", Czas(1000)).is_empty());
+        assert!(budzet.zmien_nazwe("r1", "biedra", Czas(1000)).is_empty());
+        assert!(budzet.zmien_nazwe("brak", "Lidl", Czas(1000)).is_empty());
+    }
+
+    #[test]
+    fn zmiana_kategorii_nieznanego_wpisu_nic_nie_robi() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        assert!(budzet.zmien_kategorie("brak", "Dom", Czas(1)).is_empty());
+    }
+
+    #[test]
+    fn zmiany_z_wczytanych_plikow_i_wlasne_skladaja_sie_razem() {
+        let z_telefonu = PlikUrzadzenia {
+            urzadzenie: "telefon".into(),
+            zmiany: vec![Zmiana::Wpis {
+                id: "t1".into(),
+                wpis: wpis(-2000, "czynsz", "Dom"),
+                notatka: None,
+                wyciag: None,
+                czas: Czas(500),
+            }],
+        };
+        let mut budzet = Budzet::nowy("laptop", vec![z_telefonu]);
+        budzet.dodaj_wpis(wpis(-39, "biedra", "Jedzenie"), Czas(1000));
+        assert_eq!(
+            nazwy(&budzet),
+            vec![("czynsz", "Dom"), ("biedra", "Jedzenie")]
+        );
+        // Własny czas startuje za najpóźniejszą zmianą tego urządzenia z pliku.
+        let z_laptopa = PlikUrzadzenia {
+            urzadzenie: "laptop".into(),
+            zmiany: vec![Zmiana::Usuniecie {
+                id: "x".into(),
+                czas: Czas(9000),
+            }],
+        };
+        let mut wczytany = Budzet::nowy("laptop", vec![z_laptopa]);
+        let zmiany = wczytany.ustaw_limit(2026, 11, "Dom", 1500, Czas(100));
+        assert!(matches!(
+            zmiany[0],
+            Zmiana::Limit {
+                czas: Czas(9001),
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn limity_na_miesiac_po_ustawieniu() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        assert!(budzet.czy_bez_limitow());
+        budzet.ustaw_limit(2026, 11, "Jedzenie", 1000, Czas(1));
+        budzet.ustaw_limit(2026, 12, "Jedzenie", 0, Czas(2));
+        assert!(!budzet.czy_bez_limitow());
+        assert_eq!(budzet.limity_na(2026, 11).kwota("Jedzenie"), Some(1000));
+        assert_eq!(budzet.limity_na(2026, 12).kwota("Jedzenie"), None);
+        assert_eq!(budzet.limity_na(2026, 10).kwota("Jedzenie"), None);
+    }
+
+    fn plik(urzadzenie: &str, id: &str, nazwa: &str, czas: i64) -> PlikUrzadzenia {
+        PlikUrzadzenia {
+            urzadzenie: urzadzenie.into(),
+            zmiany: vec![Zmiana::Wpis {
+                id: id.into(),
+                wpis: wpis(-10, nazwa, "Jedzenie"),
+                notatka: None,
+                wyciag: None,
+                czas: Czas(czas),
+            }],
+        }
+    }
+
+    #[test]
+    fn odswiezenie_doklada_wpisy_z_innych_urzadzen_i_zachowuje_wlasne() {
+        let mut budzet = Budzet::nowy("pc", vec![plik("pc", "p1", "chleb", 100)]);
+        budzet.dodaj_wpis(wpis(-5, "kawa", "Jedzenie"), Czas(200));
+        // Folder po synchronizacji: nowy plik telefonu, a własny plik jeszcze w starej wersji.
+        let zmienione = budzet.odswiez(vec![
+            plik("pc", "p1", "chleb", 100),
+            plik("telefon", "t1", "zabka", 150),
+        ]);
+        assert!(zmienione);
+        assert_eq!(
+            nazwy(&budzet),
+            vec![
+                ("chleb", "Jedzenie"),
+                ("zabka", "Jedzenie"),
+                ("kawa", "Jedzenie")
+            ]
+        );
+        // Czas własnych zmian się nie cofa.
+        let zmiany = budzet.ustaw_limit(2026, 11, "Dom", 1, Czas(0));
+        assert!(matches!(
+            zmiany[0],
+            Zmiana::Limit {
+                czas: Czas(201),
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn odswiezenie_bez_zmian_w_folderze_nic_nie_zmienia() {
+        let mut budzet = Budzet::nowy("pc", vec![plik("telefon", "t1", "zabka", 150)]);
+        assert!(!budzet.odswiez(vec![plik("telefon", "t1", "zabka", 150)]));
+    }
+}

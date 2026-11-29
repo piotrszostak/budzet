@@ -1,0 +1,203 @@
+# Decyzje
+
+Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje założenia (nie wybrane przez użytkownika) mają dopisek „(założenie)”.
+
+## 2026-11-28 – wypytanie o projekt
+
+- **Budżet domowy dla jednej osoby.** Najprostszy start, bez kont i logowania. *Odrzucone:* wspólny budżet domowników.
+- **Natywne apki: minimum Android i Arch Linux, inne platformy później.** Wpis z telefonu ma być automatycznie widoczny na laptopie przez Syncthing. Strona w Firefoksie i w przeglądarce na Androidzie nie może sama zapisywać do folderu. *Odrzucone:* strona z przyciskiem „Synchronizuj”, laptop jako serwer.
+- **Rust + Dioxus.** Wybór użytkownika. Ma być łatwe do zbudowania jedną komendą (`dx`), a do tego Rust. Sprawdzone w crates.io 2026-11-28: dioxus 0.7.10, dioxus-cli 0.7.11, MIT/Apache. *Odrzucone:* Flutter (rekomendowany jako najprostszy w budowaniu), Rust + Slint, egui, GPUI (nie działa na Androidzie), dwie osobne apki.
+- **Dane w pliku w folderze Syncthinga, który wybierasz przy pierwszym starcie (zmiana w ustawieniach).** *Odrzucone:* stała ścieżka.
+- **Łączenie zmian automatyczne, gdy apka jest otwarta: przy otwarciu, po wpisie i po zmianie pliku.** *Odrzucone:* praca w tle przy zamkniętej apce.
+- **Konflikt (ten sam wpis zmieniony na dwóch urządzeniach): wygrywa późniejsza zmiana.** *Odrzucone:* pytanie o wersję.
+- **Wydatki i wpływy, w złotych, bez groszy.** Przecinek oddziela kwotę od nazwy. *Odrzucone:* kilka walut, grosze z kropką albo przecinkiem.
+- **Wpis to jedna linijka „kwota, nazwa”, np. „39, biedra”; „+6000, wypłata” to wpływ.** Data domyślnie dzisiejsza, opcjonalnie na końcu („39, biedra, 12.11”). Pod polem podgląd zgadniętej kategorii i daty do zmiany. *Odrzucone:* osobne pola kwoty i nazwy, kategoria decydująca o znaku.
+- **Kategoria zgadywana z nazwy i ucząca się z poprawek; na start kilka gotowych słów.** Działa bez internetu. *Odrzucone:* tylko ręczne reguły, model AI w sieci.
+- **Nieznana nazwa trafia do „Bez kategorii”.** *Odrzucone:* pytanie przy zapisie.
+- **Gotowy, edytowalny zestaw kategorii.** *Odrzucone:* pusta lista.
+- **Import CSV z tymi samymi liniami; miesiąc wybierany w oknie importu, wpisy bez dnia.** Linia „11.2026” w pliku ustawia miesiąc sama. Przy ponownym imporcie tego samego pliku pojawia się ostrzeżenie; import można cofnąć w całości. *Odrzucone:* miesiąc z nazwy pliku, import bez sprawdzania.
+- **Ekran główny: bilans miesiąca, lista wpisów, przycisk „+”; zakładki Wpisy / Limity / Ustawienia.** *Odrzucone:* ekran główny z limitami.
+- **Limity i wpisy od początku.** *Odrzucone:* najpierw same wpisy.
+- **Limity ustawiane na każdy miesiąc; nowy miesiąc kopiuje limity z poprzedniego.** *Odrzucone:* stały limit, pusty nowy miesiąc.
+- **Usunięcie od razu z paskiem „Cofnij”.** *Odrzucone:* okienko „Na pewno?”.
+- **Bez wpisów cyklicznych w pierwszej wersji.**
+- Apka po polsku, jasny i ciemny wygląd jak w systemie, dotknięcie wpisu otwiera edycję. (założenie)
+
+## 2026-11-28 – narzędzia do budowania
+
+- **Narzędzia do budowania (Rust, dx, Java, Android SDK i NDK) w kontenerze Podmana; w systemie tylko WebKitGTK i xdotool, potrzebne do uruchomienia apki.** System zostaje czysty, a narzędzia usuwa się jedną komendą. *Odrzucone:* instalacja w systemie, budowanie APK w GitHub Actions.
+- **Nic nie wysyła danych bez wiedzy użytkownika.** Kontener z narzędziami domyślnie bez sieci; sieć tylko w komendach z „pobierz” w nazwie. Telemetria i samodzielne pobieranie narzędzi przez `dx` wyłączone; statystyki narzędzia `android` od Google (`--no-metrics`, `analytics.settings`, adresy wysyłki wskazujące donikąd) i wtyczki Androida w Gradle wyłączone; kolejki czyszczone. Wcześniej, przy pierwszych uruchomieniach z siecią, `dx` i `android` mogły już wysłać anonimowe statystyki. *Odrzucone:* tylko wyłącznik telemetrii, bez blokady sieci.
+- **Każda komenda z siecią zapisuje, z czym się łączy** (zapytania DNS i nowe połączenia, raport w `~/.cache/budzet-narzedzia/logi/`). Pobrania obrazu bazowego Arch przez Podmana zapis nie obejmuje.
+
+## 2026-11-28 – prototyp ekranu głównego
+
+- **Szybki wpis: „+” wysuwa panel od dołu z polem jednej linijki i podglądem (kwota, kategoria ▾, data ▾); lista zostaje w tle przyciemniona; Enter zapisuje i zamyka panel.** Wszystko w zasięgu kciuka, a klawiatura zasłania tylko listę. *Odrzucone:* osobny pełny ekran wpisu z podpowiedziami ostatnich nazw, pole na górze listy zostające otwarte po zapisie.
+- Nieznana nazwa: chip „Bez kategorii” wyróżniony obwódką; dotknięcie chipa kategorii zmienia kategorię. (założenie z prototypu)
+
+## 2026-11-28 – pierwszy plaster: szybki wpis
+
+- Data „dd.mm” późniejsza niż dziś oznacza zeszły rok („30.12” wpisane w listopadzie → grudzień zeszłego roku). (założenie)
+- Błędne linijki nie zapisują się; pod polem komunikat, co poprawić (brak przecinka, zła kwota, grosze, zła data, za dużo przecinków). Kwota ujemna „-39” to błąd – wydatek to po prostu „39”. (założenie)
+- Po zapisie wpisu z innego miesiąca ekran przełącza się na jego miesiąc; strzałki ‹ › zmieniają miesiąc. (założenie, z przeglądu kodu)
+- Na Linuksie bez domyślnego menu Dioxusa „Window / Edit”. (założenie)
+- „Dziś” liczone w UTC: między północą a 1:00–2:00 czasu polskiego apka uważa, że jest jeszcze wczoraj. Do poprawy przy zapisie danych (wymaga strefy czasowej). (założenie, znane ograniczenie)
+- Podgląd ekranów: wirtualny ekran w kontenerze (`./zbuduj zrzut`). *Odrzucone:* oglądanie tylko przez użytkownika.
+
+## 2026-11-28 – wypytanie o wygląd (makiety)
+
+- **Jedna kategoria na wpis; kategoria jako kolorowa pastylka z nazwą (tictac, styl tagów Notion).** Sumy kategorii zawsze dają całość miesiąca. *Odrzucone:* kategoria główna + tagi, kilka równorzędnych kategorii; sama kropka, kropka z szarą nazwą.
+- **Lista w grupach po dniach z sumą dnia; wiersz: nazwa, pastylka, kwota.** *Odrzucone:* tabela z kolumnami jak w Notion, tabela tylko na komputerze.
+- **Komputer: lista na środku, po prawej stały panel z bilansem, limitami i wykresem.** Ta zmiana zastępuje zakładki Wpisy / Limity / Ustawienia i „ekran główny bez limitów” z wypytania o projekt – powód: użytkownik chce widzieć wszystko naraz. *Odrzucone:* kafelki nad listą, osobne zakładki.
+- **Telefon: karty przesuwane w bok z kropkami, kolejność Podsumowanie (bilans + limity) → Wpisy → Wykres; start na Podsumowaniu.** *Odrzucone:* stos kart w pionie, dolne zakładki; start na liście wpisów.
+- **Ustawienia pod ikoną ⚙ w nagłówku; dotknięcie karty limitów otwiera ich edycję.** *Odrzucone:* Ustawienia jako czwarta karta.
+- „+” widoczny na każdej karcie; szybki wpis bez zmian, na komputerze ten sam panel wyśrodkowany. (założenie)
+
+## 2026-11-28 – makiety, druga wersja (po przeglądzie aplikacji YNAB, Copilot, Monzo, Emma, Revolut, Money Manager)
+
+- **Wiersz wpisu: nazwa, pod nią mała pastylka kategorii z ikonką; kwota po prawej; gęściej niż w pierwszej makiecie.**
+- **Każda kategoria ma ikonę; ta sama ikona na liście, przy limicie i na wykresie.** Konkretny zestaw ikon – osobna karta (biblioteka albo własne).
+- **Limit: szary pasek, kreska „gdzie powinieneś być dziś”, tekst „zostało 180”; żółty, gdy wydajesz szybciej niż tempo miesiąca; po przekroczeniu czerwony tylko odcinek ponad limit i znak „!”.** Mniej koloru. *Odrzucone:* pasek w kolorze kategorii, żółty od 90% limitu, pasek z procentem.
+- **Podsumowanie: wpływy / wydatki / zostało z ikonkami, „w limitach zostało X zł, ok. Y zł dziennie” i wykres wydatków narastająco na tle zeszłego miesiąca i tempa limitów.**
+- **Wykresy: pierścień z sumą w środku i listą kategorii (%, kwota), paski kategorii, kalendarz miesiąca z sumą dnia; na komputerze przełączane w jednej karcie, na telefonie jeden pod drugim.** *Odrzucone:* sam wykres paskowy.
+- **„Największe wydatki”: 5 pozycji z paskiem i procentem wydatków miesiąca.**
+- **Komputer: filtr listy pastylkami kategorii; klawisz N = nowy wpis.**
+- **Ikony: zestaw Phosphor (MIT, grubość regular) – do aplikacji kopiowane tylko używane pliki SVG z licencją, bez zależności w Ruście.** Wybór z porównania czterech zestawów na danych z makiet. *Odrzucone:* Lucide (polecany), Tabler, Heroicons (brak auta i kubka), paczka dioxus-free-icons (1,5 MB, od ponad roku bez wydania), ikony rysowane samemu.
+- **Ikony i komponenty zawsze darmowe i open source, gdzie to możliwe; inaczej rysowane samemu – zawsze z porównaniem zestawów do wyboru.**
+
+- 2026-11-28, krok 1 wdrożenia: gotowe słowa z makiet (biedra, biedronka, lidl, żabka, orlen, bilet, uber, kawa, starbucks, czynsz, ikea, prąd, kino, netflix, apteka, wypłata); słowo musi wystąpić w nazwie w całości („kawałek” to nie „kawa”), bez znaczenia wielkość liter i polskie znaki („zabka” = „żabka”). (założenie)
+- Ikony Phosphor w wersji 2.1.1 z paczki `@phosphor-icons/core` (cdn.jsdelivr.net), pliki SVG i LICENSE w `src/ikony/`. Kolory kategorii jak w makietach. (założenie)
+
+- 2026-11-28, krok 2: poprawka kategorii zapamiętywana dla całej nazwy (bez wielkości liter i polskich znaków) i wygrywa z gotowymi słowami; zmienia tylko ten wpis, wcześniejsze wpisy o tej nazwie zostają. W panelu nowego wpisu wybór rozwija się w panelu (tekst zostaje), z listy – osobny panel od dołu. Pamięć poprawek tylko do zamknięcia apki, dopóki nie ma zapisu do pliku. (założenie)
+
+- 2026-11-28, krok 3: jak w makiecie – nagłówek dnia „Dziś / Wczoraj / cz 26.11” z sumą dnia (wydatki i wpływy razem), w obrębie dnia ostatnio dodany wpis na górze, kwota wydatku w wierszu bez minusa i „zł”, wpływ z „+” na zielono. (założenie)
+
+- 2026-11-28, krok 4: jeden ekran z trzema kartami (Podsumowanie, Wpisy, Wykres): na telefonie przesuwane w bok, startuje od Podsumowania jak w makiecie; na komputerze (od 760 px szerokości) siatka – lista po lewej, podsumowanie i wykres w prawym panelu. Ustawienia ⚙ jeszcze nie ma. (założenie)
+
+- 2026-11-28, dane wykresów (bez ekranu): liczone tylko wydatki wybranego miesiąca, kwoty dodatnie. Procent kategorii metodą największych reszt (w dół, brakujące punkty do największych reszt, przy remisie wyżej na liście), więc lista zawsze sumuje się do 100%. Kategorie o równej kwocie w kolejności pierwszego wpisu. Największe wydatki przy równej kwocie: wcześniejsza data, potem wcześniej dodany. Kalendarz: tydzień od poniedziałku. (założenie)
+
+- 2026-11-28, wykres narastająco (bez ekranu): wydatki narastająco dzień po dniu, w bieżącym miesiącu do dziś; zeszły miesiąc w całości albo brak serii, gdy nie było wydatków; linia tempa = suma limitów rozłożona równo na dni. (założenie)
+
+- 2026-11-28, limity (bez ekranu): domyślne kwoty z makiety (Jedzenie 1000, Transport 500, Dom 1500, Kawiarnie 100, Rozrywka 200, Zdrowie 150); kwota 0 usuwa limit. Tempo dziś = limit × minione dni (z dzisiaj) ÷ dni miesiąca, w dół. Żółty, gdy wydane > tempo; przekroczony, gdy wydane > limit. „W limitach zostało” = suma „zostało” kategorii z limitem (także ujemnych), wydatki bez limitu się nie liczą; „ok. X zł dziennie” = zostało ÷ dni do końca (z dzisiaj), w dół; brak, gdy przekroczone. Miniony miesiąc: tempo = limit, bez kwoty dziennej. Limity jeszcze bez podziału na miesiące. (założenie)
+
+- 2026-11-28, krok 8: na komputerze nad listą „+ Nowy wpis N” i pastylki kategorii obecnych w miesiącu (kolejność zestawu); dotknięcie filtruje, ponowne zdejmuje filtr; suma dnia liczy widoczne wpisy. N działa poza polami tekstowymi; pływające „+” tylko na telefonie. (założenie)
+
+- 2026-11-28, kroki 5–7 (ekrany kart, jak w makiecie): Podsumowanie – nagłówek to nazwa miesiąca, kwoty bez „zł”, „Limity przekroczone o X zł” po przekroczeniu, bez limitów nie ma pola ani linii tempa; wykres w skali makiety, zeszły miesiąc ucięty do dni bieżącego. Limity – kolejność według wykorzystania, na telefonie 4 i „+N więcej”, „!” przy żółtym i czerwonym (jak w makiecie); edycja w panelu z polem dla 6 kategorii wydatków, „Zapisz”/Enter, puste lub 0 = bez limitu, błędna kwota nie zapisuje; tytuł „Limity na miesiąc” (limity jeszcze bez podziału na miesiące). Wykresy – łuki pierścienia z kwot, natężenie dnia jak w makiecie, „Największe wydatki” tylko na telefonie (na komputerze jak w makiecie – brak), pusty miesiąc z jednym komunikatem; bez „Dotknij dnia…”, bo tej funkcji nie ma. (założenie)
+
+## 2026-11-28 – wypytanie o wyciągi z banku (ING, Revolut)
+
+- **Transakcje z wyciągu CSV pobranego ręcznie z banku.** Nie znaleziono automatycznej wysyłki wyciągów ani w ING, ani w Revolucie; użytkownik woli bez obcej firmy. *Odrzucone:* open banking przez Enable Banking (polecane; GoCardless/Nordigen nie przyjmuje już nowych kont), czytanie powiadomień na Androidzie.
+- **„Wczytaj wyciąg z banku” pod polem w panelu „+”; okno wyboru pliku** (uzupełnione niżej o podfolder „Wyciągi”). *Odrzucone:* podfolder „Wyciągi” w folderze Syncthinga (polecane), pozycja w Ustawieniach, ikona w nagłówku.
+- **Transakcje od razu w budżecie z uproszczoną nazwą; pełny opis z banku w notatce przy wpisie (nowe pole wpisu); aplikacja podpowiada duble z ręcznymi wpisami.** *Odrzucone:* lista „Do przejrzenia” (polecane).
+- **Grosze zaokrąglane do złotego (39,99 → 40, 39,49 → 39); dokładna kwota w notatce.** *Odrzucone:* ucinanie, wprowadzenie groszy.
+- **Nazwy upraszczane regułą (bez numerów, miast, dopisków) i zapamiętywane z poprawek dla danej nazwy z banku.** *Odrzucone:* tylko reguła.
+- **Duble: po wczytaniu pasek „N możliwe duble – przejrzyj”, lista par „Ten sam / Różne”.** *Odrzucone:* znaczek przy wpisie (polecane), scalanie samo.
+- **Przelewy między własnymi kontami (np. doładowanie Revoluta z ING) pomijane po obu stronach.** *Odrzucone:* dopisywanie jak inne.
+- **Pasek „Wczytano N transakcji z ING · Cofnij” cofa cały wyciąg.** *Odrzucone:* usuwanie tylko pojedynczo.
+- **Tylko transakcje w PLN; inne waluty pomijane z komunikatem, ile pominięto.** *Odrzucone:* przeliczanie kursem.
+- Bank rozpoznawany z pliku sam; ta sama transakcja z dwóch nachodzących wyciągów nie dubluje się; kategoria zgadywana jak przy ręcznym wpisie. Możliwy dubel = wydatek ±2 dni, kwota różna najwyżej o 2 zł; „Ten sam” zostawia kwotę z banku oraz nazwę i kategorię z ręcznego wpisu. Funkcja po zapisie do pliku; do testów potrzebny przykładowy MT940 z ING i CSV z Revoluta (zmienione kwoty i nazwy). (założenie)
+
+## 2026-11-28 – odłożone sprawy z planu ramowego
+
+- **Niewydana kwota limitu przepada na koniec miesiąca; nowy miesiąc liczy się od zera.** *Odrzucone:* przechodzenie na kolejny miesiąc, wybór przy kategorii.
+- **Kontrast żółtego tekstu limitu zostaje jak w makiecie.** Wybór użytkownika.
+- **Bez serwera w domu: dwa urządzenia otwierają jeden plik synchronizowany przez Syncthing.** *Odrzucone:* serwer z dostępem przez Tailscale.
+
+- **Wpisy cykliczne jako „zaplanowane”: wyszarzone na liście, liczą się tylko do prognozy („w limitach zostało”, „ok. X zł dziennie”); stają się prawdziwym wpisem, gdy wyciąg przyniesie pasującą transakcję, albo po potwierdzeniu jednym dotknięciem.** Nie dublują się z wyciągami. Szczegóły do wypytania przy budowie, po wyciągach z banku. *Odrzucone:* dopisywanie samo w swoim dniu, brak wpisów cyklicznych.
+- **ING: wczytujemy wyciąg MT940 (stały, opisany układ pól); Revolut: CSV.** Wyciągi ING mają dowolne okresy, nie miesiące. *Odrzucone:* PDF (wyciąganie tekstu, nowa biblioteka, psuje się przy zmianie wyglądu), PDF i MT940 razem.
+- **Luka między wyciągami tego samego banku → pasek „Brak wyciągu ING za 19–24.11”.** Zaplanowany wpis z dni luki nie jest uznawany za brakujący. *Odrzucone:* bez ostrzeżenia.
+
+## 2026-11-28 – wypytanie o zapis do pliku
+
+- **Pierwszy start: ekran „Wybierz folder budżetu” (folder Syncthinga); drugie urządzenie wskazuje ten sam folder.** Dane nigdy nie leżą w dwóch miejscach. *Odrzucone:* start od razu z danymi w aplikacji i przenoszenie później.
+- **Każde urządzenie pisze tylko do swojego pliku w folderze budżetu; aplikacja czyta wszystkie i składa jeden budżet.** Syncthing nie łączy zmian w jednym pliku i przy jednoczesnej zmianie tworzy kopie „.sync-conflict”. *Odrzucone:* jeden wspólny plik.
+- **Czytelny tekst, linijka na zmianę (wpis z notatką, usunięcie, limit na miesiąc, pamięć poprawek kategorii i nazw z banku, wczytane wyciągi); błędna linijka pomijana z komunikatem.** Można zajrzeć i poprawić w edytorze. *Odrzucone:* JSON, format tylko dla aplikacji.
+- **Kopia zapasowa raz dziennie (przy pierwszym otwarciu dnia) do podfolderu „Kopie”, 30 ostatnich.** Syncthing przenosi też pomyłki. *Odrzucone:* tylko wersjonowanie w Syncthingu.
+- **Wyciągi: przycisk w panelu „+” oraz podfolder „Wyciągi” wczytywany sam przy otwarciu i po pojawieniu się pliku.** Zmienia wpis o samym oknie wyboru pliku. *Odrzucone:* tylko jeden sposób. Pobieranie wyciągów ze skrzynki e-mail odłożone: banki nie wysyłają ich same.
+- Zapis od razu po każdej zmianie; wpis ma znacznik i czas zmiany, przy tym samym wpisie z dwóch urządzeń wygrywa późniejsza zmiana; plik urządzenia nazwany od nazwy urządzenia, aplikacja porządkuje tylko własny plik. Zmiana limitu działa od tego miesiąca w górę, minione miesiące zostają, nowy miesiąc kopiuje poprzedni. „Dziś” w strefie czasowej urządzenia. Pierwsza linijka pliku to wersja formatu; test ze stałym przykładem. Folder niedostępny → komunikat, nowe wpisy wstrzymane do jego powrotu. Przed budową sprawdzić wybór folderu na Androidzie w Dioxusie. (założenie)
+
+- **Lokalna data przez `localtime_r` z biblioteki libc (MIT/Apache, 0.2.191 z 2026-10-16, już w projekcie przez dioxus-desktop).** Kilkanaście linijek, strefa i czas letni z systemu na Linuksie i Androidzie. *Odrzucone:* jiff, chrono (nowe zależności, setki KB). Sprawdzone ręcznie testem ze strefą polską (zima i lato).
+
+- ~~Android: zgoda „Dostęp do wszystkich plików” i lista folderów w aplikacji~~ – zastąpione 2026-11-28 (niżej). **Pierwotnie:** Dioxus na Androidzie nie ma okna wyboru plików. *Odrzucone:* systemowe okno wyboru folderu (SAF) – osobny kod w Kotlinie, kilka razy więcej pracy. Linux: okno wyboru folderu z Dioxusa (rfd już w projekcie).
+
+- 2026-11-28, zapis – wdrożenie: ustawienia urządzenia (folder, nazwa urządzenia = nazwa komputera, na Androidzie „telefon”) w `~/.config/budzet/ustawienia.txt`, poza Syncthingiem. Budżet bez żadnego limitu dostaje przy otwarciu domyślne limity od bieżącego miesiąca, zapisane w pliku. Folder zniknął przed startem → znów ekran wyboru z nazwą brakującego folderu; zniknął w trakcie → żółty pasek nad nagłówkiem, zmiana nie wchodzi na ekran, dopóki zapis się nie uda. Ten sam pasek pokazuje pominięte linijki i pliki z nowszej wersji. Kopia dnia przy otwarciu; pusty folder (pierwszy start) – bez kopii. (założenie)
+
+- ~~2026-11-28, Android – wdrożenie~~ (zastąpione, niżej): bez zgody ekran „Dostęp do plików” z przyciskiem do ustawień Androida; po powrocie aplikacja sprawdza zgodę sama. Lista folderów startuje od `/storage/emulated/0`, ukryte foldery pominięte. Na Linuksie ta sama lista jako „albo przeglądaj foldery tutaj” (okno systemowe wymaga xdg-desktop-portal). Uprawnienia w `Dioxus.toml`; ustawienia urządzenia w prywatnym folderze aplikacji. Android 10 bez obsługi zapisu (szablon dx nie pozwala ustawić `requestLegacyExternalStorage`). (założenie)
+
+## Otwarte, na później
+
+- **2026-11-28, Android: folder budżetu wybierany w systemowym oknie wyboru folderu Androida (SAF), bez zgód na pliki.** Powód: użytkownik na telefonie nie znalazł swojego folderu na liście w aplikacji i wybrał folder główny, więc dane trafiły poza Syncthinga; chce narzędzia Androida i żadnych pytań o zgody. Aplikacja zapamiętuje stałe prawo do wybranego folderu, a odczyt, dopisywanie i kopie idą przez Androida (moduł Kotlina w `android/`, dołączany przez `manganis::ffi`). *Odrzucone:* dalsza lista w aplikacji ze zgodą „Dostęp do wszystkich plików”; udostępnianie pliku do aplikacji (to tylko jednorazowy odczyt, bez stałego zapisu).
+- 2026-11-28, SAF – wdrożenie: ustawienie `folder` to ścieżka na Linuksie albo adres `content://…` na Androidzie (format pliku ustawień ten sam). Stara ścieżka z poprzedniej wersji na Androidzie → ekran wyboru bez komunikatu o błędzie. Wspólny „folder” w bibliotece (`folder.rs`) obsługuje zapis i kopie na obu systemach. W module Androida wyłączone wyciąganie adnotacji, bo wymagało pobrania lint-gradle (budowanie bez sieci). `manganis` jako bezpośrednia zależność tylko dla Androida, ta sama wersja co w dioxus. (założenie)
+- **2026-11-28, synchronizacja na żywo: folder czytany od nowa przy każdym powrocie do aplikacji i co 5 s, gdy jest otwarta.** Wpis z drugiego urządzenia pojawia się sam kilka sekund po synchronizacji. *Odrzucone:* tylko przy powrocie (dwie otwarte aplikacje nie widzą swoich wpisów), przycisk „Odśwież”. Własny plik zostaje z pamięci (trafia tam dopiero po zapisie), ekran zmienia się tylko, gdy coś doszło; błąd odczytu przy odświeżaniu bez komunikatu. (założenie)
+
+## 2026-11-28 – wypytanie o wdrożenie wyciągów
+
+- **Telefon: „Udostępnij → Budżet” z aplikacji banku albo z Pobranych; plik trafia do podfolderu „Wyciągi” i wczytuje się sam.** Przycisk „Wczytaj wyciąg z banku” w panelu „+” otwiera systemowe okno wyboru pliku. *Odrzucone:* tylko okno wyboru pliku, tylko folder „Wyciągi”.
+- **Wczytany plik przenoszony do „Wyciągi/Wczytane”.** Folder „Wyciągi” pokazuje tylko nowe pliki, oryginał zostaje. *Odrzucone:* zostawianie na miejscu, usuwanie.
+- **Przelewy między własnymi kontami rozpoznawane po opisie (ING → „Revolut”, w Revolucie doładowanie z ING), bez ustawień.** *Odrzucone:* numery własnych kont w ustawieniach.
+- **Notatka (pełny opis z banku) rozwija się po dotknięciu wpisu.** *Odrzucone:* zawsze pod nazwą, tylko w pliku.
+- **Wpis z wyciągu wygląda na liście jak ręczny (bez znacznika banku).** *Odrzucone:* dopisek „· ING”/„· Revolut” (polecane).
+- **Plik danych w wersji 2 (`budzet 2`), gdy zawiera linijki wyciągów; pliki w wersji 1 wczytują się dalej (test ze stałym przykładem).** Stara aplikacja zgłasza „zaktualizuj aplikację” zamiast liczyć bez części danych. *Odrzucone:* nowe linijki w wersji 1.
+- **ING: CSV „Lista transakcji” (oba konta: Mobi i Oszczędnościowe); MT940 niepotrzebny.** Zmienia wcześniejszy wybór MT940: plik CSV użytkownik umie pobrać, ma numery transakcji. *Odrzucone:* MT940, oba, PDF.
+- **Tylko transakcje zaksięgowane; w toku (blokady w ING, „Pending” w Revolucie) pomijane z komunikatem, wchodzą z następnego wyciągu.** *Odrzucone:* wczytywanie od razu i zamiana po zaksięgowaniu.
+- Przelewy własne obejmują też ING Mobi ↔ Oszczędnościowe. Kwota z Revoluta = kwota minus opłata. (założenie)
+- Ta sama transakcja wczytana na dwóch urządzeniach dostaje ten sam identyfikator (z banku, daty, kwoty i opisu), więc się nie dubluje; wyciąg w „Wyciągi” wczytuje urządzenie, które pierwsze go zobaczy. Prawdziwe pliki do przykładów w `prywatne/` (poza gitem). (założenie)
+- 2026-11-28, plik danych w wersji 2 – wdrożenie: nowe linijki `wyciag <id> <ING|Revolut> <od> <do> "plik" <liczba wpisów> @czas` i `nazwa-z-banku "surowa" "nazwa" @czas` oraz znacznik `wyciag=<id>` przy wpisie (po notatce, przed czasem); w pliku z nagłówkiem `budzet 1` to błędne linijki. Nagłówek zmienia się na `budzet 2` przy dopisaniu pierwszej takiej linijki (plik zapisany od nowa przez plik tymczasowy i zmianę nazwy; na Androidzie nadpisanie trybem „wt”), stare linijki zostają. Linijka wpisu opisuje cały wpis, więc znacznik wyciągu, jak notatkę, aplikacja przenosi przy każdej zmianie wpisu; ten sam wyciąg (to samo id) liczy się raz, nazwa z banku – wygrywa późniejsza. (założenie)
+
+## 2026-11-28 – wczytanie wyciągu do budżetu (logika)
+
+- Pomijane transakcje liczy się jednym powodem w kolejności: w toku, przelew własny, inna waluta (np. wymiana PLN→EUR w Revolucie to przelew własny, a nie „inna waluta”; komunikat o innej walucie dotyczy tylko prawdziwych wydatków za granicą). Transakcje odrzucone i cofnięte w Revolucie (DECLINED, REVERTED) czytnik pomija sam, nie wchodzą do liczb. (założenie)
+- Kwota 0 zł po zaokrągleniu (np. 0,30 zł odsetek) też trafia do budżetu jako wpis 0 zł; dokładna kwota w notatce. (założenie)
+- Notatka: `surowa nazwa · tytuł · −39,99 zł` (puste części pominięte, znak „−” albo „+”). Surowa nazwa = kontrahent, a gdy pusty – tytuł; to ona jest kluczem `nazwa-z-banku` (początek notatki, `surowa_nazwa`). Nazwa wpisu bez kontrahenta: uproszczony tytuł, a gdy i tego brak – nazwa banku. (założenie)
+- Uproszczenie nazwy: tekst do przecinka/średnika, bez cudzysłowów, przedrostków Revoluta („Transfer from”, „To”…) i pośrednika przed gwiazdką („PAYPAL *NETFLIX” → „Netflix”); koniec przy pierwszym słowie z cyfrą, adresie („UL.”), formie prawnej „SP./GmbH/Ltd”, separatorze „-” albo znanym mieście; adres strony daje samą nazwę („allegro.pl” → „Allegro”); pomijane „S.A.” i skróty z kropkami („P.H.U.”); na końcu odpadają „SKLEP”, „NR”, kody krajów; najwyżej 4 słowa; słowa pisane samymi wielkimi albo małymi literami dostają wielką pierwszą literę, mieszane („McDonald's”) zostają. Nieznane małe miejscowości i ulice zostają w nazwie (np. „Uber Meester Treublaan”) – poprawi je pamięć nazw z banku. (założenie)
+- Id wpisu: `ing-<numer transakcji>`; bez numeru (Revolut) `<bank>-<16 znaków skrótu FNV-1a>` z banku, daty, kwoty w groszach, waluty, kontrahenta, tytułu, konta i numeru kolejnego identycznej transakcji w pliku (liczonego tylko wśród wczytywanych). (założenie)
+- Id wyciągu: `<bank>-<od>-<do>-<8 znaków skrótu wszystkich transakcji pliku>` – ten sam plik na dwóch urządzeniach daje to samo id, inny plik z tego samego okresu (np. pobrany później, gdy blokady się zaksięgowały) – inne. Czytnik ING nie podaje numeru listy ani konta, więc skrót zastępuje numer dokumentu. (założenie)
+- `liczba_wpisow` wyciągu = wpisy w budżecie z jego znacznikiem po wczytaniu (przy pierwszym wczytaniu = dodane; drugi raz ten sam plik nie zeruje liczby). Cofnięcie usuwa wszystkie wpisy ze znacznikiem (także poprawione) i dopisuje ten sam wyciąg z liczbą 0 – „0” znaczy „nie liczy się jako wczytany”. W obecnym formacie nie da się odróżnić wyciągu cofniętego od wyciągu, z którego nic nowego nie doszło (wszystko już było z nachodzącego pliku); do wykrywania luk to wystarczy, bo jego okres pokrywa tamten plik. (założenie)
+- Ponowne wczytanie po „Cofnij” przywraca wpisy: `scal` rozstrzyga wpis i usunięcie tego samego id po czasie, a nowe wczytanie ma późniejszy. To samo dotyczy wpisu z wyciągu usuniętego pojedynczo – wróci z nachodzącego wyciągu (do rozważenia przy usuwaniu wpisów i dublach). (założenie)
+
+## 2026-11-28 – wczytanie wyciągu do budżetu (ekran, Linux)
+
+- „Wczytaj wyciąg z banku” to szeroki cichy przycisk pod wskazówką w panelu „+”; otwiera okno wyboru pliku (filtr `.csv`). Błąd pliku (nie ING/Revolut, zły wiersz, pusty) pokazuje się w panelu, nic nie zapisując. Na Androidzie przycisk na razie ukryty – okno wyboru pliku i „Udostępnij” to krok 5. (założenie)
+- Po wczytaniu panel się zamyka, widok przechodzi na miesiąc końca wyciągu, a na dole stoi ciemny pasek „Wczytano N transakcji z ING” z drugą linijką „Pominięto: 5 w toku, 8 przelewów własnych · 3 już były”, przyciskiem „Cofnij” (tylko gdy coś doszło) i „×”. Pasek zostaje do zamknięcia albo cofnięcia. Gdy nic nie doszło: „Z wyciągu ING nic nowego”. (założenie)
+
+## 2026-11-28 – dotknięcie wpisu: nazwa i opis z banku
+
+- **Dotknięcie wiersza otwiera panel od dołu: pole nazwy (Enter zapisuje), kwota, kategoria, data i pełny opis z banku.** Dotknięcie pastylki dalej zmienia kategorię. *Odrzucone:* rozwinięcie w wierszu.
+- **Poprawiona nazwa wpisu z wyciągu trafia do wszystkich wpisów z tą samą nazwą z banku i jest zapamiętana na kolejne wyciągi.** *Odrzucone:* tylko ten wpis i następne.
+- Ręczny wpis (bez wyciągu): nowa nazwa tylko dla niego, bez zapamiętania; kategoria przy zmianie nazwy zostaje; pusta nazwa nic nie zmienia. Panele trzymają id wpisu, nie pozycję na liście (odświeżanie co 5 s może ją przesunąć). (założenie)
+
+## 2026-11-28 – folder „Wyciągi” czytany sam
+
+- Aplikacja zakłada „Wyciągi/Wczytane” przy otwarciu; pliki leżące wprost w „Wyciągi” czyta przy otwarciu i przy każdym odświeżeniu (co 5 s, po powrocie do aplikacji). Pomija podfoldery, pliki ukryte i tymczasowe (`.syncthing…`, `~…`, `.tmp`, `.part`, `.crdownload`). (założenie)
+- Po udanym zapisie plik trafia do „Wyciągi/Wczytane”; zajęta nazwa dostaje „ (2)”, „ (3)”… Pasek „Wczytano N · Cofnij” jak przy ręcznym wczytaniu, pokazuje ostatni wyciąg, z którego coś doszło; widok nie przeskakuje na inny miesiąc. (założenie)
+- Plik, który nie jest wyciągiem (albo nie dał się przenieść), zostaje na miejscu z komunikatem raz na uruchomienie aplikacji i do końca sesji nie jest czytany ponownie (inaczej dopisywałby wyciąg co 5 s). (założenie)
+- Folder dostał „dokładny odczyt bajtów” i „przeniesienie do podfolderu”: na Androidzie zwykły odczyt idzie przez tekst UTF-8, co psułoby CSV z ING w cp1250. (założenie)
+
+## 2026-11-28 – animacje paneli
+
+- **Panele od dołu wysuwają się (0,22 s) i chowają (0,18 s), zasłona pojawia się i znika płynnie; okno limitów na komputerze pojawia się z lekkim powiększeniem; przy „ogranicz ruch” w systemie – bez animacji.** Plan zaakceptowany przez użytkownika.
+- Zamknięcie panelu czeka na koniec animacji (klasa „zamyka”, potem właściwe zamknięcie); naraz chowa się najwyżej jeden panel, drugie zamknięcie w trakcie nic nie robi. Pasek „Wczytano N” bez animacji. (założenie)
+
+## 2026-11-29 – wypytanie o wyciągi na telefonie (krok 5)
+
+- **Po „Udostępnij → Budżet” Budżet się otwiera, przechodzi na miesiąc końca wyciągu, a na dole pokazuje pasek „Wczytano N · Cofnij”, tak jak po wczytaniu przyciskiem.** *Odrzucone:* dymek i powrót do aplikacji, z której udostępniono; otwarcie bez przeskoku miesiąca.
+- **Udostępniony plik, który nie jest wyciągiem, nie trafia do „Wyciągi”; komunikat pokazuje się w ciemnym pasku na dole z „×”.** *Odrzucone:* wrzucenie do folderu mimo to; żółty pasek u góry.
+- **Udostępnia się jeden plik naraz.** Przy kilku zaznaczonych plikach Budżetu nie ma na liście udostępniania. *Odrzucone:* kilka plików naraz (polecane).
+- **Plik wybrany przyciskiem w panelu „+” na telefonie jest czytany na miejscu, bez kopii, jak na laptopie.** *Odrzucone:* kopia do „Wyciągi/Wczytane”.
+- **Udostępnienie bez wybranego folderu budżetu → ekran wyboru folderu, a po wyborze plik wczytuje się sam.** *Odrzucone:* komunikat „udostępnij jeszcze raz”.
+- Budżet jest na liście udostępniania dla CSV, tekstu i plików bez określonego typu, nie dla zdjęć. Zajęta nazwa w „Wyciągi” dostaje „ (2)”. Ten sam plik udostępniony drugi raz daje „nic nowego”. Laptopa, dubli i luk ten krok nie rusza. (założenie)
+- 2026-11-29, krok 5 – wdrożenie: przycisk i „Udostępnij” to niewidoczne okna w module Kotlina (jak wybór folderu); plik przechodzi do Rusta jako nazwa i dokładne bajty (Base64), a ekran odbiera go po powrocie do aplikacji. Okno wyboru pliku bez filtra typów (Pobrane podają CSV różnie), plik nie-wyciąg odrzuca czytnik. Udostępniony plik: zapis do „Wyciągi” (nazwa bez ukośników, kropki na początku i końcówki pliku tymczasowego, pusta → „wyciąg.csv”), wczytanie od razu, przeniesienie do „Wczytane”; gdy zapis kopii się nie uda, wyciąg i tak się wczytuje z komunikatem. Zapis plików na Androidzie zawsze bajt w bajt (wcześniej przez tekst UTF-8). Pasek błędu chowa się, gdy przyjdzie nowsze wczytanie. (założenie)
+- 2026-11-29, naprawa: nowy plik w folderze SAF zakładany z typem z rozszerzenia (np. `.csv` → `text/comma-separated-values`, nieznane → `application/octet-stream`), bo przy „text/plain” Android dokleja „.txt” do nazwy; gdy dostawca i tak zmieni nazwę, zapis zgłasza błąd zamiast pisać do innego pliku. (założenie)
+
+## 2026-11-29 – „Wstecz” na Androidzie chowa panel
+
+- „Wstecz” chowa otwarty panel tak samo jak dotknięcie zasłony (z animacją), a na ekranie bez panelu wychodzi z aplikacji jak dotąd. Sposób: aktywność z szablonu dx (wry) na „Wstecz” cofa historię WebView, gdy jest dokąd; przy pojawieniu się zasłony panelu skrypt dokłada wpis historii, „Wstecz” go zdejmuje i klika zasłonę, a panel zamknięty inaczej zdejmuje wpis sam. Panele rozpoznawane po klasie `zaslona`, więc bez zmian w Kotlinie i w ekranach. Tylko Android; na Linuksie bez zmian (Escape, zasłona). Drugie „Wstecz” w trakcie animacji chowania wychodzi z aplikacji. *Odrzucone:* własna obsługa klawisza w Kotlinie (nadpisanie aktywności z szablonu dx); osobny stan „otwarty panel” w Ruście dla każdego panelu. (założenie)
+
+## 2026-11-29 – style gotowe przed pierwszą klatką
+
+- Style aplikacji są wbudowane w `<head>` strony startowej (konfiguracja Dioxusa „custom head”, na Linuksie i Androidzie), a nie doklejane przez `document::Style`. Powód: w dioxus-desktop 0.7.10 `document::Style` wstawia `<style>` skryptem w efekcie po pierwszym renderze, więc na telefonie przez klatkę było widać stronę bez stylów (wielkie ikony SVG, zwykłe przyciski). Wygląd na Linuksie bez zmian (zrzuty piksel w piksel jak przed zmianą). *Odrzucone:* stały kolor tła WebView (`with_background_color`) – aplikacja ma motyw jasny i ciemny, a kolor byłby jeden; krytyczne reguły powielone na elementach – więcej miejsc do pilnowania. (założenie)
+- 2026-11-29: na telefonie potwierdzone – „Wstecz” chowa panele, przy starcie nie ma już klatki bez stylów.
+
+## 2026-11-29 – repozytorium na GitHuba
+
+- **`.gradle/`, `.kotlin/` i `.android/` poza gitem; na GitHuba idzie osobna gałąź `github` z jednym commitem z obecnym kodem, pełna historia zostaje lokalnie na `main`.** Powód: w historii jest 1,1 GB pamięci Gradle z plikami po 155 i 177 MB, które GitHub odrzuca (limit 100 MB). *Odrzucone:* przepisanie całej historii (nieodwracalne, nowe narzędzie, blokada gita), samo wyjęcie bez pusha.
+- `.android/` wyjęty też dlatego, że `analytics.settings` ma stały identyfikator statystyk Google. Pliki zostają na dysku, budowanie bez zmian. (założenie)

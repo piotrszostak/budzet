@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# Zrzuty ekranu apki w wirtualnym ekranie (uruchamia `./zbuduj zrzut` w kontenerze bez sieci).
+# Wynik: target/zrzuty/*.png
+set -euo pipefail
+
+PROGRAM=$(find target/dx -type f -executable -path '*release/linux/app/*' -name budzet | head -1)
+KATALOG=target/zrzuty
+TELEFON=(375 812)
+KOMPUTER=(1024 700)
+
+main() {
+    rm -rf "$KATALOG" && mkdir -p "$KATALOG"
+    Xvfb :99 -screen 0 1280x900x24 -nolisten tcp &
+    export DISPLAY=:99
+    # Kontener jest odcięty od sieci; WebKit nie umie w nim stawiać własnej piaskownicy ani GPU.
+    export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 LIBGL_ALWAYS_SOFTWARE=1
+    sleep 1
+    # Ustawienia i folder budżetu tylko na czas zrzutów.
+    DANE=$(mktemp -d)
+    export XDG_CONFIG_HOME="$DANE/konfiguracja"
+    "$PROGRAM" >"$KATALOG/program.log" 2>&1 &
+    PID=$!
+    OKNO=$(czekaj_na_okno)
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-wybor-folderu
+    kliknij 110 310 && kliknij 60 202 && zrzut telefon-lista-folderow
+    zamknij_program
+    mkdir -p "$XDG_CONFIG_HOME/budzet" "$DANE/Budzet"
+    printf 'folder = %s\nurzadzenie = zrzuty\n' "$DANE/Budzet" >"$XDG_CONFIG_HOME/budzet/ustawienia.txt"
+    "$PROGRAM" >>"$KATALOG/program.log" 2>&1 &
+    PID=$!
+    OKNO=$(czekaj_na_okno)
+
+    ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-pusty
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-pusty
+
+    kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
+    wpisz "39 biedra" && zrzut telefon-blad
+    xdotool windowfocus --sync "$OKNO" key ctrl+a
+    wpisz "39, biedra" && zrzut telefon-panel
+    zatwierdz
+    kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
+    wpisz "+6000, wyplata, 25.11" && zatwierdz
+    zrzut telefon-podsumowanie
+    kliknij 187 62 && sleep 0.5 && zrzut telefon-lista
+    kliknij 306 62 && sleep 0.5 && zrzut telefon-wykres
+    kliknij 187 62 && sleep 0.5
+    # Kategoria w panelu nowego wpisu: „paczkomat” → Dom i zapamiętanie.
+    kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
+    wpisz "12, paczkomat" && kliknij 140 671 && zrzut telefon-panel-wybor
+    kliknij 280 583 && zatwierdz
+    kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
+    wpisz "7, paczkomat" && zrzut telefon-kategoria-zapamietana
+    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5
+    kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
+    wpisz "45, kwiaty, 30.10" && zatwierdz
+    zrzut telefon-inny-miesiac
+    ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-lista
+    # Wybór kategorii z listy na komputerze: w wirtualnym ekranie panel otwarty nad kartami
+    # przewijanymi w bok (telefon) zamraża obraz okna; na prawdziwym ekranie działa.
+    kliknij 636 28 && zrzut komputer-listopad
+    kliknij 83 283 && zrzut komputer-kategoria-wybor
+    kliknij 280 632 && zrzut komputer-kategoria-zmieniona
+    # Filtr listy pastylką (tu „Wypłata”) i klawisz N = nowy wpis.
+    kliknij 182 145 && zrzut komputer-filtr
+    kliknij 182 145
+    xdotool windowfocus --sync "$OKNO" key n && sleep 0.5 && zrzut komputer-klawisz-n
+    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5
+    # Animacja panelu w połowie: wysuwanie i chowanie (0,2 s).
+    xdotool windowfocus --sync "$OKNO" key n && sleep 0.06 && zrzut komputer-panel-wysuwa
+    sleep 0.5
+    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.13 && zrzut komputer-panel-chowa
+    sleep 0.5 && zrzut komputer-panel-schowany
+    # Po ponownym otwarciu wpisy, poprawki i limity wracają z pliku.
+    zamknij_program
+    "$PROGRAM" >>"$KATALOG/program.log" 2>&1 &
+    PID=$!
+    OKNO=$(czekaj_na_okno)
+    ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-po-ponownym-otwarciu
+    kliknij 964 413 && zrzut komputer-limity-panel
+    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5
+    # Wpis z „telefonu” przyniesiony przez synchronizację przy otwartej aplikacji: widać go po ≤5 s.
+    # Do tego dwa wpisy z wyciągu z tą samą nazwą z banku (opis w notatce).
+    DZIS=$(date +%F)
+    {
+        printf 'budzet 2\nwpis t1-telefon %s -33 "zabka z telefonu" "Jedzenie" @%sT12:00:00.000Z\n' "$DZIS" "$DZIS"
+        printf 'wpis ing-1 %s -42 "Lidl Olawska Siechnice" "Jedzenie" "LIDL OLAWSKA SIECHNICE · Płatność kartą 27.11.2026 Nr karty 4246xx1234 · −42,37 zł" wyciag=ing-x @%sT12:00:01.000Z\n' "$DZIS" "$DZIS"
+        printf 'wpis ing-2 %s -9 "Lidl Olawska Siechnice" "Jedzenie" "LIDL OLAWSKA SIECHNICE · Płatność kartą · −9,10 zł" wyciag=ing-x @%sT12:00:02.000Z\n' "$DZIS" "$DZIS"
+    } >"$DANE/Budzet/telefon.txt"
+    sleep 6 && zrzut komputer-po-synchronizacji
+    # Dotknięty wpis z wyciągu: opis z banku i poprawa nazwy dla wszystkich z tą nazwą z banku.
+    kliknij 625 527
+    kliknij 300 330 && zrzut komputer-wpis-otwarty
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-wpis-otwarty
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    xdotool windowfocus --sync "$OKNO" key ctrl+a && wpisz "Lidl" && zatwierdz
+    zrzut komputer-nazwa-poprawiona
+    # Kategoria z pastylki w panelu wpisu: wybór, zapis od razu, panel zostaje otwarty.
+    kliknij 300 330 && kliknij 114 603 && zrzut komputer-wpis-kategoria-wybor
+    kliknij 281 604 && zrzut komputer-wpis-kategoria-zmieniona
+    kliknij 500 20
+    # Plik wrzucony do „Wyciągi” wczytuje się sam (≤5 s) i trafia do „Wyciągi/Wczytane”;
+    # plik, który nie jest wyciągiem, zostaje na miejscu z komunikatem.
+    cp przyklady/wyciagi/ing.csv "$DANE/Budzet/Wyciągi/Lista_transakcji.csv"
+    printf 'to nie wyciąg\n' >"$DANE/Budzet/Wyciągi/notatka.txt"
+    sleep 6 && zrzut komputer-wyciag-z-folderu
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-wyciag-z-folderu
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/dane-zrzuty.txt"
+    ls -R "$DANE/Budzet" >"$KATALOG/folder-budzetu.txt"
+    echo "Zrzuty: $(ls "$KATALOG"/*.png | tr '\n' ' ')"
+}
+
+zamknij_program() {
+    kill "$PID" 2>/dev/null || true
+    wait "$PID" 2>/dev/null || true
+}
+
+czekaj_na_okno() {
+    for _ in $(seq 1 60); do
+        if xdotool search --name 'Budżet' 2>/dev/null | head -1 | grep .; then return; fi
+        sleep 0.5
+    done
+    echo "Okno apki się nie pojawiło. Log: $KATALOG/program.log" >&2
+    exit 1
+}
+
+ustaw_rozmiar() {
+    xdotool windowmove "$OKNO" 0 0 windowsize "$OKNO" "$1" "$2"
+    sleep 1
+}
+
+kliknij() {
+    xdotool mousemove --window "$OKNO" "$1" "$2" click 1
+    sleep 0.5
+}
+
+# WebKit pomija klawisze wysłane wprost do okna (--window), więc najpierw fokus, potem zwykłe pisanie.
+wpisz() {
+    xdotool windowfocus --sync "$OKNO" type --delay 60 "$1"
+    sleep 0.5
+}
+
+# Bez przerwy kliknięcie zaraz po zamknięciu panelu bywało gubione (zrzut bez wpisu albo bez panelu).
+zatwierdz() {
+    xdotool windowfocus --sync "$OKNO" key Return
+    sleep 0.5
+}
+
+zrzut() {
+    import -window "$OKNO" "$KATALOG/$1.png"
+}
+
+main
