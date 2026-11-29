@@ -37,4 +37,4 @@ W systemie potrzebne są tylko **Podman**, **webkit2gtk-4.1** i **xdotool**; Rus
 
 ## Licencja
 
-Jeszcze nie wybrana. Ikony w `src/ikony/` pochodzą z zestawu [Phosphor](https://phosphoricons.com/) (MIT).
+[MIT](LICENSE). Ikony w `src/ikony/` pochodzą z zestawu [Phosphor](https://phosphoricons.com/) (też MIT).

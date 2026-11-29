@@ -201,3 +201,4 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 
 - **`.gradle/`, `.kotlin/` i `.android/` poza gitem; na GitHuba idzie osobna gałąź `github` z jednym commitem z obecnym kodem, pełna historia zostaje lokalnie na `main`.** Powód: w historii jest 1,1 GB pamięci Gradle z plikami po 155 i 177 MB, które GitHub odrzuca (limit 100 MB). *Odrzucone:* przepisanie całej historii (nieodwracalne, nowe narzędzie, blokada gita), samo wyjęcie bez pusha.
 - `.android/` wyjęty też dlatego, że `analytics.settings` ma stały identyfikator statystyk Google. Pliki zostają na dysku, budowanie bez zmian. (założenie)
+- **2026-11-29: licencja MIT** (wybrana przez użytkownika przy zakładaniu repozytorium na GitHubie; plik `LICENSE`).
