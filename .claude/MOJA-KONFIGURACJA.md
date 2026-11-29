@@ -37,3 +37,4 @@ Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
 - 2026-11-29: w `CLAUDE.md` (część „O projekcie”) odnośnik do planu rozwoju `docs/plan-rozwoju.md`.
 - 2026-11-29: w `CLAUDE.md` dwie pułapki: typ pliku przy zakładaniu w SAF, podagent w worktree bez `git stash`.
 - 2026-11-29: w `CLAUDE.md` pułapka o `.gradle/` w gicie zastąpiona: `.gradle/`, `.kotlin/`, `.android/` poza gitem.
+- 2026-11-29: w `CLAUDE.md` („Praca z kodem”) zasada: nic prywatnego na GitHuba, przeszukanie przed gałęzią `github`.
