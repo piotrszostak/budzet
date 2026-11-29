@@ -39,6 +39,7 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - Jedna gałąź `main`, wysyłana na GitHub wprost (`git push`, robi użytkownik); stara historia z pamięcią Gradle usunięta 2026-11-29. Bramka odrzuca pliki ponad 5 MB.
 - Prawdziwe wyciągi leżą w `prywatne/wyciagi/` (poza gitem); czytaj je w miejscu (kopiowanie blokuje klasyfikator), do rozmowy tylko zamaskowane albo liczby.
 - Komendy Claude'a idą przez zsh: tablice basha (`${!TAB[@]}`) dają „bad substitution” – takie skrypty uruchamiaj przez `bash <<'EOF'`. Nieujęta gwiazdka bez dopasowania przerywa komendę („no matches found”), więc wzorce z `*` w argumentach (np. `--include='*.css'`) bierz w cudzysłów.
+- W sandboxie `sed -i` w `narzedzia/` pada („couldn't open temporary file … Read-only file system”) – tam zmieniaj plikiem przez Edit. `.git/config` też jest tylko do odczytu: `git branch -d` usuwa gałąź, ale zostawia jej wpis (`git config --remove-section branch.<nazwa>` robi użytkownik). `git worktree remove --force` zatrzymuje blokada gita – stare worktree podagentów usuwa użytkownik.
 
 # Telefon (dla `/na-telefonie`)
 
