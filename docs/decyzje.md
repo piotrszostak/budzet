@@ -225,3 +225,10 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 - **Usuwanie od razu, z paskiem „Usunięto … · Cofnij”.** *Odrzucone:* potwierdzenie „Na pewno?”.
 - **Usunięty pojedynczo wpis z wyciągu nie wraca z nachodzącego wyciągu (wróci tylko przez „Cofnij”).** *Odrzucone:* wraca z każdym wyciągiem z tymi dniami.
 - „Ten sam” z zaznaczenia tylko dla pary ręczny + z wyciągu, z tym samym wynikiem co w przeglądzie dubli. Zbiorcza zmiana kategorii działa jak pojedyncza (zapamiętuje poprawkę dla nazwy). (założenie)
+
+## 2026-11-30 – uwagi do ekranów (przesuwanie, dopiski, komentarz, wygląd kart)
+
+- **Przesuwanie między ekranami Podsumowanie / Wpisy / Wykres: krótki ruch ok. 0,15 s** (dotąd wolne przewijanie przeglądarki). Animacje panelu „+” i edycji zostają. *Odrzucone:* natychmiast, bez ruchu.
+- **Objaśnienia wykresów znikają** („Kreska = gdzie powinieneś być dziś…”, „Im ciemniej, tym więcej wydane.”). **Podpowiedź w panelu „+” to sam ogólny przykład „kwota, nazwa, komentarz”**, bez objaśnień o wpływie i dacie.
+- **Trzecia część wpisu po przecinku to komentarz (notatka wpisu): „39, biedronka, zakupy na weekend”.** Sama data na końcu („, 12.11”) dalej działa. *Odrzucone:* tylko zmiana podpowiedzi.
+- **Wygląd ekranów i ich nazwy („karty brzydkie, nazwy nie pasują do treści”) – prototyp kilku wariantów w ciemnym motywie do przeklikania.**

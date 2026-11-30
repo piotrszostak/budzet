@@ -10,6 +10,9 @@ Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; r
 
 1. Zrzuty także w ciemnym motywie.
 2. Logo bez animacji: ikona „Z” (krem na zieleni) i systemowy ekran startowy z „Z”; tylko telefon. Potem usunąć `_prototyp/ikona/`.
+2a. Przesuwanie między ekranami ok. 0,15 s.
+2b. Bez objaśnień wykresów; panel „+”: przykład „kwota, nazwa, komentarz”, trzecia część = komentarz.
+2c. Prototyp wyglądu i nazw ekranów (ciemny), potem wdrożenie wybranego.
 3. Duble (krok 6 wyciągów): wykrywanie par i „Różne” zapisane w pliku.
 4. Duble: pasek „N możliwe duble – przejrzyj”, panel po jednej parze, „Ten sam / Różne”, „Cofnij”.
 5. „Usuń” w panelu wpisu, od razu z „Cofnij”; usunięty wpis z banku nie wraca z nachodzącego wyciągu.
