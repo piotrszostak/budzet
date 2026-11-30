@@ -57,3 +57,4 @@ Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
 - 2026-11-30: w `CLAUDE.md` (pułapka o prawdziwych wyciągach) dopisek: wstęp CSV z ING ma imię, nazwisko i adres – pól nie wypisywać nawet z maskowaniem, tylko `grep -c`.
 - 2026-11-30: w `CLAUDE.md` pułapka o prawdziwych wyciągach: usunięte, do prób zmyślone przykłady w `przyklady/wyciagi/`.
 - 2026-11-30: w `CLAUDE.md` pułapka: dwie sesje w jednym folderze dzielą indeks gita (commit zabiera cudze dodane pliki, `git stash` zabiera zmiany drugiej sesji).
+- 2026-11-30: w `CLAUDE.md` (pułapka o wyciągach): zmyślone przykłady tylko na dysku, testy je pomijają bez folderu.

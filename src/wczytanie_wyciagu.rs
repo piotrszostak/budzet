@@ -1066,8 +1066,8 @@ mod tests {
 
     #[test]
     fn przykladowy_plik_ing() {
-        let odczytany =
-            odczytaj_wyciag(include_bytes!("../przyklady/wyciagi/ing.csv")).expect("ING");
+        let przyklad = przyklad_albo_pomin!("ing.csv");
+        let odczytany = odczytaj_wyciag(&przyklad).expect("ING");
         let mut budzet = bez("pc");
         let (_, wynik) = budzet.wczytaj_wyciag(&odczytany, "ing.csv", Czas(1));
         assert_eq!(
@@ -1097,8 +1097,8 @@ mod tests {
 
     #[test]
     fn przykladowy_plik_revoluta() {
-        let odczytany =
-            odczytaj_wyciag(include_bytes!("../przyklady/wyciagi/revolut.csv")).expect("Revolut");
+        let przyklad = przyklad_albo_pomin!("revolut.csv");
+        let odczytany = odczytaj_wyciag(&przyklad).expect("Revolut");
         let mut budzet = bez("pc");
         let (_, wynik) = budzet.wczytaj_wyciag(&odczytany, "revolut.csv", Czas(1));
         assert_eq!(

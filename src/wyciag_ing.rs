@@ -341,9 +341,6 @@ mod tests {
     use crate::data::Data;
     use crate::wyciag::{Bank, Transakcja};
 
-    /// Zmyślony wyciąg w układzie prawdziwego pliku (Windows-1250); linijki 21–28 to transakcje.
-    const PRZYKLAD: &[u8] = include_bytes!("../przyklady/wyciagi/ing.csv");
-
     fn odczytany(bajty: &[u8]) -> OdczytanyWyciag {
         odczytaj(bajty)
             .expect("plik ING powinien zostać rozpoznany")
@@ -360,7 +357,8 @@ mod tests {
 
     #[test]
     fn przyklad_daje_wszystkie_transakcje_w_kolejnosci_pliku_i_okres_z_naglowka() {
-        let wyciag = odczytany(PRZYKLAD);
+        let przyklad = przyklad_albo_pomin!("ing.csv");
+        let wyciag = odczytany(&przyklad);
         assert_eq!(wyciag.bank, Bank::Ing);
         assert_eq!(wyciag.od, Data::new(2026, 11, 1));
         assert_eq!(wyciag.do_, Data::new(2026, 11, 30));
@@ -382,7 +380,8 @@ mod tests {
 
     #[test]
     fn zwykla_platnosc_blik_z_polskimi_literami() {
-        let wyciag = odczytany(PRZYKLAD);
+        let przyklad = przyklad_albo_pomin!("ing.csv");
+        let wyciag = odczytany(&przyklad);
         assert_eq!(
             wyciag.transakcje[1],
             Transakcja {
@@ -402,7 +401,8 @@ mod tests {
 
     #[test]
     fn wplyw_z_cudzyslowem_i_srednikiem_w_nazwie_kontrahenta() {
-        let wplyw = &odczytany(PRZYKLAD).transakcje[2];
+        let przyklad = przyklad_albo_pomin!("ing.csv");
+        let wplyw = &odczytany(&przyklad).transakcje[2];
         assert_eq!(wplyw.kwota_gr, 500_000);
         assert_eq!(
             wplyw.kontrahent,
@@ -416,7 +416,8 @@ mod tests {
 
     #[test]
     fn transakcja_w_toku_bierze_kwote_z_blokady() {
-        let w_toku = &odczytany(PRZYKLAD).transakcje[7];
+        let przyklad = przyklad_albo_pomin!("ing.csv");
+        let w_toku = &odczytany(&przyklad).transakcje[7];
         assert_eq!(
             *w_toku,
             Transakcja {
@@ -435,11 +436,11 @@ mod tests {
 
     /// Eksport jednego rachunku bez ukrytego salda: zamiast „Konto” są kolumny
     /// „Saldo po transakcji” i „Waluta”.
-    const PRZYKLAD_Z_SALDEM: &[u8] = include_bytes!("../przyklady/wyciagi/ing-z-saldem.csv");
 
     #[test]
     fn uklad_z_saldem_bez_kolumny_konto_daje_te_same_transakcje() {
-        let wyciag = odczytany(PRZYKLAD_Z_SALDEM);
+        let z_saldem = przyklad_albo_pomin!("ing-z-saldem.csv");
+        let wyciag = odczytany(&z_saldem);
         assert_eq!(wyciag.bank, Bank::Ing);
         assert_eq!(wyciag.od, Data::new(2026, 11, 1));
         assert_eq!(wyciag.do_, Data::new(2026, 11, 30));
@@ -477,7 +478,8 @@ mod tests {
 
     #[test]
     fn doladowanie_revoluta_karta_i_przelewem_to_przelew_wlasny() {
-        let transakcje = odczytany(PRZYKLAD).transakcje;
+        let przyklad = przyklad_albo_pomin!("ing.csv");
+        let transakcje = odczytany(&przyklad).transakcje;
         let karta = &transakcje[0];
         assert_eq!(karta.kontrahent, "Revolut**1234* Dublin IE");
         assert_eq!(karta.kwota_gr, -15_000);
@@ -490,7 +492,8 @@ mod tests {
 
     #[test]
     fn przelew_miedzy_rachunkami_z_naglowka_widac_na_obu_kontach_jako_wlasny() {
-        let transakcje = odczytany(PRZYKLAD).transakcje;
+        let przyklad = przyklad_albo_pomin!("ing.csv");
+        let transakcje = odczytany(&przyklad).transakcje;
         let z_osobistego = &transakcje[3];
         assert_eq!(z_osobistego.konto, "Konto Jana");
         assert_eq!(z_osobistego.kwota_gr, -100_000);
@@ -503,7 +506,8 @@ mod tests {
 
     #[test]
     fn odsetki_na_oszczednosciowym_to_nie_przelew_wlasny() {
-        let odsetki = &odczytany(PRZYKLAD).transakcje[5];
+        let przyklad = przyklad_albo_pomin!("ing.csv");
+        let odsetki = &odczytany(&przyklad).transakcje[5];
         assert_eq!(odsetki.konto, "Oszczędności");
         assert_eq!(odsetki.tytul, "Kap.odsetek od lokat");
         assert_eq!(odsetki.kwota_gr, 321);
@@ -520,7 +524,8 @@ mod tests {
 
     #[test]
     fn bledna_kwota_wskazuje_numer_linijki() {
-        let zepsuty = zamien(PRZYKLAD, b"-23,45", b"-23,4x");
+        let przyklad = przyklad_albo_pomin!("ing.csv");
+        let zepsuty = zamien(&przyklad, b"-23,45", b"-23,4x");
         assert_eq!(
             odczytaj(&zepsuty),
             Some(Err(BladWyciagu::BlednyWiersz { numer: 22 }))
@@ -529,7 +534,8 @@ mod tests {
 
     #[test]
     fn bledna_data_wskazuje_numer_linijki() {
-        let zepsuty = zamien(PRZYKLAD, b"2026-11-28;;", b"2026-13-28;;");
+        let przyklad = przyklad_albo_pomin!("ing.csv");
+        let zepsuty = zamien(&przyklad, b"2026-11-28;;", b"2026-13-28;;");
         assert_eq!(
             odczytaj(&zepsuty),
             Some(Err(BladWyciagu::BlednyWiersz { numer: 28 }))
@@ -538,8 +544,9 @@ mod tests {
 
     #[test]
     fn uciety_wiersz_bez_kwoty_jest_bledny() {
+        let przyklad = przyklad_albo_pomin!("ing.csv");
         let zepsuty = zamien(
-            PRZYKLAD,
+            &przyklad,
             b"\" Na wakacje\";'11111122223333444455556666 ';",
             b"\" Na wakacje\"\n",
         );

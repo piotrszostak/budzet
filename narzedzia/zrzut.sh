@@ -117,7 +117,10 @@ scenariusz() {
     kliknij 500 20
     # Plik wrzucony do „Wyciągi” wczytuje się sam (≤5 s) i trafia do „Wyciągi/Wczytane”;
     # plik, który nie jest wyciągiem, zostaje na miejscu z komunikatem.
-    cp przyklady/wyciagi/ing.csv "$DANE/Budzet/Wyciągi/Lista_transakcji.csv"
+    # Zmyślone wyciągi są tylko na dysku (poza gitem); bez nich ten zrzut pokaże sam błędny plik.
+    if [ -f przyklady/wyciagi/ing.csv ]; then
+        cp przyklady/wyciagi/ing.csv "$DANE/Budzet/Wyciągi/Lista_transakcji.csv"
+    fi
     printf 'to nie wyciąg\n' >"$DANE/Budzet/Wyciągi/notatka.txt"
     sleep 6 && zrzut komputer-wyciag-z-folderu
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-wyciag-z-folderu

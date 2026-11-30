@@ -159,9 +159,6 @@ mod tests {
         Tymczasowy(sciezka)
     }
 
-    const REVOLUT: &[u8] = include_bytes!("../przyklady/wyciagi/revolut.csv");
-    const ING: &[u8] = include_bytes!("../przyklady/wyciagi/ing.csv");
-
     #[test]
     fn bez_folderu_wyciagow_nic_do_wczytania() {
         let f = folder("brak");
@@ -173,16 +170,18 @@ mod tests {
 
     #[test]
     fn czyta_pliki_z_folderu_bez_wczytanych_ukrytych_i_tymczasowych() {
+        let revolut = przyklad_albo_pomin!("revolut.csv");
+        let ing = przyklad_albo_pomin!("ing.csv");
         let f = folder("czyta");
         let d: &dyn Folder = &f.0;
         przygotuj(d).unwrap();
-        d.zapisz("Wyciągi/revolut.csv", REVOLUT).unwrap();
-        d.zapisz("Wyciągi/Lista_transakcji.csv", ING).unwrap();
+        d.zapisz("Wyciągi/revolut.csv", &revolut).unwrap();
+        d.zapisz("Wyciągi/Lista_transakcji.csv", &ing).unwrap();
         d.zapisz("Wyciągi/notatki.txt", b"to nie wyciag").unwrap();
-        d.zapisz("Wyciągi/.syncthing.revolut.csv.tmp", REVOLUT)
+        d.zapisz("Wyciągi/.syncthing.revolut.csv.tmp", &revolut)
             .unwrap();
-        d.zapisz("Wyciągi/pobierane.csv.part", REVOLUT).unwrap();
-        d.zapisz("Wyciągi/Wczytane/stary.csv", REVOLUT).unwrap();
+        d.zapisz("Wyciągi/pobierane.csv.part", &revolut).unwrap();
+        d.zapisz("Wyciągi/Wczytane/stary.csv", &revolut).unwrap();
 
         let pliki = nowe_pliki(d).unwrap();
         let wyciagi: Vec<(&str, Bank)> = pliki
@@ -208,10 +207,11 @@ mod tests {
 
     #[test]
     fn wczytany_plik_przenoszony_a_zajeta_nazwa_dostaje_numer() {
+        let revolut = przyklad_albo_pomin!("revolut.csv");
         let f = folder("odklada");
         let d: &dyn Folder = &f.0;
         przygotuj(d).unwrap();
-        d.zapisz("Wyciągi/revolut.csv", REVOLUT).unwrap();
+        d.zapisz("Wyciągi/revolut.csv", &revolut).unwrap();
         odloz_wczytany(d, "revolut.csv").unwrap();
         d.zapisz("Wyciągi/revolut.csv", b"drugi").unwrap();
         odloz_wczytany(d, "revolut.csv").unwrap();
@@ -219,7 +219,7 @@ mod tests {
         odloz_wczytany(d, "revolut.csv").unwrap();
 
         assert_eq!(nowe_pliki(d).unwrap(), PlikiWFolderze::default());
-        assert_eq!(d.czytaj("Wyciągi/Wczytane/revolut.csv").unwrap(), REVOLUT);
+        assert_eq!(d.czytaj("Wyciągi/Wczytane/revolut.csv").unwrap(), revolut);
         assert_eq!(
             d.czytaj("Wyciągi/Wczytane/revolut (2).csv").unwrap(),
             b"drugi"
@@ -232,18 +232,19 @@ mod tests {
 
     #[test]
     fn udostepniony_plik_zapisany_bajt_w_bajt_pod_wolna_nazwa() {
+        let ing = przyklad_albo_pomin!("ing.csv");
         let f = folder("udostepniony");
         let d: &dyn Folder = &f.0;
         przygotuj(d).unwrap();
         assert_eq!(
-            zapisz_do_wyciagow(d, "Lista.csv", ING).unwrap(),
+            zapisz_do_wyciagow(d, "Lista.csv", &ing).unwrap(),
             "Lista.csv"
         );
         assert_eq!(
             zapisz_do_wyciagow(d, "Lista.csv", &[0xb3, b'x']).unwrap(),
             "Lista (2).csv"
         );
-        assert_eq!(d.czytaj_bajty("Wyciągi/Lista.csv").unwrap(), ING);
+        assert_eq!(d.czytaj_bajty("Wyciągi/Lista.csv").unwrap(), ing);
         assert_eq!(
             d.czytaj_bajty("Wyciągi/Lista (2).csv").unwrap(),
             [0xb3, b'x']
@@ -252,17 +253,21 @@ mod tests {
 
     #[test]
     fn udostepniony_plik_bez_nazwy_albo_z_ukryta_nazwa() {
+        let ing = przyklad_albo_pomin!("ing.csv");
         let f = folder("nazwy");
         let d: &dyn Folder = &f.0;
         przygotuj(d).unwrap();
-        assert_eq!(zapisz_do_wyciagow(d, "", ING).unwrap(), "wyciąg.csv");
-        assert_eq!(zapisz_do_wyciagow(d, "a/b.csv", ING).unwrap(), "a_b.csv");
+        assert_eq!(zapisz_do_wyciagow(d, "", &ing).unwrap(), "wyciąg.csv");
+        assert_eq!(zapisz_do_wyciagow(d, "a/b.csv", &ing).unwrap(), "a_b.csv");
         // Nazwa ukryta albo tymczasowa byłaby pomijana w „Wyciągi”.
         assert_eq!(
-            zapisz_do_wyciagow(d, ".lista.csv", ING).unwrap(),
+            zapisz_do_wyciagow(d, ".lista.csv", &ing).unwrap(),
             "lista.csv"
         );
-        assert_eq!(zapisz_do_wyciagow(d, "~x.part", ING).unwrap(), "x.part.csv");
+        assert_eq!(
+            zapisz_do_wyciagow(d, "~x.part", &ing).unwrap(),
+            "x.part.csv"
+        );
         let nazwy: Vec<String> = nowe_pliki(d)
             .unwrap()
             .wyciagi

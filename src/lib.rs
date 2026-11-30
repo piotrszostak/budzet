@@ -1,3 +1,7 @@
+#[cfg(test)]
+#[macro_use]
+mod przyklady_testowe;
+
 pub mod base64;
 pub mod budzet;
 pub mod czas_lokalny;

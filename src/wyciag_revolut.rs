@@ -189,7 +189,6 @@ mod testy {
     use crate::data::Data;
     use crate::wyciag::{Bank, Transakcja};
 
-    const PRZYKLAD: &str = include_str!("../przyklady/wyciagi/revolut.csv");
     const NAGLOWEK: &str =
         "Type,Product,Started Date,Completed Date,Description,Amount,Fee,Currency,State,Balance";
 
@@ -221,7 +220,8 @@ mod testy {
 
     #[test]
     fn przyklad_daje_transakcje_bez_cofnietych_i_odrzuconych() {
-        let wyciag = odczytaj_tekst(PRZYKLAD).unwrap().unwrap();
+        let przyklad = String::from_utf8(przyklad_albo_pomin!("revolut.csv")).unwrap();
+        let wyciag = odczytaj_tekst(&przyklad).unwrap().unwrap();
         assert_eq!(wyciag.bank, Bank::Revolut);
         assert_eq!(
             wyciag.transakcje,
@@ -295,7 +295,8 @@ mod testy {
 
     #[test]
     fn okres_od_najwczesniejszej_do_najpozniejszej_transakcji() {
-        let wyciag = odczytaj_tekst(PRZYKLAD).unwrap().unwrap();
+        let przyklad = String::from_utf8(przyklad_albo_pomin!("revolut.csv")).unwrap();
+        let wyciag = odczytaj_tekst(&przyklad).unwrap().unwrap();
         assert_eq!(wyciag.od, Data::new(2026, 10, 1));
         assert_eq!(wyciag.do_, Data::new(2026, 10, 9));
     }

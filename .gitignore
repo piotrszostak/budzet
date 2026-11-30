@@ -11,6 +11,8 @@ key.properties
 .claude/worktrees/
 # Prawdziwe wyciągi z banku do przygotowania przykładów testowych – nigdy w gicie.
 /prywatne/
+# Zmyślone wyciągi do testów – tylko na dysku, nie na GitHubie (decyzja 2026-11-30); bez nich testy na plikach się pomijają.
+/przyklady/wyciagi/
 
 # Pamięć podręczna Gradle i Kotlina (budowanie APK) – zostaje na dysku, nie w gicie.
 /.gradle/
