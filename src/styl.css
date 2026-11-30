@@ -45,7 +45,7 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 .kropki i { width: 6px; height: 6px; border-radius: 3px; background: var(--linia); transition: width .2s; }
 .kropki i.wl { width: 18px; background: var(--akcent); }
 
-.karta, .lista { background: var(--karta); border: 1px solid var(--linia); border-radius: 12px; }
+.karta, .lista { background: var(--karta); border-radius: 16px; }
 .karta { padding: 14px 16px; }
 .karta h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--szary); }
 .lista { padding: 0 12px 6px; }
