@@ -433,6 +433,48 @@ mod tests {
         );
     }
 
+    /// Eksport jednego rachunku bez ukrytego salda: zamiast „Konto” są kolumny
+    /// „Saldo po transakcji” i „Waluta”.
+    const PRZYKLAD_Z_SALDEM: &[u8] = include_bytes!("../przyklady/wyciagi/ing-z-saldem.csv");
+
+    #[test]
+    fn uklad_z_saldem_bez_kolumny_konto_daje_te_same_transakcje() {
+        let wyciag = odczytany(PRZYKLAD_Z_SALDEM);
+        assert_eq!(wyciag.bank, Bank::Ing);
+        assert_eq!(wyciag.od, Data::new(2026, 11, 1));
+        assert_eq!(wyciag.do_, Data::new(2026, 11, 30));
+        let kwoty: Vec<i64> = wyciag.transakcje.iter().map(|t| t.kwota_gr).collect();
+        assert_eq!(kwoty, vec![-4500, -10000, 300000, -90000]);
+        assert_eq!(
+            wyciag.transakcje[0],
+            Transakcja {
+                numer: None,
+                data: Data::new(2026, 11, 29),
+                kwota_gr: -4500,
+                waluta: "PLN".to_string(),
+                kontrahent: "BIEDRONKA 1234 PRZYKŁADOWO".to_string(),
+                tytul: "Płatność kartą 28.11.2026 Nr karty 1111xx0000".to_string(),
+                konto: String::new(),
+                zaksiegowana: false,
+                wlasny_przelew: false,
+            }
+        );
+        assert_eq!(
+            wyciag.transakcje[1],
+            Transakcja {
+                numer: Some("202611270000000011".to_string()),
+                data: Data::new(2026, 11, 27),
+                kwota_gr: -10000,
+                waluta: "PLN".to_string(),
+                kontrahent: "SKLEP \"U JANA\"".to_string(),
+                tytul: "Płatność BLIK 27.11.2026 Nr transakcji 22222222222".to_string(),
+                konto: String::new(),
+                zaksiegowana: true,
+                wlasny_przelew: false,
+            }
+        );
+    }
+
     #[test]
     fn doladowanie_revoluta_karta_i_przelewem_to_przelew_wlasny() {
         let transakcje = odczytany(PRZYKLAD).transakcje;
