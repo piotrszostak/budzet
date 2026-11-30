@@ -26,6 +26,8 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - Nic nie może wysyłać danych bez wiedzy użytkownika: kontener domyślnie bez sieci, telemetria `dx`, narzędzia `android` i wtyczki Androida w Gradle wyłączona w `zbuduj` (`wylacz_telemetrie`). Nowe narzędzie → sprawdź, czy coś wysyła, zanim dostanie sieć.
 - Nowy plik w folderze SAF zakładaj z typem z rozszerzenia (`MimeTypeMap`): przy „text/plain” Android dokleja własną końcówkę („Lista.csv” → „Lista.csv.txt”).
 - Moduł `android/` (biblioteka Gradle): kroki wymagające pobrania z sieci (np. `extract…Annotations` → lint-gradle) wyłączaj w `android/build.gradle.kts`. Klasy z modułu ładuj przez `getAppClass` aktywności, nie `find_class` (wątek Rusta ich nie widzi).
+- Dioxus: `onscroll` (i inne częste zdarzenia) przechodzi do Rusta przy każdym zdarzeniu, także przy przewijaniu elementów w środku – na telefonie zacina. Częste rzeczy licz w skrypcie (`document::eval`) i wysyłaj `dioxus.send` tylko przy zmianie.
+- Własne gesty palcem: `touch-action: pan-y` musi być na każdym przewijanym elemencie (karcie), nie tylko na pojemniku – inaczej telefon przerywa dotyk (`pointercancel`) po kilku pikselach.
 - Ostrzeżenie „dx and dioxus versions are incompatible” przy dx 0.7.11 i dioxus 0.7.10 jest nieszkodliwe (dioxus 0.7.11 jeszcze nie wydany).
 
 - Podman tego projektu ma osobny magazyn w `~/.cache/budzet-narzedzia/podman` (sterownik btrfs); systemowego Podmana nie ruszamy.
