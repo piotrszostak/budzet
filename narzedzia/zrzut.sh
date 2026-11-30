@@ -15,6 +15,14 @@ main() {
     # Kontener jest odcięty od sieci; WebKit nie umie w nim stawiać własnej piaskownicy ani GPU.
     export WEBKIT_DISABLE_SANDBOX_THIS_IS_DANGEROUS=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 LIBGL_ALWAYS_SOFTWARE=1
     sleep 1
+    # Najpierw ciemny motyw (jak na telefonie użytkownika): WebKit bierze „prefers-color-scheme”
+    # z motywu GTK. Potem jasny, z nazwami plików bez przedrostka.
+    PRZEDROSTEK=ciemny- GTK_THEME=Adwaita:dark scenariusz
+    PRZEDROSTEK= scenariusz
+    echo "Zrzuty: $(ls "$KATALOG"/*.png | tr '\n' ' ')"
+}
+
+scenariusz() {
     # Ustawienia i folder budżetu tylko na czas zrzutów.
     DANE=$(mktemp -d)
     export XDG_CONFIG_HOME="$DANE/konfiguracja"
@@ -114,9 +122,9 @@ main() {
     sleep 6 && zrzut komputer-wyciag-z-folderu
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-wyciag-z-folderu
     ustaw_rozmiar "${KOMPUTER[@]}"
-    cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/dane-zrzuty.txt"
-    ls -R "$DANE/Budzet" >"$KATALOG/folder-budzetu.txt"
-    echo "Zrzuty: $(ls "$KATALOG"/*.png | tr '\n' ' ')"
+    cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
+    ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
+    zamknij_program
 }
 
 # Ostatni zapisany limit kategorii w pliku budżetu; inna kwota = błąd scenariusza.
@@ -167,7 +175,7 @@ zatwierdz() {
 }
 
 zrzut() {
-    import -window "$OKNO" "$KATALOG/$1.png"
+    import -window "$OKNO" "$KATALOG/$PRZEDROSTEK$1.png"
 }
 
 main

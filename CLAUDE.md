@@ -10,7 +10,7 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - uruchom na Linuksie: `./zbuduj uruchom`; zbuduj: `./zbuduj linux`, `./zbuduj android` (APK; raz wcześniej `./zbuduj android-pobierz-sdk`, uruchamia użytkownik),
 - sprawdź wszystko (to samo co bramka): `./zbuduj sprawdz`; testy jednego obszaru: `./zbuduj testuj szybki_wpis`,
 - formatowanie: `./zbuduj formatuj`,
-- obejrzenie ekranów: `./zbuduj zrzut` → `target/zrzuty/*.png` (telefon 375×812 i komputer; scenariusz w `narzedzia/zrzut.sh`),
+- obejrzenie ekranów: `./zbuduj zrzut` → `target/zrzuty/*.png` (najpierw oglądaj `ciemny-*`; telefon 375×812 i komputer; scenariusz w `narzedzia/zrzut.sh`),
 - z siecią (tylko gdy trzeba i z wiedzą użytkownika): `./zbuduj pobierz` po zmianie zależności, `./zbuduj android-pobierz` przy pierwszym APK; każda taka komenda wypisuje raport połączeń (`narzedzia/polaczenia.py`, zapis w `~/.cache/budzet-narzedzia/logi/`).
 
 # Mapa
@@ -19,7 +19,7 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 
 # Pułapki
 
-- `./zbuduj zrzut`: WebKit pomija klawisze wysłane `xdotool --window`, więc najpierw `windowfocus`; komunikaty „XGetInputFocus returned the focused window of 1” są nieszkodliwe (wirtualny ekran bez menedżera okien). Zrzuty są tylko w jasnym motywie. Przy `type --delay 20` gubił litery („biedra” → „bira”); jest 60. Panel otwarty nad kartami przesuwanymi w bok (telefon) zamraża obraz okna w wirtualnym ekranie – na prawdziwym działa (sprawdzone 2026-11-28); takie rzeczy klikaj w rozmiarze komputera. Okno wyboru pliku (`input type=file`) nie otwiera się w wirtualnym ekranie – przepływ z plikiem sprawdzaj testami, a wygląd wyniku chwilowo wstawionym stanem (bez commita).
+- `./zbuduj zrzut`: WebKit pomija klawisze wysłane `xdotool --window`, więc najpierw `windowfocus`; komunikaty „XGetInputFocus returned the focused window of 1” są nieszkodliwe (wirtualny ekran bez menedżera okien). Scenariusz idzie dwa razy: ciemny (`ciemny-*.png`, przez `GTK_THEME=Adwaita:dark`) i jasny. Przy `type --delay 20` gubił litery („biedra” → „bira”); jest 60. Panel otwarty nad kartami przesuwanymi w bok (telefon) zamraża obraz okna w wirtualnym ekranie – na prawdziwym działa (sprawdzone 2026-11-28); takie rzeczy klikaj w rozmiarze komputera. Okno wyboru pliku (`input type=file`) nie otwiera się w wirtualnym ekranie – przepływ z plikiem sprawdzaj testami, a wygląd wyniku chwilowo wstawionym stanem (bez commita).
 
 - `dx build --platform android` bez `--target` buduje tylko dla emulatora (x86_64), a telefon odrzuca taki APK („App not installed”). `zbuduj` buduje dla `aarch64-linux-android` i sprawdza APK (`./zbuduj sprawdz-apk PLIK`).
 
