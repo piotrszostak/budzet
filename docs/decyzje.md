@@ -239,3 +239,9 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 ## 2026-11-30 – zmyślone wyciągi do testów poza GitHubem
 
 - **Folder `przyklady/wyciagi/` tylko na dysku (poza gitem, w `.gitignore`); testy na plikach wczytują go w czasie testu, a bez niego kończą się od razu z komunikatem „pominięty”.** Użytkownik usunął folder z GitHuba. *Odrzucone:* krótkie dane wpisane w kod testów, usunięcie testów na plikach. Starsze wersje plików zostają w historii gita (także w GitHubie dla już wysłanych commitów). Scenariusz zrzutów bez folderu pokazuje sam błędny plik. (założenie: pominięty test wygląda w wyniku jak „ok”)
+
+## 2026-11-30 – ekrany na telefonie: Limity · Wpisy · Podsumowanie (z prototypu)
+
+- **Trzy ekrany w kolejności Limity · Wpisy · Podsumowanie** (propozycja użytkownika zamiast nazw z prototypu). *Odrzucone:* Podsumowanie · Wpisy · Wykres (dotychczasowe – nazwy nie pasowały do treści), Miesiąc · Wpisy · Na co (polecane), Budżet · Historia · Wydatki, tytuły-pytania bez paska.
+- **Limity = ile zostało: „W limitach zostało X zł, ok. Y zł dziennie” i paski kategorii. Podsumowanie: wpływy, wydatki, bilans, wykres narastająco, kategorie, kalendarz dzień po dniu, największe wydatki.** *Odrzucone:* Limity jako sama lista pasków.
+- **Wygląd jak w wariancie 1 prototypu: pasek nazw z pastylkami (zaznaczona ma tło), karty bez ramek z większym zaokrągleniem.** *Odrzucone:* ikony nad nazwami z podkreśleniem i sekcje oddzielone liniami, brak paska.
