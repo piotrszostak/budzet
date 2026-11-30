@@ -10,7 +10,7 @@ Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; r
 
 1. Zrzuty także w ciemnym motywie – zrobione.
 2. Logo – zrobione 2026-11-30; czeka na obejrzenie ikony i ekranu startowego na telefonie, potem usunąć `_prototyp/ikona/`.
-2a. Przesuwanie między ekranami ok. 0,15 s.
+2a. Przesuwanie między ekranami ok. 0,15 s – zrobione (własne przesuwanie palcem); czeka na wypróbowanie na telefonie.
 2b. Bez objaśnień wykresów; panel „+”: przykład „kwota, nazwa, komentarz”, trzecia część = komentarz.
 2c. Prototyp wyglądu i nazw ekranów (ciemny), potem wdrożenie wybranego.
 3. Duble (krok 6 wyciągów): wykrywanie par i „Różne” zapisane w pliku.

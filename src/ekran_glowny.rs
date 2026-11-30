@@ -28,6 +28,65 @@ use crate::pastylka::{Pastylka, WyborKategorii};
 
 const NAZWY_KART: [&str; 3] = ["Podsumowanie", "Wpisy", "Wykres"];
 
+/// Przesuwanie kart na telefonie: dotyk w poziomie prowadzi karty za palcem, po puszczeniu
+/// dociągają w 0,15 s do najbliższej albo następnej (gdy przesunięte o 1/5 szerokości
+/// albo szybkim ruchem). Pionowe przewijanie zostaje przeglądarce (`touch-action: pan-y`).
+/// Na komputerze karty stoją obok siebie, więc nie ma czego przesuwać.
+const PRZESUWANIE_KART: &str = r#"
+    const CZAS = 150;
+    let animacja = 0, obecna = 0, dotyk = null;
+    const karty = () => document.querySelector('.karty');
+    const ileKart = (el) => el.children.length;
+    function przesun(el, numer) {
+        obecna = Math.max(0, Math.min(ileKart(el) - 1, numer));
+        cancelAnimationFrame(animacja);
+        const od = el.scrollLeft, roznica = obecna * el.clientWidth - od, start = performance.now();
+        const krok = (teraz) => {
+            const t = Math.min(1, (teraz - start) / CZAS);
+            el.scrollLeft = od + roznica * (1 - Math.pow(1 - t, 3));
+            if (t < 1) animacja = requestAnimationFrame(krok);
+        };
+        animacja = requestAnimationFrame(krok);
+    }
+    window.budzetPokazKarte = (numer) => { const el = karty(); if (el) przesun(el, numer); };
+    window.addEventListener('resize', () => {
+        const el = karty();
+        if (el) el.scrollLeft = obecna * el.clientWidth;
+    });
+    document.addEventListener('pointerdown', (e) => {
+        const el = e.target.closest('.karty');
+        if (!el || e.pointerType === 'mouse' || el.scrollWidth <= el.clientWidth) return;
+        cancelAnimationFrame(animacja);
+        dotyk = { el, id: e.pointerId, x: e.clientX, y: e.clientY, lewo: el.scrollLeft, czas: e.timeStamp, poziomo: null };
+    });
+    document.addEventListener('pointermove', (e) => {
+        if (!dotyk || e.pointerId !== dotyk.id) return;
+        const dx = e.clientX - dotyk.x, dy = e.clientY - dotyk.y;
+        if (dotyk.poziomo === null) {
+            if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+            dotyk.poziomo = Math.abs(dx) > Math.abs(dy);
+            if (!dotyk.poziomo) { dotyk = null; return; }
+            // Przechwycenie: puszczenie palca nie „kliknie” wpisu, nad którym zaczął się ruch.
+            dotyk.el.setPointerCapture(e.pointerId);
+        }
+        dotyk.el.scrollLeft = dotyk.lewo - dx;
+    });
+    const koniec = (e) => {
+        if (!dotyk || e.pointerId !== dotyk.id) return;
+        const { el, poziomo, x, czas, lewo } = dotyk;
+        dotyk = null;
+        if (!poziomo) return;
+        const dx = e.clientX - x;
+        const szybko = Math.abs(dx) / Math.max(1, e.timeStamp - czas) > 0.4;
+        const daleko = Math.abs(dx) > el.clientWidth / 5;
+        const z = Math.round(lewo / el.clientWidth);
+        przesun(el, daleko || szybko ? z - Math.sign(dx) : z);
+    };
+    document.addEventListener('pointerup', koniec);
+    document.addEventListener('pointercancel', koniec);
+    await new Promise(() => {});
+"#;
+
 #[component]
 pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element {
     let folder = use_signal(|| crate::otworz_folder(&folder));
@@ -73,19 +132,13 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     };
     // Na telefonie karty przesuwa się w bok; na komputerze stoją obok siebie i zakładki są ukryte.
     let mut aktywna_karta = use_signal(|| 0_usize);
-    let mut karty = use_signal(|| [None::<Rc<MountedData>>, None, None]);
+    // Przesuwanie kart: własne (palec prowadzi, po puszczeniu 0,15 s), bo przewijania
+    // przeglądarki z dociąganiem nie da się przyspieszyć (docs/decyzje.md, 2026-11-30).
+    use_hook(|| {
+        document::eval(PRZESUWANIE_KART);
+    });
     let pokaz_karte = move |numer: usize| {
-        if let Some(karta) = karty.read()[numer].clone() {
-            spawn(async move {
-                let _ = karta
-                    .scroll_to_with_options(ScrollToOptions {
-                        behavior: ScrollBehavior::Smooth,
-                        vertical: ScrollLogicalPosition::Nearest,
-                        horizontal: ScrollLogicalPosition::Start,
-                    })
-                    .await;
-            });
-        }
+        document::eval(&format!("window.budzetPokazKarte({numer})"));
     };
     // Klawisz N = nowy wpis (poza polami tekstowymi); słuchamy na całym dokumencie,
     // bo zdarzenia klawiatury w Dioxusie dochodzą tylko do elementu z fokusem.
@@ -185,7 +238,6 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 },
                 section {
                     class: "karta-podsumowanie",
-                    onmounted: move |zdarzenie| karty.write()[0] = Some(zdarzenie.data()),
                     KartaPodsumowania { wpisy, miesiac: ogladany, dzisiaj, limity }
                     KartaLimitow {
                         wpisy,
@@ -208,7 +260,6 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 }
                 section {
                     class: "karta-wpisy",
-                    onmounted: move |zdarzenie| karty.write()[1] = Some(zdarzenie.data()),
                     div { class: "mini liczba",
                         span { "Wydatki " strong { {zapis_kwoty(podsumowanie.wydatki_zl)} } }
                         span { "Bilans " strong { {zapis_kwoty(podsumowanie.bilans_zl)} } }
@@ -264,7 +315,6 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 }
                 section {
                     class: "karta-wykres",
-                    onmounted: move |zdarzenie| karty.write()[2] = Some(zdarzenie.data()),
                     KartaWykresow { wpisy, miesiac: ogladany, dzisiaj }
                 }
             }
