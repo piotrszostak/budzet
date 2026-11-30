@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="budzet_zielen">#2F6F4F</color>
+    <color name="budzet_krem">#E9D8A6</color>
+    <!-- Tło okna przed wczytaniem strony = tło aplikacji (zmienna tlo w src/styl.css). -->
+    <color name="budzet_tlo">#F4F4F1</color>
+</resources>

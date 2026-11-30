@@ -8,8 +8,8 @@ Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; r
 
 ## Teraz (ustalone 2026-11-30, szczegóły w `docs/decyzje.md`; ciemny motyw oglądany najpierw)
 
-1. Zrzuty także w ciemnym motywie.
-2. Logo bez animacji: ikona „Z” (krem na zieleni) i systemowy ekran startowy z „Z”; tylko telefon. Potem usunąć `_prototyp/ikona/`.
+1. Zrzuty także w ciemnym motywie – zrobione.
+2. Logo – zrobione 2026-11-30; czeka na obejrzenie ikony i ekranu startowego na telefonie, potem usunąć `_prototyp/ikona/`.
 2a. Przesuwanie między ekranami ok. 0,15 s.
 2b. Bez objaśnień wykresów; panel „+”: przykład „kwota, nazwa, komentarz”, trzecia część = komentarz.
 2c. Prototyp wyglądu i nazw ekranów (ciemny), potem wdrożenie wybranego.

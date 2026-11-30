@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Manifest aplikacji podany dx (Dioxus.toml: android_manifest) – kopia szablonu dx 0.7.11
+     z własną ikoną (@mipmap/budzet_ikona) i motywem (@style/BudzetMotyw) z modułu android/.
+     dx nie ma ustawienia ikony dla Androida i przy każdym budowaniu zapisuje swoją. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Default permissions -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Permissions from Dioxus.toml [permissions] section -->
+
+    <!-- Hardware features from Dioxus.toml [android] section -->
+
+    <!-- Raw manifest XML from Dioxus.toml [android.raw.manifest] -->
+    
+
+    <application android:hasCode="true" android:icon="@mipmap/budzet_ikona"
+        android:extractNativeLibs="true"
+        android:allowNativeHeapPointerTagging="false"
+        android:label="@string/app_name"
+        android:supportsRtl="true"
+        android:theme="@style/BudzetMotyw"
+        
+        
+        android:networkSecurityConfig="@xml/network_security_config">
+        <activity android:configChanges="orientation|screenLayout|screenSize|keyboardHidden" android:exported="true"
+            android:label="@string/app_name" android:name="dev.dioxus.main.MainActivity">
+            <meta-data android:name="android.app.lib_name" android:value="main" />
+            <meta-data android:name="android.app.func_name" android:value="ANativeActivity_onCreate" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+
+        </activity>
+
+    </application>
+</manifest>

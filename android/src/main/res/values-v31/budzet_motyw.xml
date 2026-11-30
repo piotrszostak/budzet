@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+: systemowy ekran startowy – samo „Z” na zieleni. -->
+    <style name="BudzetMotyw" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/budzet_tlo</item>
+        <item name="android:windowSplashScreenBackground">@color/budzet_zielen</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/budzet_znak</item>
+    </style>
+</resources>

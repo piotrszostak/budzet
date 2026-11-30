@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Motyw głównego okna (wskazany we własnym manifeście): jasny albo ciemny jak w systemie,
+         tło okna jak tło aplikacji, więc przed wczytaniem strony nie miga biały ekran. -->
+    <style name="BudzetMotyw" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">@color/budzet_tlo</item>
+    </style>
+</resources>

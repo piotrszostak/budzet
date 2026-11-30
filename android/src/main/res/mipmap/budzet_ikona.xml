@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 7 (bez ikon adaptacyjnych): to samo „Z” na zielonym kwadracie. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/budzet_zielen" />
+    <item android:drawable="@drawable/budzet_znak" />
+</layer-list>
