@@ -22,11 +22,11 @@ use dioxus::prelude::*;
 
 use crate::chowanie::{klasa, schowaj};
 use crate::ekran_limity::KartaLimitow;
-use crate::ekran_podsumowanie::KartaPodsumowania;
+use crate::ekran_podsumowanie::{KartaPodsumowania, ZostaloWLimitach};
 use crate::ekran_wykresy::KartaWykresow;
 use crate::pastylka::{Pastylka, WyborKategorii};
 
-const NAZWY_KART: [&str; 3] = ["Podsumowanie", "Wpisy", "Wykres"];
+const NAZWY_KART: [&str; 3] = ["Limity", "Wpisy", "Podsumowanie"];
 
 /// Przesuwanie kart na telefonie: dotyk w poziomie prowadzi karty za palcem, po puszczeniu
 /// dociągają w 0,15 s do najbliższej albo następnej (gdy przesunięte o 1/5 szerokości
@@ -240,8 +240,8 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     }
                 },
                 section {
-                    class: "karta-podsumowanie",
-                    KartaPodsumowania { wpisy, miesiac: ogladany, dzisiaj, limity }
+                    class: "karta-limity",
+                    ZostaloWLimitach { wpisy, miesiac: ogladany, dzisiaj, limity }
                     KartaLimitow {
                         wpisy,
                         miesiac: ogladany,
@@ -317,7 +317,8 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     }
                 }
                 section {
-                    class: "karta-wykres",
+                    class: "karta-podsumowanie",
+                    KartaPodsumowania { wpisy, miesiac: ogladany, dzisiaj, limity }
                     KartaWykresow { wpisy, miesiac: ogladany, dzisiaj }
                 }
             }

@@ -1,5 +1,5 @@
-//! Karta „Podsumowanie”: wpływy / wydatki / zostało, reszta w limitach na dzień
-//! i wykres wydatków narastająco na tle zeszłego miesiąca i tempa limitów.
+//! Karta „Podsumowanie”: wpływy / wydatki / bilans i wykres wydatków narastająco na tle
+//! zeszłego miesiąca i tempa limitów; osobno „W limitach zostało” na górze ekranu Limity.
 
 use budzet::data::{Data, dni_w_miesiacu};
 use budzet::limity::{Limity, policz_limity};
@@ -15,6 +15,40 @@ const IKONA_ZOSTALO: &str = include_str!("ikony/wallet.svg");
 /// Pole rysunku wykresu jak w makiecie; SVG rozciąga je na szerokość karty.
 const SZEROKOSC: f64 = 300.0;
 const WYSOKOSC: f64 = 90.0;
+
+/// Góra ekranu Limity: ile zostało w limitach do końca miesiąca i ile to dziennie.
+#[component]
+pub fn ZostaloWLimitach(
+    wpisy: ReadSignal<Vec<Wpis>>,
+    miesiac: Data,
+    dzisiaj: Data,
+    limity: ReadSignal<Limity>,
+) -> Element {
+    let stan = policz_limity(
+        &limity.read(),
+        &wpisy.read(),
+        miesiac.rok,
+        miesiac.miesiac,
+        dzisiaj,
+    );
+    if stan.kategorie.is_empty() {
+        return rsx! {};
+    }
+    rsx! {
+        div { class: "karta zostalo liczba",
+            if stan.zostalo_zl < 0 {
+                h3 { "Limity przekroczone o" }
+                div { class: "zostalo-kwota przekroczone", "{kwota_ze_znakiem_minus(-stan.zostalo_zl)} zł" }
+            } else {
+                h3 { "W limitach zostało" }
+                div { class: "zostalo-kwota", "{kwota_ze_znakiem_minus(stan.zostalo_zl)} zł" }
+                if let Some(dziennie_zl) = stan.dziennie_zl {
+                    div { class: "zostalo-dziennie", "ok. {kwota_ze_znakiem_minus(dziennie_zl)} zł dziennie" }
+                }
+            }
+        }
+    }
+}
 
 #[component]
 pub fn KartaPodsumowania(
@@ -66,28 +100,10 @@ pub fn KartaPodsumowania(
                     klasa: "",
                 }
                 Suma {
-                    etykieta: "Zostało",
+                    etykieta: "Bilans",
                     ikona: IKONA_ZOSTALO,
                     kwota: kwota_ze_znakiem_minus(podsumowanie.bilans_zl),
                     klasa: "",
-                }
-            }
-            if !stan.kategorie.is_empty() {
-                div { class: "podsum-dziennie liczba",
-                    if stan.zostalo_zl < 0 {
-                        "Limity przekroczone o "
-                        strong { "{kwota_ze_znakiem_minus(-stan.zostalo_zl)} zł" }
-                    } else {
-                        "W limitach zostało "
-                        strong { "{kwota_ze_znakiem_minus(stan.zostalo_zl)} zł" }
-                        if let Some(dziennie_zl) = stan.dziennie_zl {
-                            " · "
-                            span { class: "podsum-razem",
-                                "ok. "
-                                strong { "{kwota_ze_znakiem_minus(dziennie_zl)} zł dziennie" }
-                            }
-                        }
-                    }
                 }
             }
             if jest_wykres {

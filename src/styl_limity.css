@@ -1,5 +1,5 @@
 /* Style karty: limity. */
-.limit-karta { margin-top: 12px; cursor: pointer; }
+.limit-karta { cursor: pointer; }
 .limit-karta h3 { display: flex; justify-content: space-between; align-items: center; }
 .limit-edytuj { font: inherit; font-weight: 500; color: var(--akcent); background: none; border: none; padding: 0; cursor: pointer; }
 .limit-pusto { margin: 4px 0; font-size: 14px; color: var(--szary); }

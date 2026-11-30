@@ -32,10 +32,10 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 .miesiac button { background: none; border: none; color: var(--szary); font-size: 24px; padding: 4px 12px; }
 
 /* Telefon: trzy karty przesuwane w bok, zakładki u góry i kropki u dołu. */
-.zakladki { display: flex; gap: 4px; padding: 0 12px 6px; }
-.zakladki button { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; padding: 6px 0;
-  font: inherit; font-size: 14px; color: var(--szary); }
-.zakladki button.wl { color: var(--tekst); font-weight: 600; border-bottom-color: var(--akcent); }
+.zakladki { display: flex; gap: 4px; margin: 0 12px 8px; padding: 4px; background: var(--karta); border-radius: 12px; }
+.zakladki button { flex: 1; background: none; border: none; border-radius: 9px; padding: 7px 0;
+  font: inherit; font-size: 14px; color: var(--szary); transition: background .15s, color .15s; }
+.zakladki button.wl { color: var(--tekst); font-weight: 600; background: var(--linia); }
 .karty { flex: 1; min-height: 0; display: flex; overflow-x: hidden; touch-action: pan-y; scrollbar-width: none; }
 .karty::-webkit-scrollbar { display: none; }
 .karty > section { flex: 0 0 100%; overflow-y: auto; touch-action: pan-y; padding: 4px 12px 96px;
@@ -64,19 +64,19 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 .bilans div { font-size: 13px; color: var(--szary); }
 .bilans strong { display: block; font-size: 18px; color: var(--tekst); font-variant-numeric: tabular-nums; }
 
-/* Komputer: lista po lewej, podsumowanie i wykres w prawym panelu. */
+/* Komputer: lista po lewej, limity i podsumowanie w prawym panelu. */
 @media (min-width: 760px) {
   .naglowek { display: grid; grid-template-columns: 1fr minmax(0, 280px) 1fr; padding: 10px 24px;
     background: var(--karta); border-bottom: 1px solid var(--linia); }
   .naglowek .tytul { display: block; }
   .zakladki, .kropki, .mini { display: none; }
   .karty { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr;
-    grid-template-areas: "wpisy podsumowanie" "wpisy wykres"; gap: 14px 24px; padding: 16px 24px 24px;
+    grid-template-areas: "wpisy limity" "wpisy podsumowanie"; gap: 14px 24px; padding: 16px 24px 24px;
     overflow: auto; align-content: start; max-width: 1240px; width: 100%; margin: 0 auto; }
   .karty > section { overflow: visible; padding: 0; }
   .karta-wpisy { grid-area: wpisy; }
+  .karta-limity { grid-area: limity; }
   .karta-podsumowanie { grid-area: podsumowanie; }
-  .karta-wykres { grid-area: wykres; }
   .lista { padding: 0 16px 8px; }
   .lista-gora { display: flex; }
   .filtr { display: flex; }
