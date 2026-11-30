@@ -9,10 +9,10 @@ Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; r
 ## Teraz (ustalone 2026-11-30, szczegóły w `docs/decyzje.md`; ciemny motyw oglądany najpierw)
 
 1. Zrzuty także w ciemnym motywie – zrobione.
-2. Logo – zrobione 2026-11-30; czeka na obejrzenie ikony i ekranu startowego na telefonie, potem usunąć `_prototyp/ikona/`.
-2a. Przesuwanie między ekranami ok. 0,15 s – zrobione (własne przesuwanie palcem); czeka na wypróbowanie na telefonie.
+2. Logo – zrobione 2026-11-30, potwierdzone na telefonie; `_prototyp/ikona/` do usunięcia po zgodzie użytkownika.
+2a. Przesuwanie między ekranami ok. 0,15 s – zrobione, w obie strony (sprawdzone na telefonie).
 2b. Bez objaśnień wykresów; panel „+”: przykład „kwota, nazwa, komentarz”, trzecia część = komentarz – zrobione.
-2c. Prototyp wyglądu i nazw ekranów (ciemny), potem wdrożenie wybranego.
+2c. Ekrany Limity · Wpisy · Podsumowanie, pasek z pastylkami, karty bez ramek – zrobione 2026-11-30.
 3. Duble (krok 6 wyciągów): wykrywanie par i „Różne” zapisane w pliku.
 4. Duble: pasek „N możliwe duble – przejrzyj”, panel po jednej parze, „Ten sam / Różne”, „Cofnij”.
 5. „Usuń” w panelu wpisu, od razu z „Cofnij”; usunięty wpis z banku nie wraca z nachodzącego wyciągu.
