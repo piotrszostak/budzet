@@ -24,7 +24,6 @@
 .limit-ponad { position: absolute; top: 0; bottom: 0; right: 0; background: var(--przekr); border-radius: 0 3px 3px 0; }
 .limit-kreska { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--tekst); border-radius: 1px; }
 .limit-ile { font-size: 11px; color: var(--szary); margin-top: 3px; }
-.limit-wiecej { font-size: 13px; color: var(--szary); text-align: center; padding-top: 4px; }
 
 /* Edycja: panel nad całym ekranem, także gdy karta siedzi w kontenerze przewijanym w bok. */
 .limit-zaslona { position: fixed; z-index: 10; cursor: auto; }
@@ -42,11 +41,7 @@
   border-radius: 8px; padding: 8px 14px; cursor: pointer; }
 .limit-przyciski .limit-glowny { background: var(--akcent); color: var(--akcent-tekst); border-color: var(--akcent); font-weight: 600; }
 
-@media (max-width: 759px) {
-  .limit-nadmiar { display: none; }
-}
 @media (min-width: 760px) {
-  .limit-wiecej { display: none; }
   .limit-panel { left: 50%; right: auto; bottom: auto; top: 18vh; transform: translateX(-50%);
     width: 520px; max-width: calc(100vw - 32px); border-radius: 14px; }
   .limit-panel .uchwyt { display: none; }

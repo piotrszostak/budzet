@@ -34,11 +34,13 @@ const NAZWY_KART: [&str; 3] = ["Limity", "Wpisy", "Podsumowanie"];
 /// Na komputerze karty stoją obok siebie, więc nie ma czego przesuwać.
 const PRZESUWANIE_KART: &str = r#"
     const CZAS = 150;
-    let animacja = 0, obecna = 0, dotyk = null;
+    let animacja = 0, obecna = 0, dotyk = null, zgloszona = 0;
+    const zglos = (numer) => { if (numer !== zgloszona) { zgloszona = numer; dioxus.send(numer); } };
     const karty = () => document.querySelector('.karty');
     const ileKart = (el) => el.children.length;
     function przesun(el, numer) {
         obecna = Math.max(0, Math.min(ileKart(el) - 1, numer));
+        zglos(obecna);
         cancelAnimationFrame(animacja);
         const od = el.scrollLeft, roznica = obecna * el.clientWidth - od, start = performance.now();
         const krok = (teraz) => {
@@ -71,6 +73,7 @@ const PRZESUWANIE_KART: &str = r#"
         }
         dotyk.ostatniX = e.clientX;
         dotyk.el.scrollLeft = dotyk.lewo - dx;
+        zglos(Math.round(dotyk.el.scrollLeft / dotyk.el.clientWidth));
     });
     const koniec = (e) => {
         if (!dotyk || e.pointerId !== dotyk.id) return;
@@ -137,8 +140,17 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     let mut aktywna_karta = use_signal(|| 0_usize);
     // Przesuwanie kart: własne (palec prowadzi, po puszczeniu 0,15 s), bo przewijania
     // przeglądarki z dociąganiem nie da się przyspieszyć (docs/decyzje.md, 2026-11-30).
-    use_hook(|| {
-        document::eval(PRZESUWANIE_KART);
+    // Skrypt zgłasza numer karty tylko przy zmianie – nasłuch „onscroll” przekazywał do Rusta
+    // każde przewinięcie (także pionowe w karcie), co na telefonie zacinało przewijanie.
+    use_hook(move || {
+        let mut skrypt = document::eval(PRZESUWANIE_KART);
+        spawn(async move {
+            while let Ok(numer) = skrypt.recv::<usize>().await {
+                if numer < NAZWY_KART.len() {
+                    aktywna_karta.set(numer);
+                }
+            }
+        });
     });
     let pokaz_karte = move |numer: usize| {
         document::eval(&format!("window.budzetPokazKarte({numer})"));
@@ -232,13 +244,6 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
             }
             div {
                 class: "karty",
-                onscroll: move |zdarzenie| {
-                    let szerokosc = f64::from(zdarzenie.client_width().max(1));
-                    let numer = (zdarzenie.scroll_left() / szerokosc).round() as usize;
-                    if numer != aktywna_karta() && numer < NAZWY_KART.len() {
-                        aktywna_karta.set(numer);
-                    }
-                },
                 section {
                     class: "karta-limity",
                     ZostaloWLimitach { wpisy, miesiac: ogladany, dzisiaj, limity }
@@ -582,7 +587,7 @@ fn PanelWpisu(
     let wynik = wpis_z_kategoria();
 
     rsx! {
-        div { class: klasa("panel", zamyka),
+        div { class: klasa("panel panel-nowy", zamyka),
             div { class: "uchwyt" }
             input {
                 class: "pole",

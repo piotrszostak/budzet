@@ -11,8 +11,6 @@ use crate::chowanie::{klasa, schowaj};
 use crate::pastylka::{Pastylka, wyglad};
 
 const IKONA_UWAGI: &str = include_str!("ikony/warning-circle.svg");
-/// Tyle limitów widać na telefonie; resztę streszcza „+N więcej” (komputer pokazuje wszystkie).
-const NA_TELEFONIE: usize = 4;
 /// Kategoria wpływów nie dostaje limitu wydatków.
 const WYPLATA: &str = "Wypłata";
 
@@ -36,7 +34,6 @@ pub fn KartaLimitow(
         dzisiaj,
     );
     kolejnosc_wykorzystania(&mut stan.kategorie);
-    let ukryte_na_telefonie = stan.kategorie.len().saturating_sub(NA_TELEFONIE);
     rsx! {
         div {
             class: "karta limit-karta",
@@ -48,15 +45,9 @@ pub fn KartaLimitow(
             if stan.kategorie.is_empty() {
                 p { class: "limit-pusto", "Bez limitów. Dotknij, żeby ustawić." }
             }
-            for (pozycja , kategoria) in stan.kategorie.into_iter().enumerate() {
-                WierszLimitu {
-                    key: "{kategoria.kategoria}",
-                    stan: kategoria,
-                    tylko_na_komputerze: pozycja >= NA_TELEFONIE,
-                }
-            }
-            if ukryte_na_telefonie > 0 {
-                div { class: "limit-wiecej", "+{ukryte_na_telefonie} więcej" }
+            // Wszystkie limity także na telefonie: ekran Limity ma miejsce na każdą kategorię wydatków.
+            for kategoria in stan.kategorie {
+                WierszLimitu { key: "{kategoria.kategoria}", stan: kategoria }
             }
         }
         // Poza kartą, żeby dotknięcia w panelu nie otwierały go od nowa.
@@ -76,17 +67,12 @@ pub fn KartaLimitow(
 }
 
 #[component]
-fn WierszLimitu(stan: StanKategorii, tylko_na_komputerze: bool) -> Element {
+fn WierszLimitu(stan: StanKategorii) -> Element {
     let (kolor, ikona) = wyglad(&stan.kategoria);
     let klasa_stanu = match stan.stan {
         StanLimitu::WNormie => "",
         StanLimitu::SzybciejNizTempo => " limit-ostrz",
         StanLimitu::Przekroczony => " limit-przekr",
-    };
-    let klasa_widocznosci = if tylko_na_komputerze {
-        " limit-nadmiar"
-    } else {
-        ""
     };
     let zostalo = if stan.stan == StanLimitu::Przekroczony {
         format!("{} ponad", liczba(-stan.zostalo_zl))
@@ -98,7 +84,7 @@ fn WierszLimitu(stan: StanKategorii, tylko_na_komputerze: bool) -> Element {
     let szerokosc_wydanych = format!("width: {:.2}%", odcinki.wydane);
     let polozenie_kreski = format!("left: {:.2}%", odcinki.kreska);
     rsx! {
-        div { class: "limit-wiersz{klasa_stanu}{klasa_widocznosci}",
+        div { class: "limit-wiersz{klasa_stanu}",
             span {
                 class: "limit-kolko",
                 style: "--k-t: var(--{kolor}-t); --k-x: var(--{kolor}-x);",

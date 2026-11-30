@@ -3,8 +3,9 @@
 
 use dioxus::prelude::*;
 
-/// Trochę dłużej niż animacja „schowaj” w `styl.css` (0,18 s), żeby nie uciąć jej końca.
-const CZAS_CHOWANIA_MS: u32 = 190;
+/// Trochę dłużej niż najdłuższa animacja „schowaj” w `styl.css` (0,24 s – panel nowego
+/// wpisu), żeby nie uciąć jej końca.
+const CZAS_CHOWANIA_MS: u32 = 250;
 
 /// Klasa elementu: z dopiskiem „zamyka”, gdy panel właśnie się chowa.
 pub fn klasa(podstawowa: &str, zamyka: bool) -> String {

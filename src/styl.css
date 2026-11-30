@@ -25,7 +25,8 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst); font: 16px/1.4 system-ui, sans-serif; }
 
-.ekran { position: relative; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+/* clip, nie hidden: fokus pola w wysuwanym panelu nie przewija całej strony w górę. */
+.ekran { position: relative; height: 100dvh; display: flex; flex-direction: column; overflow: clip; }
 .naglowek { display: flex; align-items: center; padding: 10px 8px 2px; }
 .naglowek .tytul { display: none; font-weight: 700; }
 .miesiac { flex: 1; font-weight: 600; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
@@ -222,3 +223,6 @@ button.pastylka { border: none; font: inherit; font-size: 14px; cursor: pointer;
 .panel.zamyka { animation: panel-schowaj .18s ease-in forwards; }
 .zaslona { animation: zaslona-pokaz .22s ease-out; }
 .zaslona.zamyka { animation: zaslona-ukryj .18s ease-in forwards; }
+/* Panel nowego wpisu wolniej (prośba użytkownika 2026-11-30); edycja zostaje szybsza. */
+.panel.panel-nowy { animation-duration: .32s; }
+.panel.panel-nowy.zamyka { animation-duration: .24s; }
