@@ -46,6 +46,7 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 
 - Aplikacja natywna, bez adresu i serwera podglądu: telefon dostaje APK z `./zbuduj android` (`target/dx/budzet/release/android/app/app/build/outputs/apk/debug/app-debug.apk`), np. przez folder Syncthinga albo `adb install -r`.
 - Lista rzeczy do sprawdzenia na telefonie: `docs/znane-problemy.md`.
+- Po `adb install` sprawdź ekran (`adb shell uiautomator dump /sdcard/Download/okno.xml`, potem `adb pull` i `adb shell rm`): gdy Google (Play Protect) pyta o wysłanie aplikacji do sprawdzenia albo o zgodę na cokolwiek – zawsze „Nie wysyłaj” / „Don't send” / odmowa (`adb shell input tap X Y` w środek przycisku). Nigdy „Wyślij”, „Zezwól”. Ustawień weryfikacji na telefonie nie zmieniamy.
 - `adb exec-out screencap` przy wygaszonym ekranie daje czarny obraz; telefonu nie budzimy ani nie odblokowujemy – prosimy użytkownika. Czy ekran włączony: `adb shell dumpsys power` → `mWakefulness=Awake`.
 - `adb` działa tylko przez wyjątek `adb *` w `sandbox.excludedCommands`, więc w prostej postaci: bez `$(…)`, `&&`, potoków i przekierowań (inaczej idzie w sandboxie, widzi pustą listę urządzeń albo wisi na „waiting for device”). Wynik jednej komendy wstawiasz do następnej ręcznie.
 - Aplikacja na telefonie: `com.example.Budzet` (np. `adb shell pidof com.example.Budzet`, potem `adb logcat -d --pid=<numer>`). Folder budżetu: `/sdcard/sync/budzet` (folder Syncthinga), wyciągi w `Wyciągi/` i `Wyciągi/Wczytane/`.
