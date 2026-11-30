@@ -107,6 +107,7 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 .pole { width: 100%; font: inherit; font-size: 18px; padding: 12px; border: 2px solid var(--akcent); border-radius: 10px;
   background: var(--karta); color: var(--tekst); }
 .podglad { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; min-height: 36px; }
+.podglad .komentarz { color: var(--szary); font-size: 14px; }
 .chip { background: var(--chip); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
 .blad { color: var(--wydatek); font-size: 14px; }
 .wskazowka { font-size: 13px; color: var(--szary); margin-top: 8px; }

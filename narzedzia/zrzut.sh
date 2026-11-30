@@ -44,7 +44,7 @@ scenariusz() {
     kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
     wpisz "39 biedra" && zrzut telefon-blad
     xdotool windowfocus --sync "$OKNO" key ctrl+a
-    wpisz "39, biedra" && zrzut telefon-panel
+    wpisz "39, biedra, na weekend" && zrzut telefon-panel
     zatwierdz
     kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
     wpisz "+6000, wyplata, 25.11" && zatwierdz

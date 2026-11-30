@@ -58,9 +58,6 @@ pub fn KartaLimitow(
             if ukryte_na_telefonie > 0 {
                 div { class: "limit-wiecej", "+{ukryte_na_telefonie} więcej" }
             }
-            div { class: "wskazowka",
-                "Kreska = gdzie powinieneś być dziś. Kolor tylko, gdy wydajesz szybciej albo ponad limit."
-            }
         }
         // Poza kartą, żeby dotknięcia w panelu nie otwierały go od nowa.
         if edycja_otwarta() {

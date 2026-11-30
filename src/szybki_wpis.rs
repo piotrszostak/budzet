@@ -1,4 +1,5 @@
-//! Rozbiór linijki szybkiego wpisu „kwota, nazwa[, data]”, np. „39, biedra”.
+//! Rozbiór linijki szybkiego wpisu „kwota, nazwa[, komentarz][, data]”,
+//! np. „39, sklep” albo „39, sklep, zakupy na weekend, 12.11”.
 
 use crate::data::Data;
 use crate::kategorie::PamiecKategorii;
@@ -13,6 +14,13 @@ pub struct Wpis {
     pub data: Data,
 }
 
+/// Odczytana linijka: wpis i komentarz (trafia do notatki wpisu).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Linia {
+    pub wpis: Wpis,
+    pub komentarz: Option<String>,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum BladWpisu {
     PustaLinia,
@@ -21,39 +29,39 @@ pub enum BladWpisu {
     KwotaZGroszami,
     BrakNazwy,
     ZlaData,
-    ZaDuzoCzesci,
 }
 
 impl BladWpisu {
     pub fn komunikat(&self) -> &'static str {
         match self {
             BladWpisu::PustaLinia => "Wpisz: kwota, nazwa",
-            BladWpisu::BrakPrzecinka => "Oddziel kwotę od nazwy przecinkiem: 39, biedra",
+            BladWpisu::BrakPrzecinka => "Oddziel kwotę od nazwy przecinkiem: 39, sklep",
             BladWpisu::ZlaKwota => "Kwota to pełne złote, np. 39 albo +6000",
-            BladWpisu::KwotaZGroszami => "Kwoty bez groszy: 39, biedra",
+            BladWpisu::KwotaZGroszami => "Kwoty bez groszy: 39, sklep",
             BladWpisu::BrakNazwy => "Dopisz nazwę po przecinku",
             BladWpisu::ZlaData => "Data jako dzień.miesiąc, np. 12.11",
-            BladWpisu::ZaDuzoCzesci => "Za dużo przecinków: kwota, nazwa, data",
         }
     }
 }
 
 /// `dzisiaj` to data wpisu bez podanej daty i punkt odniesienia dla „dd.mm”;
-/// kategoria z poprawek w `pamiec` albo z gotowych słów.
+/// kategoria z poprawek w `pamiec` albo z gotowych słów. Po nazwie: komentarz
+/// (może mieć przecinki), a ostatnia część wyglądająca na datę („12.11”) to data.
 pub fn rozbierz_linie(
     linia: &str,
     dzisiaj: Data,
     pamiec: &PamiecKategorii,
-) -> Result<Wpis, BladWpisu> {
+) -> Result<Linia, BladWpisu> {
     if linia.trim().is_empty() {
         return Err(BladWpisu::PustaLinia);
     }
     let czesci: Vec<&str> = linia.split(',').map(str::trim).collect();
-    let (tekst_kwoty, nazwa, tekst_daty) = match czesci.as_slice() {
-        [_] => return Err(BladWpisu::BrakPrzecinka),
-        [kwota, nazwa] => (*kwota, *nazwa, None),
-        [kwota, nazwa, data] => (*kwota, *nazwa, Some(*data)),
-        _ => return Err(BladWpisu::ZaDuzoCzesci),
+    let [tekst_kwoty, nazwa, reszta @ ..] = czesci.as_slice() else {
+        return Err(BladWpisu::BrakPrzecinka);
+    };
+    let (reszta, tekst_daty) = match reszta {
+        [poczatek @ .., ostatnia] if czy_wyglada_na_date(ostatnia) => (poczatek, Some(*ostatnia)),
+        _ => (reszta, None),
     };
     let kwota_zl = odczytaj_kwote(tekst_kwoty)?;
     if czy_same_cyfry(nazwa) {
@@ -66,12 +74,23 @@ pub fn rozbierz_linie(
         Some(tekst) => Data::z_dnia_i_miesiaca(tekst, dzisiaj).ok_or(BladWpisu::ZlaData)?,
         None => dzisiaj,
     };
-    Ok(Wpis {
-        kwota_zl,
-        nazwa: nazwa.to_string(),
-        kategoria: pamiec.zgadnij(nazwa),
-        data,
+    let komentarz = reszta.join(", ").trim_matches([',', ' ']).to_string();
+    Ok(Linia {
+        wpis: Wpis {
+            kwota_zl,
+            nazwa: nazwa.to_string(),
+            kategoria: pamiec.zgadnij(nazwa),
+            data,
+        },
+        komentarz: (!komentarz.is_empty()).then_some(komentarz),
     })
+}
+
+/// „12.11”, „1.3”: dzień i miesiąc z kropką (czy taki dzień istnieje – sprawdza data).
+fn czy_wyglada_na_date(tekst: &str) -> bool {
+    tekst
+        .split_once('.')
+        .is_some_and(|(dzien, miesiac)| czy_same_cyfry(dzien) && czy_same_cyfry(miesiac))
 }
 
 /// „39” to wydatek −39, „+6000” to wpływ +6000; tylko pełne, dodatnie złote.
@@ -104,7 +123,13 @@ mod tests {
     };
 
     fn rozbierz(linia: &str, dzisiaj: Data) -> Result<Wpis, BladWpisu> {
-        rozbierz_linie(linia, dzisiaj, &PamiecKategorii::default())
+        rozbierz_linie(linia, dzisiaj, &PamiecKategorii::default()).map(|linia| linia.wpis)
+    }
+
+    fn komentarz(linia: &str) -> Option<String> {
+        rozbierz_linie(linia, DZISIAJ, &PamiecKategorii::default())
+            .expect("linijka powinna się odczytać")
+            .komentarz
     }
 
     #[test]
@@ -112,7 +137,7 @@ mod tests {
         let mut pamiec = PamiecKategorii::default();
         pamiec.zapamietaj("paczkomat", "Dom");
         assert_eq!(
-            rozbierz_linie("12, paczkomat", DZISIAJ, &pamiec),
+            rozbierz_linie("12, paczkomat", DZISIAJ, &pamiec).map(|linia| linia.wpis),
             Ok(wpis(-12, "paczkomat", "Dom", DZISIAJ))
         );
     }
@@ -193,10 +218,41 @@ mod tests {
     }
 
     #[test]
-    fn trzecia_czesc_niebedaca_data_to_blad() {
+    fn trzecia_czesc_to_komentarz() {
         assert_eq!(
-            rozbierz("39, kino, popcorn", DZISIAJ),
-            Err(BladWpisu::ZlaData)
+            rozbierz("39, biedronka, zakupy na weekend", DZISIAJ),
+            Ok(wpis(-39, "biedronka", "Jedzenie", DZISIAJ))
+        );
+        assert_eq!(
+            komentarz("39, biedronka, zakupy na weekend").as_deref(),
+            Some("zakupy na weekend")
+        );
+    }
+
+    #[test]
+    fn bez_trzeciej_czesci_albo_z_sama_data_nie_ma_komentarza() {
+        assert_eq!(komentarz("39, biedra"), None);
+        assert_eq!(komentarz("39, biedra, 12.11"), None);
+        assert_eq!(komentarz("39, biedra, "), None);
+    }
+
+    #[test]
+    fn komentarz_i_data_na_koncu() {
+        assert_eq!(
+            rozbierz("39, biedronka, zakupy, 12.11", DZISIAJ),
+            Ok(wpis(-39, "biedronka", "Jedzenie", Data::new(2026, 11, 12)))
+        );
+        assert_eq!(
+            komentarz("39, biedronka, zakupy, 12.11").as_deref(),
+            Some("zakupy")
+        );
+    }
+
+    #[test]
+    fn przecinki_w_komentarzu_zostaja() {
+        assert_eq!(
+            komentarz("39, kino, popcorn, cola").as_deref(),
+            Some("popcorn, cola")
         );
     }
 
@@ -254,10 +310,10 @@ mod tests {
     }
 
     #[test]
-    fn za_duzo_czesci_to_blad() {
+    fn nieistniejaca_data_po_komentarzu_to_blad() {
         assert_eq!(
-            rozbierz("39, biedra, 12.11, coś", DZISIAJ),
-            Err(BladWpisu::ZaDuzoCzesci)
+            rozbierz("39, biedra, zakupy, 31.11", DZISIAJ),
+            Err(BladWpisu::ZlaData)
         );
     }
 }

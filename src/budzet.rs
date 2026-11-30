@@ -115,6 +115,16 @@ impl Budzet {
 
     /// Nowy wpis; zwraca zmiany do dopisania w pliku.
     pub fn dodaj_wpis(&mut self, wpis: Wpis, teraz: Czas) -> Vec<Zmiana> {
+        self.dodaj_wpis_z_notatka(wpis, None, teraz)
+    }
+
+    /// Nowy wpis z notatką (komentarz z szybkiego wpisu).
+    pub fn dodaj_wpis_z_notatka(
+        &mut self,
+        wpis: Wpis,
+        notatka: Option<String>,
+        teraz: Czas,
+    ) -> Vec<Zmiana> {
         let czas = self.nastepny_czas(teraz);
         // Czas tego urządzenia nigdy się nie powtarza, więc z nazwą urządzenia daje
         // identyfikator niepowtarzalny we wszystkich plikach.
@@ -122,7 +132,7 @@ impl Budzet {
         self.zastosuj(vec![Zmiana::Wpis {
             id,
             wpis,
-            notatka: None,
+            notatka,
             wyciag: None,
             czas,
         }])
@@ -281,6 +291,24 @@ mod tests {
             .iter()
             .map(|z| (z.wpis.nazwa.as_str(), z.wpis.kategoria.as_str()))
             .collect()
+    }
+
+    #[test]
+    fn komentarz_nowego_wpisu_trafia_do_notatki_i_pliku() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        let zmiany = budzet.dodaj_wpis_z_notatka(
+            wpis(-39, "biedronka", "Jedzenie"),
+            Some("zakupy na weekend".into()),
+            Czas(1000),
+        );
+        assert_eq!(
+            budzet.wpisy()[0].notatka.as_deref(),
+            Some("zakupy na weekend")
+        );
+        assert!(matches!(
+            &zmiany[0],
+            Zmiana::Wpis { notatka: Some(notatka), wyciag: None, .. } if notatka == "zakupy na weekend"
+        ));
     }
 
     #[test]

@@ -10,7 +10,7 @@ use budzet::magazyn::{dopisz, wczytaj_folder};
 use budzet::plik_danych::{Czas, Zmiana};
 use budzet::podsumowanie::{podsumuj_miesiac, zapis_kwoty, zapis_kwoty_wiersza};
 use budzet::scalanie::ZapisanyWpis;
-use budzet::szybki_wpis::{BladWpisu, Wpis, rozbierz_linie};
+use budzet::szybki_wpis::{BladWpisu, Linia, Wpis, rozbierz_linie};
 use budzet::wczytanie_wyciagu::{WynikWczytania, surowa_nazwa};
 use budzet::wyciag::{BladWyciagu, OdczytanyWyciag};
 use std::collections::HashSet;
@@ -335,14 +335,14 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     zamyka: zamyka(),
                     dzisiaj,
                     pamiec,
-                    on_zapisz: move |(wpis, zapamietaj): (Wpis, bool)| {
+                    on_zapisz: move |(Linia { wpis, komentarz }, zapamietaj): (Linia, bool)| {
                         let data = wpis.data;
                         let zapisany = wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
                             let mut zmiany = Vec::new();
                             if zapamietaj {
                                 zmiany.extend(budzet.zapamietaj_kategorie(&wpis.nazwa, &wpis.kategoria, czas));
                             }
-                            zmiany.extend(budzet.dodaj_wpis(wpis, czas));
+                            zmiany.extend(budzet.dodaj_wpis_z_notatka(wpis, komentarz, czas));
                             zmiany
                         });
                         if zapisany {
@@ -556,8 +556,8 @@ fn PanelWpisu(
     zamyka: bool,
     dzisiaj: Data,
     pamiec: ReadSignal<PamiecKategorii>,
-    /// Wpis i czy zapamiętać jego kategorię (wybraną ręcznie) dla nazwy.
-    on_zapisz: EventHandler<(Wpis, bool)>,
+    /// Wpis z komentarzem i czy zapamiętać jego kategorię (wybraną ręcznie) dla nazwy.
+    on_zapisz: EventHandler<(Linia, bool)>,
     on_zamknij: EventHandler<()>,
     /// Odczytany wyciąg z banku i nazwa jego pliku.
     on_wyciag: EventHandler<(String, OdczytanyWyciag)>,
@@ -566,14 +566,14 @@ fn PanelWpisu(
     let mut wybor_otwarty = use_signal(|| false);
     // Kategoria wybrana ręcznie dla danej nazwy; po zmianie nazwy znów zgadujemy.
     let mut wybrana = use_signal(|| None::<(String, String)>);
-    let wpis_z_kategoria = move || -> Result<Wpis, BladWpisu> {
-        let mut wpis = rozbierz_linie(&tekst.read(), dzisiaj, &pamiec.read())?;
+    let wpis_z_kategoria = move || -> Result<Linia, BladWpisu> {
+        let mut linia = rozbierz_linie(&tekst.read(), dzisiaj, &pamiec.read())?;
         if let Some((nazwa, kategoria)) = wybrana.read().as_ref()
-            && *nazwa == wpis.nazwa
+            && *nazwa == linia.wpis.nazwa
         {
-            wpis.kategoria = kategoria.clone();
+            linia.wpis.kategoria = kategoria.clone();
         }
-        Ok(wpis)
+        Ok(linia)
     };
     let wynik = wpis_z_kategoria();
 
@@ -582,7 +582,7 @@ fn PanelWpisu(
             div { class: "uchwyt" }
             input {
                 class: "pole",
-                placeholder: "np. 39, biedra",
+                placeholder: "np. 39, sklep, zakupy na weekend",
                 autocomplete: "off",
                 "enterkeyhint": "done",
                 value: "{tekst}",
@@ -592,12 +592,12 @@ fn PanelWpisu(
                 oninput: move |zdarzenie| tekst.set(zdarzenie.value()),
                 onkeydown: move |zdarzenie| match zdarzenie.key() {
                     Key::Enter => {
-                        if let Ok(wpis) = wpis_z_kategoria() {
+                        if let Ok(linia) = wpis_z_kategoria() {
                             let wybrana_dla_nazwy = wybrana
                                 .read()
                                 .as_ref()
-                                .is_some_and(|(nazwa, _)| *nazwa == wpis.nazwa);
-                            on_zapisz.call((wpis, wybrana_dla_nazwy));
+                                .is_some_and(|(nazwa, _)| *nazwa == linia.wpis.nazwa);
+                            on_zapisz.call((linia, wybrana_dla_nazwy));
                         }
                     }
                     Key::Escape => on_zamknij.call(()),
@@ -606,13 +606,16 @@ fn PanelWpisu(
             }
             div { class: "podglad",
                 match &wynik {
-                    Ok(wpis) => rsx! {
+                    Ok(Linia { wpis, komentarz }) => rsx! {
                         span { class: if wpis.kwota_zl > 0 { "kw wplyw" } else { "kw" }, {zapis_kwoty(wpis.kwota_zl)} }
                         Pastylka {
                             kategoria: wpis.kategoria.clone(),
                             on_dotknij: move |_| wybor_otwarty.toggle(),
                         }
                         span { class: "chip", {etykieta_dnia(wpis.data, dzisiaj)} }
+                        if let Some(komentarz) = komentarz {
+                            span { class: "komentarz", "{komentarz}" }
+                        }
                     },
                     Err(blad) if !tekst.read().trim().is_empty() => rsx! {
                         span { class: "blad", {blad.komunikat()} }
@@ -621,10 +624,10 @@ fn PanelWpisu(
                 }
             }
             if wybor_otwarty() {
-                if let Ok(wpis) = &wynik {
+                if let Ok(linia) = &wynik {
                     WyborKategorii {
                         on_wybierz: {
-                            let nazwa = wpis.nazwa.clone();
+                            let nazwa = linia.wpis.nazwa.clone();
                             move |kategoria: &'static str| {
                                 wybrana.set(Some((nazwa.clone(), kategoria.to_string())));
                                 wybor_otwarty.set(false);
@@ -633,7 +636,6 @@ fn PanelWpisu(
                     }
                 }
             }
-            div { class: "wskazowka", "„+” przed kwotą = wpływ · data na końcu: „, 12.11” · Enter zapisuje" }
             WczytajWyciag { on_wyciag }
         }
     }

@@ -163,7 +163,6 @@ fn kalendarz_dni(kalendarz: &KalendarzMiesiaca, miesiac: Data, dzisiaj: Data) ->
                 {dzien_kalendarza(Data::new(miesiac.rok, miesiac.miesiac, pozycja as u32 + 1), wydane, najwiecej, dzisiaj)}
             }
         }
-        div { class: "wskazowka", "Im ciemniej, tym więcej wydane." }
     }
 }
 

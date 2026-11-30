@@ -1,0 +1,25 @@
+"Lista transakcji";;;;;"ING Bank Œl¹ski S.A. ul. Wymyœlona 1, 00-000 Przyk³adowo www.ing.pl";;;;;;;;;;;;;;;
+"Dokument nr 0000000002_000001";
+"Wygenerowany dnia: 2026-11-30, 12:00";;;;;;;;;;;;;;;;;;;;
+
+"Dane U¿ytkownika:";
+"JAN TESTOWY , UL. ZMYŒLONA 1/2 00-001 GDZIEKOLWIEK";
+
+"Wybrane rachunki:";
+"KONTO Mobi pow.26 (PLN)";;"11 1111 2222 3333 4444 5555 6666";
+
+"Zastosowane kryteria wyboru";;;;;"Podsumowanie";;
+
+"Zakres dat:";"2026-11-01 - 2026-11-30";"Typy transakcji:";"wszystkie";;"Liczba transakcji:";4;
+
+"Ukryto transakcje Smart Saver";;;;;"Suma uznañ (1):";3000,00;PLN;;;;;;;;;;;;;
+;;;;;"Suma obci¹¿eñ (3):";1045,00;PLN;;;;;;;;;;;;;
+
+"Data transakcji";"Data ksiêgowania";"Dane kontrahenta";"Tytu³";"Nr rachunku";"Nazwa banku";"Szczegó³y";"Nr transakcji";"Kwota transakcji (waluta rachunku)";"Waluta";"Kwota blokady/zwolnienie blokady";"Waluta";"Kwota p³atnoœci w walucie";"Waluta";"Saldo po transakcji";"Waluta";;;;;
+2026-11-29;;" BIEDRONKA 1234 PRZYK£ADOWO ";" P³atnoœæ kart¹  28.11.2026 Nr karty 1111xx0000";;;"";;;;-45,00;PLN;;;3855,00;PLN;;;;;
+2026-11-27;2026-11-27;" SKLEP ""U JANA"" ";" P³atnoœæ BLIK  27.11.2026 Nr transakcji 22222222222";;;"TR.BLIK  ";'202611270000000011';-100,00;PLN;;;;;3900,00;PLN;;;;;
+2026-11-10;2026-11-10;" FIRMA KRZAK SP. Z O.O. ";" Wynagrodzenie  za paŸdziernik ";'33444455556666777788889999 ';"Bank Zmyœlony S.A.";"PRZELEW  ";'202611100000000012';3000,00;PLN;;;;;4000,00;PLN;;;;;
+2026-11-03;2026-11-03;" WSPÓLNOTA MIESZKANIOWA ZMYŒLONA 1 ";" Czynsz listopad";'44555566667777888899990000 ';"Bank Zmyœlony S.A.";"PRZELEW  ";'202611030000000013';-900,00;PLN;;;;;1000,00;PLN;;;;;
+
+
+"Dokument ma charakter informacyjny, nie stanowi dowodu ksiêgowego";
