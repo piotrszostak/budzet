@@ -212,3 +212,15 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 
 - **Jedna gałąź `main`, wysyłana na GitHub wprost; stara lokalna historia (z pamięcią Gradle ponad limit GitHuba) usunięta na dobre, nowa zaczyna się od historii z GitHuba.** Powód: dwie gałęzie to niepotrzebna komplikacja (wybór użytkownika: „upraszczajmy, wróćmy do jednego brancha”, „usuń starą historię i pilnuj nowej”). Zastępuje decyzję o gałęzi `github` z tego dnia. *Odrzucone:* stara historia zachowana lokalnie w zakładce; przepisanie całej historii (`git filter-repo`).
 - Pilnowanie nowej historii: bramka odrzuca pliki powyżej 5 MB (największy dziś plik ma 137 KB), a zasada każe sprawdzać każdy dodawany plik pod kątem prywatnych danych, bo każdy commit trafia na GitHub. (założenie: limit 5 MB)
+
+## 2026-11-30 – wypytanie o duble, usuwanie i zaznaczanie wpisów, logo, ciemny motyw
+
+- **Najpierw ciemny wygląd: nowe ekrany projektowane i oglądane najpierw w ciemnym motywie (telefon użytkownika jest w ciemnym); zrzuty `./zbuduj zrzut` mają też obejmować ciemny.**
+- **Logo bez animacji: ikona – odręczne przekreślone „Z”, złoty krem #E9D8A6 na zieleni #2F6F4F; systemowy ekran startowy z samym „Z” na zieleni i zielonym paskiem stanu.** Animacja „BudƵet” odpada, więc nie trzeba wybierać czcionki. *Odrzucone:* animacja startu (ustalona 2026-11-29). Tylko telefon, laptop bez zmian. (założenie: zakres jak w `_prototyp/ikona/USTALENIA.md`)
+- **„Różne” przy parze dubli zapamiętywane w pliku budżetu** (para nie wraca, także na drugim urządzeniu; nowa linijka, stare pliki dalej się wczytują). *Odrzucone:* tylko do zamknięcia aplikacji.
+- **Pasek „N możliwe duble – przejrzyj” widoczny, dopóki są nierozstrzygnięte pary** (także z wyciągu wczytanego na innym urządzeniu i gdy ręczny wpis dopisano po wyciągu). *Odrzucone:* tylko zaraz po wczytaniu.
+- **Przegląd dubli: panel od dołu, po jednej parze z licznikiem „1 z 3”; „Cofnij” ostatniej decyzji („Ten sam” albo „Różne”).** *Odrzucone:* lista wszystkich par, brak cofania.
+- **Cofnięcie całego wyciągu usuwa też wpis połączony „Ten sam” (ręczny nie wraca).** *Odrzucone:* przywrócenie ręcznego wpisu (polecane).
+- **Usuwanie pojedyncze: „Usuń” w panelu wpisu; do tego tryb zaznaczania jak w aplikacji pocztowej – przytrzymanie wpisu (telefon) albo kratki przy wpisach (komputer) zaznacza, górny pasek zamiast „‹ miesiąc ›” pokazuje „✕ N zaznaczone · Usuń · Kategoria · Ten sam”.** „Ten sam” łączy ręcznie dwa zaznaczone wpisy (ręczny + z wyciągu), gdy aplikacja pary nie wyłapała. *Odrzucone:* potwierdzenie „Na pewno?”, Ctrl+klik i samo przytrzymanie na komputerze, „Zaznacz wszystkie”, „Zmień datę”.
+- **Usuwanie od razu, z paskiem „Usunięto … · Cofnij”.** *Odrzucone:* potwierdzenie „Na pewno?”.
+- Usunięty pojedynczo wpis z wyciągu nie wraca z nachodzącego wyciągu (wróci tylko przez „Cofnij”); użytkownik nie odpowiedział, przyjęta rekomendacja. „Ten sam” z zaznaczenia tylko dla pary ręczny + z wyciągu, z tym samym wynikiem co w przeglądzie dubli. Zbiorcza zmiana kategorii działa jak pojedyncza (zapamiętuje poprawkę dla nazwy). (założenie)
