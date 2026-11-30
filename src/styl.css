@@ -38,7 +38,7 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 .zakladki button.wl { color: var(--tekst); font-weight: 600; border-bottom-color: var(--akcent); }
 .karty { flex: 1; min-height: 0; display: flex; overflow-x: hidden; touch-action: pan-y; scrollbar-width: none; }
 .karty::-webkit-scrollbar { display: none; }
-.karty > section { flex: 0 0 100%; overflow-y: auto; padding: 4px 12px 96px;
+.karty > section { flex: 0 0 100%; overflow-y: auto; touch-action: pan-y; padding: 4px 12px 96px;
   display: flex; flex-direction: column; gap: 12px; }
 .kropki { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 6px;
   padding: 8px 0 10px; pointer-events: none; }

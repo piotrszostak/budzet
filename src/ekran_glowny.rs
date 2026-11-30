@@ -57,7 +57,7 @@ const PRZESUWANIE_KART: &str = r#"
         const el = e.target.closest('.karty');
         if (!el || e.pointerType === 'mouse' || el.scrollWidth <= el.clientWidth) return;
         cancelAnimationFrame(animacja);
-        dotyk = { el, id: e.pointerId, x: e.clientX, y: e.clientY, lewo: el.scrollLeft, czas: e.timeStamp, poziomo: null };
+        dotyk = { el, id: e.pointerId, x: e.clientX, y: e.clientY, ostatniX: e.clientX, lewo: el.scrollLeft, czas: e.timeStamp, poziomo: null };
     });
     document.addEventListener('pointermove', (e) => {
         if (!dotyk || e.pointerId !== dotyk.id) return;
@@ -69,14 +69,17 @@ const PRZESUWANIE_KART: &str = r#"
             // Przechwycenie: puszczenie palca nie „kliknie” wpisu, nad którym zaczął się ruch.
             dotyk.el.setPointerCapture(e.pointerId);
         }
+        dotyk.ostatniX = e.clientX;
         dotyk.el.scrollLeft = dotyk.lewo - dx;
     });
     const koniec = (e) => {
         if (!dotyk || e.pointerId !== dotyk.id) return;
-        const { el, poziomo, x, czas, lewo } = dotyk;
+        const { el, poziomo, x, ostatniX, czas, lewo } = dotyk;
         dotyk = null;
         if (!poziomo) return;
-        const dx = e.clientX - x;
+        // Ostatnie położenie z ruchu, nie z końca: telefon potrafi przerwać dotyk
+        // (pointercancel) z położeniem 0, co wyglądało jak ruch zawsze w lewo.
+        const dx = ostatniX - x;
         const szybko = Math.abs(dx) / Math.max(1, e.timeStamp - czas) > 0.4;
         const daleko = Math.abs(dx) > el.clientWidth / 5;
         const z = Math.round(lewo / el.clientWidth);
