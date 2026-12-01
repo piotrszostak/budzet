@@ -24,11 +24,15 @@ const PRZERWA_PIERSCIENIA: f64 = 2.0;
 enum Wykres {
     Pierscien,
     Paski,
+    Slupki,
 }
 
 /// Przyciski przełącznika w kolejności; nowy wykres = nowa pozycja tu i w `wykres_kategorii`.
-const PRZELACZNIK: [(Wykres, &str); 2] =
-    [(Wykres::Pierscien, "Pierścień"), (Wykres::Paski, "Paski")];
+const PRZELACZNIK: [(Wykres, &str); 3] = [
+    (Wykres::Pierscien, "Pierścień"),
+    (Wykres::Paski, "Paski"),
+    (Wykres::Slupki, "Słupki"),
+];
 
 /// Karty: wykres kategorii z przełącznikiem, kalendarz, największe wydatki (telefon i komputer tak samo).
 /// `on_dzien` – dotknięty dzień kalendarza z wydatkami (panel dnia otwiera ekran główny).
@@ -94,6 +98,7 @@ fn wykres_kategorii(wykres: Wykres, kategorie: &WydatkiWedlugKategorii) -> Eleme
     match wykres {
         Wykres::Pierscien => pierscien(kategorie),
         Wykres::Paski => paski(kategorie),
+        Wykres::Slupki => slupki(kategorie),
     }
 }
 
@@ -148,8 +153,30 @@ fn paski(kategorie: &WydatkiWedlugKategorii) -> Element {
                         span { class: "wykr-kw liczba", {zapis_kwoty_wiersza(-kategoria.wydane_zl)} }
                     }
                     div { class: "wykr-tor", style: zmienne_koloru(&kategoria.kategoria),
-                        i { style: "width: {szerokosc(kategoria.wydane_zl, najwiecej)}" }
+                        i { style: "width: {dlugosc(kategoria.wydane_zl, najwiecej)}" }
                     }
+                }
+            }
+        }
+    }
+}
+
+/// Pionowe słupki obok siebie: kwota nad słupkiem, ikona kategorii pod nim (najwyższy = największa kategoria).
+fn slupki(kategorie: &WydatkiWedlugKategorii) -> Element {
+    let najwiecej = kategorie.kategorie.first().map_or(1, |k| k.wydane_zl);
+    rsx! {
+        div { class: "wykr-slupki",
+            for kategoria in kategorie.kategorie.iter() {
+                div {
+                    key: "{kategoria.kategoria}",
+                    class: "wykr-slupek",
+                    title: "{kategoria.kategoria}",
+                    span { class: "wykr-kw liczba", {zapis_kwoty_wiersza(-kategoria.wydane_zl)} }
+                    div { class: "wykr-slupek-tor", style: zmienne_koloru(&kategoria.kategoria),
+                        i { style: "height: {dlugosc(kategoria.wydane_zl, najwiecej)}" }
+                    }
+                    {kolko(&kategoria.kategoria)}
+                    span { class: "wykr-slupek-nazwa", "{kategoria.kategoria}" }
                 }
             }
         }
@@ -283,7 +310,7 @@ fn najwiekszy(numer: usize, wpis: &Wpis, suma_zl: i64) -> Element {
             }
             div { class: "wykr-top-pasek",
                 div { class: "wykr-tor",
-                    i { style: "width: {szerokosc(wydane_zl, suma_zl)}" }
+                    i { style: "width: {dlugosc(wydane_zl, suma_zl)}" }
                 }
                 span { class: "liczba", "{procent_kwoty(wydane_zl, suma_zl)}%" }
             }
@@ -291,7 +318,7 @@ fn najwiekszy(numer: usize, wpis: &Wpis, suma_zl: i64) -> Element {
     }
 }
 
-/// Kółko w kolorze kategorii z jej ikoną (przy pierścieniu i paskach).
+/// Kółko w kolorze kategorii z jej ikoną (przy pierścieniu, paskach i słupkach).
 fn kolko(kategoria: &str) -> Element {
     let (_, ikona) = wyglad(kategoria);
     rsx! {
@@ -309,7 +336,8 @@ fn zmienne_koloru(kategoria: &str) -> String {
     format!("--k-t: var(--{kolor}-t); --k-x: var(--{kolor}-x); --k-p: var(--{kolor}-p);")
 }
 
-fn szerokosc(kwota_zl: i64, calosc_zl: i64) -> String {
+/// Długość paska albo wysokość słupka w procentach największej kwoty.
+fn dlugosc(kwota_zl: i64, calosc_zl: i64) -> String {
     format!("{:.1}%", kwota_zl as f64 * 100.0 / calosc_zl.max(1) as f64)
 }
 

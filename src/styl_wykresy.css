@@ -27,6 +27,15 @@
 .wykr-tor { height: 8px; border-radius: 4px; background: var(--tor); margin-top: 5px; overflow: hidden; }
 .wykr-tor i { display: block; height: 100%; border-radius: 4px; background: var(--k-p); }
 
+/* Słupki kategorii obok siebie (najwyższy = największa kategoria). */
+.wykr-slupki { display: flex; align-items: flex-end; gap: 6px; padding-top: 4px; }
+.wykr-slupek { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.wykr-slupek .wykr-kw { font-size: 12px; text-align: center; }
+.wykr-slupek-tor { width: 100%; max-width: 36px; height: 120px; display: flex; align-items: flex-end; }
+.wykr-slupek-tor i { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--k-p); }
+.wykr-slupek-nazwa { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11px; color: var(--szary); }
+
 /* Kalendarz: im ciemniej, tym więcej wydane; dziś w obwódce, przyszłe dni wyblakłe. */
 .wykr-kal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 .wykr-dn { font-size: 11px; color: var(--szary); text-align: center; padding-bottom: 2px; }
