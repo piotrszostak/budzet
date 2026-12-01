@@ -9,10 +9,12 @@ Rzeczy, których testy i zrzuty na komputerze nie pokażą. Potwierdzone usuwamy
 - Panel nowego wpisu od dołu z klawiaturą; Enter („gotowe”) zapisuje.
 - Edycja limitów na wąskim ekranie (pola, klawiatura numeryczna, „Zapisz”).
 - Dotknięcie pola limitu (także w puste miejsce z lewej) zaznacza całą kwotę i wpisana ją zastępuje; drugie dotknięcie stawia kursor.
-- Dotknięcie pastylki kategorii na karcie Wpisy otwiera wybór kategorii.
 - APK ma uprawnienie INTERNET z szablonu dx, choć aplikacja nie łączy się z siecią.
 - „Wstecz” w oknie wyboru pliku (panel „+”) wraca do aplikacji bez komunikatu.
 - Udostępnij przy kilku zaznaczonych plikach: „Budżetu” nie ma na liście.
 - Udostępnij → Budżet: kopia pliku z polskimi znakami w nazwie trafia do „Wyciągi/Wczytane” z tą samą nazwą (bez polskich znaków sprawdzone 2026-11-29: z folderu Syncthinga, przy otwartej aplikacji na laptopie i z Pobranych).
 - Udostępnienie PDF-a albo innego pliku → ciemny pasek „To nie jest wyciąg…”, nic w „Wyciągi”.
 - Udostępnienie przy zamkniętej aplikacji i przy aplikacji otwartej w tle (wraca to samo okno, nie drugie).
+- Edycja wpisu linijką z zapisem: nowa kwota i komentarz po drugim przecinku; po ponownym otwarciu komentarz w linijce, opis z banku bez zmian (2026-12-01 sprawdzone tylko otwarcie okna – zapis zmieniłby prawdziwe dane).
+- Zmiana kategorii wpisu z banku zmienia wszystkie wpisy z tą nazwą z banku, także z poprzednich miesięcy.
+- Przyciemnienie wiersza przy dotknięciu – czy dobrze widoczne palcem (na zrzucie po dotknięciu wiersz zostaje lekko rozjaśniony, dopóki okno jest otwarte).
