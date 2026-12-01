@@ -1,14 +1,15 @@
-//! Karta wykresów (krok 7): pierścień, paski, kalendarz, największe wydatki.
+//! Karty wykresów: kategorie (pierścień albo paski), kalendarz, największe wydatki.
 
 use budzet::data::Data;
-use budzet::podsumowanie::zapis_kwoty_wiersza;
+use budzet::podsumowanie::{zapis_kwoty, zapis_kwoty_wiersza};
 use budzet::szybki_wpis::Wpis;
 use budzet::wykresy::{
     KalendarzMiesiaca, WydatkiWedlugKategorii, kalendarz_miesiaca, najwieksze_wydatki,
-    wydatki_wedlug_kategorii,
+    wydatki_dnia, wydatki_wedlug_kategorii,
 };
 use dioxus::prelude::*;
 
+use crate::chowanie::klasa;
 use crate::pastylka::{Pastylka, wyglad};
 
 const IKONA_KALENDARZA: &str = include_str!("ikony/calendar-blank.svg");
@@ -18,25 +19,27 @@ const PROMIEN_PIERSCIENIA: f64 = 52.0;
 /// Odstęp między łukami kategorii na obwodzie pierścienia (w jednostkach `viewBox`).
 const PRZERWA_PIERSCIENIA: f64 = 2.0;
 
+/// Rodzaj wykresu kategorii w karcie z przełącznikiem.
 #[derive(Clone, Copy, PartialEq)]
 enum Wykres {
-    Kategorie,
+    Pierscien,
     Paski,
-    Kalendarz,
 }
 
-/// Kolejność przycisków przełącznika na komputerze.
-const PRZELACZNIK: [(Wykres, &str); 3] = [
-    (Wykres::Kategorie, "Kategorie"),
-    (Wykres::Paski, "Paski"),
-    (Wykres::Kalendarz, "Kalendarz"),
-];
+/// Przyciski przełącznika w kolejności; nowy wykres = nowa pozycja tu i w `wykres_kategorii`.
+const PRZELACZNIK: [(Wykres, &str); 2] =
+    [(Wykres::Pierscien, "Pierścień"), (Wykres::Paski, "Paski")];
 
-/// Na telefonie wszystkie wykresy stoją pod sobą (pierścień, kalendarz, największe, paski).
-/// Na komputerze (`styl_wykresy.css`) widać tylko wybrany wykres z przełącznikiem nad nim.
+/// Karty: wykres kategorii z przełącznikiem, kalendarz, największe wydatki (telefon i komputer tak samo).
+/// `on_dzien` – dotknięty dzień kalendarza z wydatkami (panel dnia otwiera ekran główny).
 #[component]
-pub fn KartaWykresow(wpisy: ReadSignal<Vec<Wpis>>, miesiac: Data, dzisiaj: Data) -> Element {
-    let wybrany = use_signal(|| Wykres::Kategorie);
+pub fn KartaWykresow(
+    wpisy: ReadSignal<Vec<Wpis>>,
+    miesiac: Data,
+    dzisiaj: Data,
+    on_dzien: EventHandler<Data>,
+) -> Element {
+    let wybrany = use_signal(|| Wykres::Pierscien);
     let wpisy = wpisy.read();
     let kategorie = wydatki_wedlug_kategorii(&wpisy, miesiac.rok, miesiac.miesiac);
     if kategorie.suma_zl == 0 {
@@ -53,40 +56,44 @@ pub fn KartaWykresow(wpisy: ReadSignal<Vec<Wpis>>, miesiac: Data, dzisiaj: Data)
     let najwieksze = najwieksze_wydatki(&wpisy, miesiac.rok, miesiac.miesiac, ILE_NAJWIEKSZYCH);
 
     rsx! {
-        {karta_wykresu(Wykres::Kategorie, "Wydatki według kategorii", wybrany, pierscien(&kategorie))}
-        {karta_wykresu(Wykres::Kalendarz, "Wydatki dzień po dniu", wybrany, kalendarz_dni(&kalendarz, miesiac, dzisiaj))}
+        div { class: "karta",
+            h3 { "Wydatki według kategorii" }
+            {przelacznik(wybrany)}
+            {wykres_kategorii(wybrany(), &kategorie)}
+        }
+        div { class: "karta",
+            h3 { "Wydatki dzień po dniu" }
+            {kalendarz_dni(&kalendarz, miesiac, dzisiaj, on_dzien)}
+        }
         div { class: "karta wykr-top",
             h3 { "Największe wydatki" }
             for (numer, wpis) in najwieksze.iter().enumerate() {
                 {najwiekszy(numer, wpis, kategorie.suma_zl)}
             }
         }
-        {karta_wykresu(Wykres::Paski, "Kategorie – porównanie", wybrany, paski(&kategorie))}
     }
 }
 
-fn karta_wykresu(
-    wykres: Wykres,
-    tytul: &str,
-    mut wybrany: Signal<Wykres>,
-    tresc: Element,
-) -> Element {
+fn przelacznik(mut wybrany: Signal<Wykres>) -> Element {
     rsx! {
-        div { class: if wykres == wybrany() { "karta wykr-karta wykr-wybrany" } else { "karta wykr-karta" },
-            h3 { "{tytul}" }
-            div { class: "wykr-segment", role: "group", "aria-label": "Rodzaj wykresu",
-                for (rodzaj, nazwa) in PRZELACZNIK {
-                    button {
-                        key: "{nazwa}",
-                        class: if rodzaj == wybrany() { "wl" },
-                        "aria-pressed": rodzaj == wybrany(),
-                        onclick: move |_| wybrany.set(rodzaj),
-                        "{nazwa}"
-                    }
+        div { class: "wykr-segment", role: "group", "aria-label": "Rodzaj wykresu",
+            for (rodzaj, nazwa) in PRZELACZNIK {
+                button {
+                    key: "{nazwa}",
+                    class: if rodzaj == wybrany() { "wl" },
+                    "aria-pressed": rodzaj == wybrany(),
+                    onclick: move |_| wybrany.set(rodzaj),
+                    "{nazwa}"
                 }
             }
-            {tresc}
         }
+    }
+}
+
+fn wykres_kategorii(wykres: Wykres, kategorie: &WydatkiWedlugKategorii) -> Element {
+    match wykres {
+        Wykres::Pierscien => pierscien(kategorie),
+        Wykres::Paski => paski(kategorie),
     }
 }
 
@@ -149,7 +156,12 @@ fn paski(kategorie: &WydatkiWedlugKategorii) -> Element {
     }
 }
 
-fn kalendarz_dni(kalendarz: &KalendarzMiesiaca, miesiac: Data, dzisiaj: Data) -> Element {
+fn kalendarz_dni(
+    kalendarz: &KalendarzMiesiaca,
+    miesiac: Data,
+    dzisiaj: Data,
+    on_dzien: EventHandler<Data>,
+) -> Element {
     let najwiecej = kalendarz.wydane_dnia_zl.iter().copied().max().unwrap_or(0);
     rsx! {
         div { class: "wykr-kal",
@@ -160,13 +172,20 @@ fn kalendarz_dni(kalendarz: &KalendarzMiesiaca, miesiac: Data, dzisiaj: Data) ->
                 div { key: "puste-{numer}" }
             }
             for (pozycja, &wydane) in kalendarz.wydane_dnia_zl.iter().enumerate() {
-                {dzien_kalendarza(Data::new(miesiac.rok, miesiac.miesiac, pozycja as u32 + 1), wydane, najwiecej, dzisiaj)}
+                {dzien_kalendarza(Data::new(miesiac.rok, miesiac.miesiac, pozycja as u32 + 1), wydane, najwiecej, dzisiaj, on_dzien)}
             }
         }
     }
 }
 
-fn dzien_kalendarza(data: Data, wydane_zl: i64, najwiecej_zl: i64, dzisiaj: Data) -> Element {
+/// Dzień z wydatkami (do dziś) to przycisk otwierający panel dnia; pozostałe nie reagują.
+fn dzien_kalendarza(
+    data: Data,
+    wydane_zl: i64,
+    najwiecej_zl: i64,
+    dzisiaj: Data,
+    on_dzien: EventHandler<Data>,
+) -> Element {
     let klasa = if data == dzisiaj {
         "wykr-dzien wykr-dzis"
     } else if data > dzisiaj {
@@ -174,14 +193,78 @@ fn dzien_kalendarza(data: Data, wydane_zl: i64, najwiecej_zl: i64, dzisiaj: Data
     } else {
         "wykr-dzien"
     };
+    let styl = format!("--a: {:.3}", natezenie_dnia(wydane_zl, najwiecej_zl));
+    if wydane_zl > 0 && data <= dzisiaj {
+        let kwota = zapis_kwoty_wiersza(-wydane_zl);
+        rsx! {
+            button {
+                key: "{data.dzien}",
+                class: klasa,
+                style: styl,
+                "aria-label": "{data.dzien}.{data.miesiac:02}, wydane {kwota} zł",
+                onclick: move |_| on_dzien.call(data),
+                span { "{data.dzien}" }
+                em { class: "liczba", "{kwota}" }
+            }
+        }
+    } else {
+        rsx! {
+            div {
+                key: "{data.dzien}",
+                class: klasa,
+                style: styl,
+                span { "{data.dzien}" }
+                if wydane_zl > 0 {
+                    em { class: "liczba", {zapis_kwoty_wiersza(-wydane_zl)} }
+                }
+            }
+        }
+    }
+}
+
+/// Panel od dołu z wydatkami dnia dotkniętego w kalendarzu: data i suma, pod nimi wiersze
+/// jak na liście wpisów. Wiersze na razie nic nie robią. Escape zamyka (fokus na panelu).
+#[component]
+pub fn PanelDnia(
+    /// Panel właśnie się chowa (animacja).
+    zamyka: bool,
+    data: Data,
+    dzisiaj: Data,
+    wpisy: ReadSignal<Vec<Wpis>>,
+    on_zamknij: EventHandler<()>,
+) -> Element {
+    let wpisy = wpisy.read();
+    let wydatki = wydatki_dnia(&wpisy, data);
+    let suma_zl: i64 = wydatki.iter().map(|wpis| wpis.kwota_zl).sum();
     rsx! {
         div {
-            key: "{data.dzien}",
-            class: klasa,
-            style: "--a: {natezenie_dnia(wydane_zl, najwiecej_zl):.3}",
-            span { "{data.dzien}" }
-            if wydane_zl > 0 {
-                em { class: "liczba", {zapis_kwoty_wiersza(-wydane_zl)} }
+            class: klasa("panel panel-dnia", zamyka),
+            role: "dialog",
+            "aria-label": "Wydatki dnia",
+            tabindex: "-1",
+            onmounted: move |zdarzenie| async move {
+                let _ = zdarzenie.set_focus(true).await;
+            },
+            onkeydown: move |zdarzenie| {
+                if zdarzenie.key() == Key::Escape {
+                    on_zamknij.call(());
+                }
+            },
+            div { class: "uchwyt" }
+            h4 { class: "panel-dnia-gora",
+                span { {data.etykieta(dzisiaj)} }
+                span { class: "liczba", {zapis_kwoty(suma_zl)} }
+            }
+            div { class: "panel-dnia-wpisy",
+                for (numer, wpis) in wydatki.iter().enumerate() {
+                    div { key: "{numer}", class: "wpis",
+                        div { class: "opis",
+                            div { class: "nazwa", "{wpis.nazwa}" }
+                            Pastylka { kategoria: wpis.kategoria.clone() }
+                        }
+                        div { class: "kwota", {zapis_kwoty_wiersza(wpis.kwota_zl)} }
+                    }
+                }
             }
         }
     }

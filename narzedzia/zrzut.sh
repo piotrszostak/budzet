@@ -126,7 +126,19 @@ scenariusz() {
     printf 'to nie wyciąg\n' >"$DANE/Budzet/Wyciągi/notatka.txt"
     sleep 6 && zrzut komputer-wyciag-z-folderu
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-wyciag-z-folderu
+    # Wykresy miesiąca z wpisami z dziś: karta kategorii z przełącznikiem, pod nią kalendarz.
+    # Najpierw zamknięcie komunikatu o „notatka.txt”, który przesuwa zakładki w dół.
+    kliknij 335 31 && kliknij 306 62 && sleep 0.5 && zrzut telefon-wykres-pierscien
+    przewin 187 500 10 && zrzut telefon-wykres-kalendarz
     ustaw_rozmiar "${KOMPUTER[@]}"
+    przewin 830 500 10 && zrzut komputer-wykres
+    kliknij 905 164 && zrzut komputer-wykres-paski
+    kliknij 753 164
+    # Dzisiejszy dzień kalendarza (są w nim wpisy z „telefonu”) otwiera panel z wydatkami dnia;
+    # pole liczone z daty: kolumna od poniedziałku, pola co 44 px od środka pierwszego (697, 524).
+    local pole=$(( $(date -d "$(date +%Y-%m-01)" +%u) - 1 + $(date +%-d) - 1 ))
+    kliknij $((697 + 44 * (pole % 7))) $((524 + 44 * (pole / 7))) && zrzut komputer-panel-dnia
+    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5 && zrzut komputer-panel-dnia-zamkniety
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
     zamknij_program
@@ -164,6 +176,12 @@ ustaw_rozmiar() {
 
 kliknij() {
     xdotool mousemove --window "$OKNO" "$1" "$2" click 1
+    sleep 0.5
+}
+
+# Przewinięcie kółkiem myszy w dół: x, y, liczba ząbków.
+przewin() {
+    xdotool mousemove --window "$OKNO" "$1" "$2" click --repeat "$3" 5
     sleep 0.5
 }
 

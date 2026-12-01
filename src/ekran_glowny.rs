@@ -23,7 +23,7 @@ use dioxus::prelude::*;
 use crate::chowanie::{klasa, schowaj};
 use crate::ekran_limity::KartaLimitow;
 use crate::ekran_podsumowanie::{KartaPodsumowania, ZostaloWLimitach};
-use crate::ekran_wykresy::KartaWykresow;
+use crate::ekran_wykresy::{KartaWykresow, PanelDnia};
 use crate::pastylka::{Pastylka, WyborKategorii};
 
 const NAZWY_KART: [&str; 3] = ["Limity", "Wpisy", "Podsumowanie"];
@@ -127,6 +127,8 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     // Id wpisu, któremu zmieniamy kategorię (id, nie pozycja: odświeżanie może przesunąć listę).
     // Id wpisu otwartego dotknięciem: nazwa do poprawy i opis z banku.
     let mut otwarty_wpis = use_signal(|| None::<String>);
+    // Dzień dotknięty w kalendarzu: panel z jego wydatkami.
+    let mut otwarty_dzien = use_signal(|| None::<Data>);
     let zapisany_po_id = move |id: &str| {
         budzet
             .read()
@@ -172,7 +174,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
         );
         spawn(async move {
             while klawisze.recv::<bool>().await.is_ok() {
-                if otwarty_wpis().is_none() {
+                if otwarty_wpis().is_none() && otwarty_dzien().is_none() {
                     panel_otwarty.set(true);
                 }
             }
@@ -319,7 +321,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 section {
                     class: "karta-podsumowanie",
                     KartaPodsumowania { wpisy, miesiac: ogladany, dzisiaj, limity }
-                    KartaWykresow { wpisy, miesiac: ogladany, dzisiaj }
+                    KartaWykresow { wpisy, miesiac: ogladany, dzisiaj, on_dzien: move |data| otwarty_dzien.set(Some(data)) }
                 }
             }
             div { class: "kropki", "aria-hidden": "true",
@@ -441,6 +443,16 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                         }
                     },
                     on_zamknij: move |_| schowaj(zamyka, move || otwarty_wpis.set(None)),
+                }
+            }
+            if let Some(data) = otwarty_dzien() {
+                div { class: klasa("zaslona", zamyka()), onclick: move |_| schowaj(zamyka, move || otwarty_dzien.set(None)) }
+                PanelDnia {
+                    zamyka: zamyka(),
+                    data,
+                    dzisiaj,
+                    wpisy,
+                    on_zamknij: move |_| schowaj(zamyka, move || otwarty_dzien.set(None)),
                 }
             }
         }

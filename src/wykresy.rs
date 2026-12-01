@@ -84,6 +84,16 @@ pub fn najwieksze_wydatki(wpisy: &[Wpis], rok: i32, miesiac: u32, ile: usize) ->
     wydatki
 }
 
+/// Wydatki jednego dnia (do panelu dnia z kalendarza) w kolejności listy wpisów:
+/// ostatnio dodany pierwszy.
+pub fn wydatki_dnia(wpisy: &[Wpis], data: Data) -> Vec<&Wpis> {
+    wpisy
+        .iter()
+        .rev()
+        .filter(|wpis| wpis.kwota_zl < 0 && wpis.data == data)
+        .collect()
+}
+
 fn wydatki_miesiaca(wpisy: &[Wpis], rok: i32, miesiac: u32) -> impl Iterator<Item = &Wpis> {
     wpisy.iter().filter(move |wpis| {
         wpis.kwota_zl < 0 && wpis.data.rok == rok && wpis.data.miesiac == miesiac
@@ -207,6 +217,23 @@ mod tests {
         let kalendarz = kalendarz_miesiaca(&[], 2024, 2);
         assert_eq!(kalendarz.dzien_tygodnia_pierwszego, 3);
         assert_eq!(kalendarz.wydane_dnia_zl, vec![0; 29]);
+    }
+
+    #[test]
+    fn wydatki_dnia_jak_na_liscie_ostatnio_dodany_pierwszy_bez_wplywow() {
+        let wpisy = [
+            wpis(-20, "kawa", "Kawiarnie", Data::new(2026, 11, 10)),
+            wpis(-30, "biedra", "Jedzenie", Data::new(2026, 11, 9)),
+            wpis(6000, "wypłata", "Wypłata", Data::new(2026, 11, 10)),
+            wpis(-15, "bilet", "Transport", Data::new(2026, 11, 10)),
+            wpis(-99, "kino", "Rozrywka", Data::new(2026, 10, 10)),
+        ];
+        let nazwy: Vec<&str> = wydatki_dnia(&wpisy, Data::new(2026, 11, 10))
+            .iter()
+            .map(|wpis| wpis.nazwa.as_str())
+            .collect();
+        assert_eq!(nazwy, ["bilet", "kawa"]);
+        assert!(wydatki_dnia(&wpisy, Data::new(2026, 11, 11)).is_empty());
     }
 
     #[test]

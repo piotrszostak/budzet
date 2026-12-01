@@ -1,12 +1,8 @@
-/* Style karty: wykresy. Telefon: wszystkie wykresy pod sobą; komputer: jeden wybrany przełącznikiem. */
-.wykr-segment { display: none; background: var(--hover); border-radius: 8px; padding: 2px; margin-bottom: 12px; }
+/* Style kart z wykresami; wykres kategorii wybierany przełącznikiem (tak samo na telefonie i komputerze). */
+.wykr-segment { display: flex; background: var(--hover); border-radius: 8px; padding: 2px; margin-bottom: 12px; }
 .wykr-segment button { flex: 1; border: 1px solid transparent; background: none; padding: 5px 0; border-radius: 6px;
   font: inherit; font-size: 13px; color: var(--szary); cursor: pointer; }
 .wykr-segment button.wl { background: var(--karta); border-color: var(--linia); color: var(--tekst); font-weight: 600; }
-@media (min-width: 760px) {
-  .wykr-segment { display: flex; }
-  .wykr-karta:not(.wykr-wybrany), .wykr-top { display: none; }
-}
 
 .wykr-kolko { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
   background: var(--k-t); color: var(--k-x); }
@@ -40,6 +36,15 @@
 .wykr-dzien em { font-style: normal; font-size: 10px; font-weight: 600; text-align: right; white-space: nowrap; }
 .wykr-dzis { outline: 2px solid var(--tekst); outline-offset: -1px; }
 .wykr-przysz { opacity: .4; }
+button.wykr-dzien { border: none; margin: 0; font: inherit; font-size: 11px; color: inherit; text-align: left;
+  cursor: pointer; }
+button.wykr-dzien:focus-visible { outline: 2px solid var(--akcent); outline-offset: 1px; }
+
+/* Panel dnia z kalendarza: data i suma w nagłówku, wiersze jak na liście wpisów (na razie bez akcji). */
+.panel-dnia:focus { outline: none; }
+.panel-dnia-gora { display: flex; justify-content: space-between; gap: 12px; }
+.panel-dnia-wpisy { max-height: 55vh; overflow-y: auto; margin-top: 6px; }
+.panel-dnia .wpis { cursor: default; }
 
 /* Największe wydatki: wiersz jak na liście, pod nim pasek udziału w wydatkach miesiąca. */
 .wykr-top-poz .wpis { padding-bottom: 2px; }
