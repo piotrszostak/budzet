@@ -247,6 +247,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 class: "karty",
                 section {
                     class: "karta-limity",
+                    KartaPodsumowania { wpisy, miesiac: ogladany, dzisiaj, limity }
                     ZostaloWLimitach { wpisy, miesiac: ogladany, dzisiaj, limity }
                     KartaLimitow {
                         wpisy,
@@ -320,7 +321,6 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 }
                 section {
                     class: "karta-podsumowanie",
-                    KartaPodsumowania { wpisy, miesiac: ogladany, dzisiaj, limity }
                     KartaWykresow { wpisy, miesiac: ogladany, dzisiaj, on_dzien: move |data| otwarty_dzien.set(Some(data)) }
                 }
             }

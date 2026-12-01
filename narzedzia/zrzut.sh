@@ -84,7 +84,7 @@ scenariusz() {
     PID=$!
     OKNO=$(czekaj_na_okno)
     ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-po-ponownym-otwarciu
-    kliknij 964 413 && zrzut komputer-limity-panel
+    kliknij 964 459 && zrzut komputer-limity-panel
     # Dotknięcie pola limitu zaznacza całą kwotę, więc wpisana zastępuje starą – niezależnie od tego,
     # gdzie trafi palec: puste miejsce z lewej (Transport), pastylka (Dom), za kwotą (Kawiarnie).
     kliknij 660 249 && wpisz "600"
@@ -129,6 +129,8 @@ scenariusz() {
     # Wykresy miesiąca z wpisami z dziś: karta kategorii z przełącznikiem, pod nią kalendarz.
     # Najpierw zamknięcie komunikatu o „notatka.txt”, który przesuwa zakładki w dół.
     kliknij 335 31 && kliknij 306 62 && sleep 0.5 && zrzut telefon-wykres-pierscien
+    kliknij 292 162 && zrzut telefon-wykres-slupki
+    kliknij 82 162
     przewin 187 500 10 && zrzut telefon-wykres-kalendarz
     ustaw_rozmiar "${KOMPUTER[@]}"
     przewin 830 500 10 && zrzut komputer-wykres
