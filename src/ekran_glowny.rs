@@ -125,7 +125,6 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     let zamyka = use_signal(|| false);
     let mut filtr = use_signal(|| None::<String>);
     // Id wpisu, któremu zmieniamy kategorię (id, nie pozycja: odświeżanie może przesunąć listę).
-    let mut zmiana_kategorii = use_signal(|| None::<String>);
     // Id wpisu otwartego dotknięciem: nazwa do poprawy i opis z banku.
     let mut otwarty_wpis = use_signal(|| None::<String>);
     let zapisany_po_id = move |id: &str| {
@@ -173,7 +172,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
         );
         spawn(async move {
             while klawisze.recv::<bool>().await.is_ok() {
-                if zmiana_kategorii().is_none() && otwarty_wpis().is_none() {
+                if otwarty_wpis().is_none() {
                     panel_otwarty.set(true);
                 }
             }
@@ -309,10 +308,6 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                             }
                             WierszWpisu {
                                 wpis: wpis.clone(),
-                                on_kategoria: {
-                                    let indeks = *indeks;
-                                    move |_| zmiana_kategorii.set(Some(budzet.read().wpisy()[indeks].id.clone()))
-                                },
                                 on_otworz: {
                                     let indeks = *indeks;
                                     move |_| otwarty_wpis.set(Some(budzet.read().wpisy()[indeks].id.clone()))
@@ -448,30 +443,12 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     on_zamknij: move |_| schowaj(zamyka, move || otwarty_wpis.set(None)),
                 }
             }
-            if let Some(zapisany) = zmiana_kategorii().and_then(|id| zapisany_po_id(&id)) {
-                div { class: klasa("zaslona", zamyka()), onclick: move |_| schowaj(zamyka, move || zmiana_kategorii.set(None)) }
-                div { class: klasa("panel", zamyka()),
-                    div { class: "uchwyt" }
-                    h4 { "Kategoria: {zapisany.wpis.nazwa}" }
-                    WyborKategorii {
-                        on_wybierz: move |kategoria: &'static str| {
-                            let id = zapisany.id.clone();
-                            if wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
-                                budzet.zmien_kategorie(&id, kategoria, czas)
-                            }) {
-                                schowaj(zamyka, move || zmiana_kategorii.set(None));
-                            }
-                        },
-                    }
-                    div { class: "wskazowka", "Apka zapamięta wybór dla „{zapisany.wpis.nazwa}”." }
-                }
-            }
         }
     }
 }
 
 #[component]
-fn WierszWpisu(wpis: Wpis, on_kategoria: EventHandler<()>, on_otworz: EventHandler<()>) -> Element {
+fn WierszWpisu(wpis: Wpis, on_otworz: EventHandler<()>) -> Element {
     let klasa_kwoty = if wpis.kwota_zl > 0 {
         "kwota wplyw"
     } else {
@@ -481,10 +458,8 @@ fn WierszWpisu(wpis: Wpis, on_kategoria: EventHandler<()>, on_otworz: EventHandl
         div { class: "wpis", onclick: move |_| on_otworz.call(()),
             div { class: "opis",
                 div { class: "nazwa", "{wpis.nazwa}" }
-                // Pastylka zmienia kategorię; dotknięcie nie otwiera przy okazji wpisu.
-                span { onclick: move |zdarzenie| zdarzenie.stop_propagation(),
-                    Pastylka { kategoria: wpis.kategoria.clone(), on_dotknij: on_kategoria }
-                }
+                // Sama etykieta: kategorię zmienia się w panelu wpisu.
+                Pastylka { kategoria: wpis.kategoria.clone() }
             }
             div { class: klasa_kwoty, {zapis_kwoty_wiersza(wpis.kwota_zl)} }
         }

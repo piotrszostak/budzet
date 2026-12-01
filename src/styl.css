@@ -211,7 +211,10 @@ button.pastylka { border: none; font: inherit; font-size: 14px; cursor: pointer;
 @media (min-width: 760px) { .pasek-wyciagu { right: auto; max-width: 520px; } }
 
 /* Dotknięty wpis: pełny opis z banku pod polem nazwy. */
-.wpis { cursor: pointer; }
+.wpis { cursor: pointer; -webkit-tap-highlight-color: transparent; margin: 0 -8px; padding-inline: 8px; border-radius: 10px;
+  transition: background .2s; }
+/* Zamiast niebieskiego prostokąta przeglądarki: wiersz na chwilę lekko ciemnieje. */
+.wpis:active { background: var(--chip); transition: none; }
 .notatka { margin: 10px 0 0; font-size: 13px; color: var(--szary); overflow-wrap: anywhere; }
 
 /* Panele od dołu wysuwają się i chowają; zasłona pojawia się i znika (klasa „zamyka” – chowanie.rs). */

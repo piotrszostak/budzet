@@ -63,11 +63,11 @@ scenariusz() {
     wpisz "45, kwiaty, 30.10" && zatwierdz
     zrzut telefon-inny-miesiac
     ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-lista
-    # Wybór kategorii z listy na komputerze: w wirtualnym ekranie panel otwarty nad kartami
-    # przewijanymi w bok (telefon) zamraża obraz okna; na prawdziwym ekranie działa.
+    # Dotknięcie pastylki w wierszu otwiera ten sam panel wpisu co reszta wiersza (na komputerze:
+    # w wirtualnym ekranie panel otwarty nad kartami przewijanymi w bok – telefon – zamraża obraz okna).
     kliknij 636 28 && zrzut komputer-listopad
-    kliknij 83 283 && zrzut komputer-kategoria-wybor
-    kliknij 280 632 && zrzut komputer-kategoria-zmieniona
+    kliknij 79 190 && zrzut komputer-wiersz-pastylka
+    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5
     # Filtr listy pastylką (tu „Wypłata”) i klawisz N = nowy wpis.
     kliknij 182 145 && zrzut komputer-filtr
     kliknij 182 145

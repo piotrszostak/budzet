@@ -247,3 +247,15 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 - **Wygląd jak w wariancie 1 prototypu: pasek nazw z pastylkami (zaznaczona ma tło), karty bez ramek z większym zaokrągleniem.** *Odrzucone:* ikony nad nazwami z podkreśleniem i sekcje oddzielone liniami, brak paska.
 - 2026-11-30, ekrany – wdrożenie: start na Limitach; na karcie podsumowania „Zostało” przemianowane na „Bilans” (żeby nie myliło się z „W limitach zostało”); bez limitów blok „zostało” znika. Komputer: lista po lewej, po prawej Limity nad Podsumowaniem. (założenie)
 - 2026-11-30, poprawki po próbie na telefonie: aktywny ekran zgłasza skrypt przesuwania tylko przy zmianie (nasłuch „onscroll” przekazywał do Rusta każde przewinięcie, także pionowe – zacinało); na telefonie wszystkie limity bez „+N więcej”; panel nowego wpisu wysuwa się 0,32 s i chowa 0,24 s (edycja bez zmian); główny pojemnik `overflow: clip`, żeby fokus pola w wysuwanym panelu nie przewijał strony. (założenie)
+
+## 2026-12-01 – uwagi do kategorii, okna wpisu, Podsumowania i wyglądu
+
+- **Zmiana kategorii wpisu z wyciągu działa jak zmiana nazwy: trafia do wszystkich wpisów z tą samą nazwą z banku (także wcześniejszych) i jest zapamiętana na kolejne wyciągi.** Nowy powód do otwarcia ustalenia z 2026-11-28 („zmienia tylko ten wpis”): prośba użytkownika. *Odrzucone:* tylko ten wpis.
+- **Własne kategorie: dodawanie, zmiana nazwy, wybór ikony i koloru, usuwanie.** Zapis w pliku – osobna karta decyzji przed budową; stare pliki dalej się wczytują.
+- **W oknie wpisu da się zmienić także kwotę i notatkę.** Projekt okna (wspólnego dla dodawania i edycji) – prototyp kilku wariantów.
+- **Dotknięcie wiersza w dowolnym miejscu (także pastylki) otwiera to samo okno wpisu; kategoria zmienia się dopiero w nim. Zamiast niebieskiego prostokąta przy dotknięciu – lekkie przyciemnienie wiersza.** *Odrzucone:* osobny wybór kategorii z pastylki w wierszu.
+- **Podsumowanie: jedna karta wykresu z przełącznikiem (pierścień, paski, może coś jeszcze) także na telefonie; karta „Kategorie – porównanie” znika. Kalendarz i „Największe wydatki” zostają osobnymi kartami.** *Odrzucone:* wszystkie wykresy pod sobą na telefonie.
+- **Dotknięcie dnia w kalendarzu wysuwa od dołu wydatki z tego dnia.**
+- **Większe litery w całej aplikacji (ok. 10%).**
+- Notatka: edytowalny jest komentarz; opis z banku (jego początek to nazwa z banku, która łączy wpisy przy zmianie nazwy i kategorii) zostaje bez zmian. (założenie – do potwierdzenia przy oknie wpisu)
+- Kalendarz osobną kartą także na komputerze (przełącznik: pierścień i paski), żeby telefon i komputer były zgodne. (założenie)
