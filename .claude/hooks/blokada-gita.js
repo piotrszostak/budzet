@@ -203,19 +203,19 @@ function gitReason(argv) {
     case 'rm':
       return flag(opts, '--force') || short(opts, 'f') ? 'git rm -f kasuje niezapisane zmiany' : '';
     case 'worktree':
-      return a[0] === 'remove' && (flag(a, '--force') || short(a, 'f'))
-        ? 'git worktree remove --force kasuje niezapisane zmiany'
-        : '';
+      // Usuwanie worktree (także --force) wolno: robi je Claude przy sprzątaniu po podagentach.
+      return '';
     case 'switch':
       return flag(a, '-f', '--force', '--discard-changes', '-C', '--force-create')
         ? 'git switch z wymuszeniem kasuje zmiany albo nadpisuje gałąź'
         : '';
     case 'branch':
-      return short(a, 'D') || flag(a, '-f', '--force', '-M')
-        ? 'wymuszone usuwanie albo nadpisywanie gałęzi gubi commity'
+      // `-D` wolno (sprzątanie gałęzi podagentów scalonych plik po pliku); nadpisywanie gałęzi nie.
+      return flag(a, '-f', '--force', '-M')
+        ? 'wymuszone nadpisywanie gałęzi gubi commity'
         : '';
     case 'stash':
-      return ['drop', 'clear'].includes(a[0]) ? 'git stash drop/clear kasuje odłożone zmiany' : '';
+      return a[0] === 'clear' ? 'git stash clear kasuje wszystkie odłożone zmiany' : '';
     case 'commit':
       return commitReason(a);
     case 'rebase':

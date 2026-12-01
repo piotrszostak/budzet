@@ -23,7 +23,7 @@ Wszystko działa tylko w tym projekcie. Skill „sam” Claude włącza, gdy pas
 | `nowy-projekt` (/nazwa) | `.claude/skills/nowy-projekt/` | bramka przed commitem, `.gitignore`, dziennik decyzji, podgląd | usuń folder skilla |
 | `post-mortem` (sam) | `.claude/skills/post-mortem/`; wyniki w `~/.claude/post-mortem/` | analiza ostatnich sesji → propozycje skilli, zasad, automatów | usuń folder skilla |
 | Zasady pracy | `CLAUDE.md` (części „Jak ze mną pracować” i „Praca z kodem”) | styl rozmowy, karty decyzji, małe kroki z commitem, dziennik decyzji | usuń linię albo część z `CLAUDE.md` |
-| Blokada gita | `.claude/hooks/blokada-gita.js` + wpis `PreToolUse` w `.claude/settings.json` | zatrzymuje push, `reset --hard`, kasowanie zmian, `branch -D`, `rebase`, `--no-verify` | usuń wpis `PreToolUse` z `.claude/settings.json` |
+| Blokada gita | `.claude/hooks/blokada-gita.js` + wpis `PreToolUse` w `.claude/settings.json` | zatrzymuje push, `reset --hard`, kasowanie zmian, nadpisywanie gałęzi, `stash clear`, `rebase`, `--no-verify`; od 2026-12-01 wolno `branch -D`, `stash drop`, `worktree remove --force` | usuń wpis `PreToolUse` z `.claude/settings.json` |
 | Izolacja | `.claude/settings.json` (`./zabezpiecz-projekt` ze startera, 2026-11-29) | sandbox dla Basha, odczyt i zapis tylko w projekcie, zakaz terminala/Chrome/pulpitu, sieć: rejestry pakietów | starter: `./edytor`, zakładka Uprawnienia |
 | Bez podpisu Claude | klucz `attribution` w `.claude/settings.json` | commity i PR bez `Co-Authored-By: Claude` i „Generated with Claude Code” | usuń klucz `attribution` |
 | Bramka przed commitem | `.githooks/pre-commit` (włącza ją `git config core.hooksPath .githooks`, robi to każde `./zbuduj`) | zatrzymuje commit z sekretami, z plikiem ponad 5 MB, z niedodanymi plikami kodu albo gdy `./zbuduj sprawdz` nie przechodzi | `git config --unset core.hooksPath` |
@@ -60,3 +60,5 @@ Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
 - 2026-11-30: w `CLAUDE.md` (pułapka o wyciągach): zmyślone przykłady tylko na dysku, testy je pomijają bez folderu.
 - 2026-11-30: w `CLAUDE.md` („Telefon”): po instalacji APK pytania Google (Play Protect) – zawsze „Nie wysyłaj”.
 - 2026-11-30: w `CLAUDE.md` dwie pułapki: `onscroll` w Dioxusie zacina na telefonie; `touch-action` na każdej przewijanej karcie.
+
+- 2026-12-01: Claude obsługuje gita poza `git push` (karta: „Sprzątanie i scalanie”). Blokada gita puszcza `branch -D`, `stash drop` i `worktree remove --force`; w `sandbox.excludedCommands` (wpisał użytkownik) `git worktree remove *`, `git worktree prune`, `git merge *`, `git config --remove-section *`. Dalej zablokowane: push, kasowanie niezapisanych zmian, przepisywanie historii, czyszczenie reflogu, omijanie bramki. Wyłączenie: cofnij zmianę w `.claude/hooks/blokada-gita.js` (git) i usuń te cztery wpisy z listy.
