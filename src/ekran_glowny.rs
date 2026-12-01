@@ -505,7 +505,7 @@ fn PanelOtwartegoWpisu(
         .map(opis_z_banku);
     let wskazowka = match surowa {
         Some(surowa) => format!(
-            "Nowa nazwa trafi do wszystkich wpisów „{surowa}”, także wcześniejszych; kwota, data i komentarz – tylko do tego."
+            "Nazwa i kategoria trafią do wszystkich wpisów „{surowa}”, także wcześniejszych; kwota, data i komentarz – tylko do tego."
         ),
         None => "Kwota, nazwa, komentarz – jak przy nowym wpisie.".to_string(),
     };

@@ -794,6 +794,47 @@ mod tests {
         assert_eq!(kategorie, vec!["Jedzenie", "Kawiarnie", "Bez kategorii"]);
     }
 
+    fn id_z_kwota(budzet: &Budzet, kwota_zl: i64) -> String {
+        let zapisany = budzet
+            .wpisy()
+            .iter()
+            .find(|z| z.wpis.kwota_zl == kwota_zl)
+            .unwrap();
+        zapisany.id.clone()
+    }
+
+    fn wpis_o_id<'a>(budzet: &'a Budzet, id: &str) -> &'a ZapisanyWpis {
+        budzet.wpisy().iter().find(|z| z.id == id).unwrap()
+    }
+
+    #[test]
+    fn kategoria_zmieniona_na_wpisie_z_wyciagu_trafia_do_kolejnego_wyciagu() {
+        let mut budzet = bez("pc");
+        let pierwszy = vec![z_numerem("1", -3999, "PHU COŚ TAM 12")];
+        budzet.wczytaj_wyciag(&wyciag(Bank::Ing, pierwszy), "a", Czas(1));
+        let id = id_z_kwota(&budzet, -40);
+        budzet.zmien_kategorie(&id, "Kawiarnie", Czas(2));
+        let drugi = vec![z_numerem("2", -1000, "PHU COŚ TAM 12")];
+        budzet.wczytaj_wyciag(&wyciag(Bank::Ing, drugi), "b", Czas(3));
+        let nowy = id_z_kwota(&budzet, -10);
+        assert_eq!(wpis_o_id(&budzet, &nowy).wpis.kategoria, "Kawiarnie");
+    }
+
+    #[test]
+    fn kategoria_zmieniona_po_zmianie_nazwy_trafia_do_kolejnego_wyciagu() {
+        let mut budzet = bez("pc");
+        let pierwszy = vec![z_numerem("1", -3999, "PHU COŚ TAM 12")];
+        budzet.wczytaj_wyciag(&wyciag(Bank::Ing, pierwszy), "a", Czas(1));
+        let id = id_z_kwota(&budzet, -40);
+        budzet.zmien_nazwe(&id, "U Zdzicha", Czas(2));
+        budzet.zmien_kategorie(&id, "Kawiarnie", Czas(3));
+        let drugi = vec![z_numerem("2", -1000, "PHU COŚ TAM 12")];
+        budzet.wczytaj_wyciag(&wyciag(Bank::Ing, drugi), "b", Czas(4));
+        let nowy = wpis_o_id(&budzet, &id_z_kwota(&budzet, -10));
+        assert_eq!(nowy.wpis.nazwa, "U Zdzicha");
+        assert_eq!(nowy.wpis.kategoria, "Kawiarnie");
+    }
+
     // --- data, notatka, znacznik ---
 
     #[test]
