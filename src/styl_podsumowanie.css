@@ -1,16 +1,16 @@
 /* Style karty: podsumowanie (jak w makiecie: bilans z ikonkami, reszta w limitach, wykres narastająco). */
 .podsum .bilans div { font-size: inherit; }
-.podsum-et { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--szary); }
+.podsum-et { display: flex; align-items: center; gap: 4px; font-size: 13px; color: var(--szary); }
 .podsum-ik { flex: none; display: inline-flex; width: 14px; height: 14px; }
 .podsum-ik svg { width: 100%; height: 100%; }
-.podsum .bilans strong { font-size: 19px; margin-top: 2px; color: var(--tekst); }
+.podsum .bilans strong { font-size: 21px; margin-top: 2px; color: var(--tekst); }
 .podsum .bilans strong.podsum-wplyw { color: var(--wplyw); }
 
 /* Góra ekranu Limity: „W limitach zostało” dużą kwotą. */
 .zostalo h3 { margin-bottom: 4px; }
-.zostalo-kwota { font-size: 36px; font-weight: 700; line-height: 1.15; }
+.zostalo-kwota { font-size: 40px; font-weight: 700; line-height: 1.15; }
 .zostalo-kwota.przekroczone { color: var(--przekr); }
-.zostalo-dziennie { margin-top: 2px; font-size: 14px; color: var(--szary); }
+.zostalo-dziennie { margin-top: 2px; font-size: 15px; color: var(--szary); }
 
 .podsum-wykres { display: block; width: 100%; height: 92px; margin-top: 12px; overflow: visible; }
 .podsum-wykres polyline { fill: none; vector-effect: non-scaling-stroke; }
@@ -19,7 +19,7 @@
 .podsum-tempo { stroke: var(--szary); stroke-width: 1.2; stroke-dasharray: 4 4; }
 .podsum-kropka { fill: var(--tekst); }
 
-.podsum-legenda { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; font-size: 11px; color: var(--szary); }
+.podsum-legenda { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; font-size: 12px; color: var(--szary); }
 .podsum-legenda i { display: inline-block; width: 14px; height: 0; margin-right: 4px; vertical-align: middle;
   border-top: 2px solid var(--tekst); }
 .podsum-legenda .podsum-l-zeszly { border-color: var(--szary); opacity: .6; }

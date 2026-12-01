@@ -2,15 +2,15 @@
 .limit-karta { cursor: pointer; }
 .limit-karta h3 { display: flex; justify-content: space-between; align-items: center; }
 .limit-edytuj { font: inherit; font-weight: 500; color: var(--akcent); background: none; border: none; padding: 0; cursor: pointer; }
-.limit-pusto { margin: 4px 0; font-size: 14px; color: var(--szary); }
+.limit-pusto { margin: 4px 0; font-size: 15px; color: var(--szary); }
 
 .limit-wiersz { display: flex; gap: 10px; align-items: center; padding: 7px 0; }
 .limit-kolko { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
   background: var(--k-t); color: var(--k-x); }
 .limit-kolko svg { width: 16px; height: 16px; }
 .limit-srodek { flex: 1; min-width: 0; }
-.limit-gora { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
-.limit-zostalo { display: inline-flex; align-items: center; gap: 3px; font-size: 13px; color: var(--szary); white-space: nowrap; }
+.limit-gora { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 15px; }
+.limit-zostalo { display: inline-flex; align-items: center; gap: 3px; font-size: 14px; color: var(--szary); white-space: nowrap; }
 .limit-uwaga { display: inline-flex; }
 .limit-uwaga svg { width: 13px; height: 13px; }
 .limit-ostrz .limit-zostalo { color: var(--ostrzez); font-weight: 600; }
@@ -23,7 +23,7 @@
 .limit-przekr .limit-wydane { border-radius: 3px 0 0 3px; }
 .limit-ponad { position: absolute; top: 0; bottom: 0; right: 0; background: var(--przekr); border-radius: 0 3px 3px 0; }
 .limit-kreska { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--tekst); border-radius: 1px; }
-.limit-ile { font-size: 11px; color: var(--szary); margin-top: 3px; }
+.limit-ile { font-size: 12px; color: var(--szary); margin-top: 3px; }
 
 /* Edycja: panel nad całym ekranem, także gdy karta siedzi w kontenerze przewijanym w bok. */
 .limit-zaslona { position: fixed; z-index: 10; cursor: auto; }
@@ -35,7 +35,7 @@
   background: var(--tlo); color: var(--tekst); text-align: right; }
 .limit-pole:focus { outline: 2px solid var(--akcent); outline-offset: -1px; }
 .limit-pole.limit-zle { border-color: var(--przekr); }
-.limit-blad { margin-top: 8px; font-size: 14px; color: var(--przekr); }
+.limit-blad { margin-top: 8px; font-size: 15px; color: var(--przekr); }
 .limit-przyciski { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .limit-przyciski button { font: inherit; border: 1px solid var(--linia); background: none; color: var(--tekst);
   border-radius: 8px; padding: 8px 14px; cursor: pointer; }

@@ -1,7 +1,7 @@
 /* Style kart z wykresami; wykres kategorii wybierany przełącznikiem (tak samo na telefonie i komputerze). */
 .wykr-segment { display: flex; background: var(--hover); border-radius: 8px; padding: 2px; margin-bottom: 12px; }
 .wykr-segment button { flex: 1; border: 1px solid transparent; background: none; padding: 5px 0; border-radius: 6px;
-  font: inherit; font-size: 13px; color: var(--szary); cursor: pointer; }
+  font: inherit; font-size: 14px; color: var(--szary); cursor: pointer; }
 .wykr-segment button.wl { background: var(--karta); border-color: var(--linia); color: var(--tekst); font-weight: 600; }
 
 .wykr-kolko { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
@@ -13,15 +13,15 @@
 /* Pierścień z sumą w środku i lista kategorii. */
 .wykr-pierscien { display: flex; justify-content: center; margin-bottom: 8px; }
 .wykr-pierscien circle { fill: none; stroke: var(--k-p); stroke-width: 16; }
-.wykr-suma { text-anchor: middle; font-size: 20px; font-weight: 700; fill: var(--tekst); }
-.wykr-pod { text-anchor: middle; font-size: 10px; fill: var(--szary); }
-.wykr-kat { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 14px; }
+.wykr-suma { text-anchor: middle; font-size: 22px; font-weight: 700; fill: var(--tekst); }
+.wykr-pod { text-anchor: middle; font-size: 11px; fill: var(--szary); }
+.wykr-kat { display: flex; align-items: center; gap: 10px; padding: 4px 0; font-size: 15px; }
 .wykr-kat .wykr-nazwa { flex: 1; }
-.wykr-proc { color: var(--szary); font-size: 12px; width: 36px; text-align: right; }
+.wykr-proc { color: var(--szary); font-size: 13px; width: 36px; text-align: right; }
 .wykr-kat .wykr-kw { width: 56px; }
 
 /* Paski kategorii (najdłuższy = największa kategoria). */
-.wykr-pasek { display: flex; gap: 10px; align-items: center; padding: 4px 0; font-size: 14px; }
+.wykr-pasek { display: flex; gap: 10px; align-items: center; padding: 4px 0; font-size: 15px; }
 .wykr-pasek > div { flex: 1; min-width: 0; }
 .wykr-pasek-gora { display: flex; justify-content: space-between; gap: 8px; }
 .wykr-tor { height: 8px; border-radius: 4px; background: var(--tor); margin-top: 5px; overflow: hidden; }
@@ -30,22 +30,22 @@
 /* Słupki kategorii obok siebie (najwyższy = największa kategoria). */
 .wykr-slupki { display: flex; align-items: flex-end; gap: 6px; padding-top: 4px; }
 .wykr-slupek { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.wykr-slupek .wykr-kw { font-size: 12px; text-align: center; }
+.wykr-slupek .wykr-kw { font-size: 13px; text-align: center; }
 .wykr-slupek-tor { width: 100%; max-width: 36px; height: 120px; display: flex; align-items: flex-end; }
 .wykr-slupek-tor i { display: block; width: 100%; min-height: 2px; border-radius: 4px 4px 0 0; background: var(--k-p); }
 .wykr-slupek-nazwa { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 11px; color: var(--szary); }
+  font-size: 12px; color: var(--szary); }
 
 /* Kalendarz: im ciemniej, tym więcej wydane; dziś w obwódce, przyszłe dni wyblakłe. */
 .wykr-kal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
-.wykr-dn { font-size: 11px; color: var(--szary); text-align: center; padding-bottom: 2px; }
-.wykr-dzien { aspect-ratio: 1; min-width: 0; border-radius: 6px; padding: 3px 4px; font-size: 11px; display: flex;
+.wykr-dn { font-size: 12px; color: var(--szary); text-align: center; padding-bottom: 2px; }
+.wykr-dzien { aspect-ratio: 1; min-width: 0; border-radius: 6px; padding: 3px 4px; font-size: 12px; display: flex;
   flex-direction: column; justify-content: space-between;
   background: color-mix(in srgb, var(--akcent) calc(var(--a) * 100%), var(--hover)); }
-.wykr-dzien em { font-style: normal; font-size: 10px; font-weight: 600; text-align: right; white-space: nowrap; }
+.wykr-dzien em { font-style: normal; font-size: 11px; font-weight: 600; text-align: right; white-space: nowrap; }
 .wykr-dzis { outline: 2px solid var(--tekst); outline-offset: -1px; }
 .wykr-przysz { opacity: .4; }
-button.wykr-dzien { border: none; margin: 0; font: inherit; font-size: 11px; color: inherit; text-align: left;
+button.wykr-dzien { border: none; margin: 0; font: inherit; font-size: 12px; color: inherit; text-align: left;
   cursor: pointer; }
 button.wykr-dzien:focus-visible { outline: 2px solid var(--akcent); outline-offset: 1px; }
 
@@ -57,7 +57,7 @@ button.wykr-dzien:focus-visible { outline: 2px solid var(--akcent); outline-offs
 
 /* Największe wydatki: wiersz jak na liście, pod nim pasek udziału w wydatkach miesiąca. */
 .wykr-top-poz .wpis { padding-bottom: 2px; }
-.wykr-top-pasek { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; font-size: 12px; color: var(--szary); }
+.wykr-top-pasek { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; font-size: 13px; color: var(--szary); }
 .wykr-top-pasek .wykr-tor { flex: 1; height: 4px; margin: 0; }
 .wykr-top-pasek .wykr-tor i { background: var(--szary); }
 .wykr-top-pasek span { width: 32px; text-align: right; }

@@ -84,16 +84,16 @@ scenariusz() {
     PID=$!
     OKNO=$(czekaj_na_okno)
     ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-po-ponownym-otwarciu
-    kliknij 964 459 && zrzut komputer-limity-panel
+    kliknij 962 476 && zrzut komputer-limity-panel
     # Dotknięcie pola limitu zaznacza całą kwotę, więc wpisana zastępuje starą – niezależnie od tego,
     # gdzie trafi palec: puste miejsce z lewej (Transport), pastylka (Dom), za kwotą (Kawiarnie).
-    kliknij 660 249 && wpisz "600"
-    kliknij 310 297 && wpisz "2000"
-    kliknij 748 346 && wpisz "120" && zrzut komputer-limity-wpisane
+    kliknij 660 256 && wpisz "600"
+    kliknij 310 307 && wpisz "2000"
+    kliknij 748 358 && wpisz "120" && zrzut komputer-limity-wpisane
     # Drugie dotknięcie już tylko stawia kursor (tu za kwotą), więc można dopisać cyfrę.
-    kliknij 748 394 && zrzut komputer-limity-zaznaczone
-    kliknij 748 394 && wpisz "5"
-    kliknij 714 527 && sleep 0.5
+    kliknij 748 409 && zrzut komputer-limity-zaznaczone
+    kliknij 748 409 && wpisz "5"
+    kliknij 711 549 && sleep 0.5
     sprawdz_limit Transport 600 && sprawdz_limit Dom 2000 && sprawdz_limit Kawiarnie 120 && sprawdz_limit Rozrywka 2005
     # Wpis z „telefonu” przyniesiony przez synchronizację przy otwartej aplikacji: widać go po ≤5 s.
     # Do tego dwa wpisy z wyciągu z tą samą nazwą z banku (opis w notatce).

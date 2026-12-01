@@ -23,19 +23,19 @@
   }
 }
 * { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst); font: 16px/1.4 system-ui, sans-serif; }
+html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst); font: 18px/1.4 'Inter', system-ui, sans-serif; }
 
 /* clip, nie hidden: fokus pola w wysuwanym panelu nie przewija całej strony w górę. */
 .ekran { position: relative; height: 100dvh; display: flex; flex-direction: column; overflow: clip; }
 .naglowek { display: flex; align-items: center; padding: 10px 8px 2px; }
 .naglowek .tytul { display: none; font-weight: 700; }
-.miesiac { flex: 1; font-weight: 600; font-size: 17px; display: flex; justify-content: space-between; align-items: center; }
-.miesiac button { background: none; border: none; color: var(--szary); font-size: 24px; padding: 4px 12px; }
+.miesiac { flex: 1; font-weight: 600; font-size: 19px; display: flex; justify-content: space-between; align-items: center; }
+.miesiac button { background: none; border: none; color: var(--szary); font-size: 26px; padding: 4px 12px; }
 
 /* Telefon: trzy karty przesuwane w bok, zakładki u góry i kropki u dołu. */
 .zakladki { display: flex; gap: 4px; margin: 0 12px 8px; padding: 4px; background: var(--karta); border-radius: 12px; }
 .zakladki button { flex: 1; background: none; border: none; border-radius: 9px; padding: 7px 0;
-  font: inherit; font-size: 14px; color: var(--szary); transition: background .15s, color .15s; }
+  font: inherit; font-size: 15px; color: var(--szary); transition: background .15s, color .15s; }
 .zakladki button.wl { color: var(--tekst); font-weight: 600; background: var(--linia); }
 .karty { flex: 1; min-height: 0; display: flex; overflow-x: hidden; touch-action: pan-y; scrollbar-width: none; }
 .karty::-webkit-scrollbar { display: none; }
@@ -48,22 +48,22 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 
 .karta, .lista { background: var(--karta); border-radius: 16px; }
 .karta { padding: 14px 16px; }
-.karta h3 { margin: 0 0 10px; font-size: 13px; font-weight: 600; color: var(--szary); }
+.karta h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--szary); }
 .lista { padding: 0 12px 6px; }
 .lista-gora { display: none; align-items: center; gap: 12px; padding-top: 12px; }
-.lista-gora h2 { margin: 0; font-size: 20px; }
+.lista-gora h2 { margin: 0; font-size: 22px; }
 .nowy-wpis { margin-left: auto; border: none; background: var(--akcent); color: var(--akcent-tekst); border-radius: 8px;
   padding: 6px 12px; font: inherit; font-weight: 600; cursor: pointer; }
-.nowy-wpis kbd { font: inherit; font-size: 11px; opacity: .75; margin-left: 6px; border: 1px solid currentColor;
+.nowy-wpis kbd { font: inherit; font-size: 12px; opacity: .75; margin-left: 6px; border: 1px solid currentColor;
   border-radius: 3px; padding: 0 4px; }
 .filtr { display: none; flex-wrap: wrap; gap: 6px; padding: 10px 0 2px; }
 .filtr .pastylka { opacity: .55; }
 .filtr .pastylka.wl { opacity: 1; box-shadow: 0 0 0 1.5px var(--k-p); }
-.mini { display: flex; justify-content: space-between; font-size: 13px; color: var(--szary); padding: 0 4px; }
+.mini { display: flex; justify-content: space-between; font-size: 14px; color: var(--szary); padding: 0 4px; }
 .mini strong { color: var(--tekst); }
 .bilans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.bilans div { font-size: 13px; color: var(--szary); }
-.bilans strong { display: block; font-size: 18px; color: var(--tekst); font-variant-numeric: tabular-nums; }
+.bilans div { font-size: 14px; color: var(--szary); }
+.bilans strong { display: block; font-size: 20px; color: var(--tekst); font-variant-numeric: tabular-nums; }
 
 /* Komputer: lista po lewej, limity i podsumowanie w prawym panelu. */
 @media (min-width: 760px) {
@@ -85,7 +85,7 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 }
 
 .pusto { color: var(--szary); text-align: center; margin-top: 48px; }
-.dzien { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--szary);
+.dzien { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--szary);
   padding: 14px 0 2px; text-transform: uppercase; letter-spacing: .03em; }
 .liczba { font-variant-numeric: tabular-nums; }
 .dzien .liczba { text-transform: none; }
@@ -94,30 +94,30 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 .wpis .nazwa { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wpis .kwota { color: var(--tekst); }
 .wpis .kwota.wplyw { color: var(--wplyw); }
-.wpis .pastylka { font-size: 12px; padding: 0 6px; border-radius: 4px; line-height: 18px; }
+.wpis .pastylka { font-size: 13px; padding: 0 6px; border-radius: 4px; line-height: 18px; }
 .kwota, .kw { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--wydatek); white-space: nowrap; }
 .wplyw { color: var(--wplyw); }
 
 .plus { position: absolute; right: 16px; bottom: 16px; width: 56px; height: 56px; border-radius: 16px; border: none;
-  background: var(--akcent); color: var(--akcent-tekst); font-size: 30px; box-shadow: 0 4px 12px rgb(0 0 0 / .25); }
+  background: var(--akcent); color: var(--akcent-tekst); font-size: 33px; box-shadow: 0 4px 12px rgb(0 0 0 / .25); }
 
 .zaslona { position: absolute; inset: 0; background: rgb(0 0 0 / .3); }
 .panel { position: absolute; left: 0; right: 0; bottom: 0; background: var(--karta); border-radius: 20px 20px 0 0;
   padding: 16px 16px 24px; box-shadow: 0 -6px 24px rgb(0 0 0 / .2); }
 .uchwyt { width: 40px; height: 4px; border-radius: 2px; background: var(--linia); margin: 0 auto 12px; }
-.pole { width: 100%; font: inherit; font-size: 18px; padding: 12px; border: 2px solid var(--akcent); border-radius: 10px;
+.pole { width: 100%; font: inherit; font-size: 20px; padding: 12px; border: 2px solid var(--akcent); border-radius: 10px;
   background: var(--karta); color: var(--tekst); }
 .podglad { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; min-height: 36px; }
-.podglad .komentarz { color: var(--szary); font-size: 14px; }
-.chip { background: var(--chip); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
-.blad { color: var(--wydatek); font-size: 14px; }
-.wskazowka { font-size: 13px; color: var(--szary); margin-top: 8px; }
+.podglad .komentarz { color: var(--szary); font-size: 15px; }
+.chip { background: var(--chip); border-radius: 999px; padding: 6px 12px; font-size: 15px; }
+.blad { color: var(--wydatek); font-size: 15px; }
+.wskazowka { font-size: 14px; color: var(--szary); margin-top: 8px; }
 
-.pastylka { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; padding: 4px 10px; font-size: 14px;
+.pastylka { display: inline-flex; align-items: center; gap: 4px; border-radius: 6px; padding: 4px 10px; font-size: 15px;
   white-space: nowrap; background: var(--k-t); color: var(--k-x); }
-button.pastylka { border: none; font: inherit; font-size: 14px; cursor: pointer; }
-.wpis button.pastylka { font-size: 12px; }
-.panel h4 { margin: 0 0 4px; font-size: 16px; }
+button.pastylka { border: none; font: inherit; font-size: 15px; cursor: pointer; }
+.wpis button.pastylka { font-size: 13px; }
+.panel h4 { margin: 0 0 4px; font-size: 18px; }
 .wybor-kat { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .wybor-kat .pastylka { padding: 8px 12px; }
 .pastylka.bez { outline: 1px dashed var(--szary); outline-offset: -1px; }
@@ -134,10 +134,10 @@ button.pastylka { border: none; font: inherit; font-size: 14px; cursor: pointer;
   border-radius: 10px;
   background: var(--zolty-t);
   color: var(--zolty-x);
-  font-size: 14px;
+  font-size: 15px;
 }
 .komunikat p { margin: 0 0 4px; flex: 1; }
-.komunikat button { border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: inherit; }
+.komunikat button { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: inherit; }
 
 /* Ekran wyboru folderu. */
 .ekran-folderu {
@@ -145,8 +145,8 @@ button.pastylka { border: none; font: inherit; font-size: 14px; cursor: pointer;
   margin: 0 auto;
   padding: 48px 16px;
 }
-.ekran-folderu h1 { font-size: 22px; margin: 0 0 32px; }
-.ekran-folderu h2 { font-size: 18px; margin: 0 0 8px; }
+.ekran-folderu h1 { font-size: 24px; margin: 0 0 32px; }
+.ekran-folderu h2 { font-size: 20px; margin: 0 0 8px; }
 .ekran-folderu p { margin: 0 0 20px; line-height: 1.4; }
 .ekran-folderu .blad { color: var(--przekr); }
 .przycisk-folderu {
@@ -171,7 +171,7 @@ button.pastylka { border: none; font: inherit; font-size: 14px; cursor: pointer;
   text-decoration: underline;
   cursor: pointer;
 }
-.ekran-folderu .sciezka { color: var(--szary); font-size: 14px; word-break: break-all; margin-bottom: 12px; }
+.ekran-folderu .sciezka { color: var(--szary); font-size: 15px; word-break: break-all; margin-bottom: 12px; }
 .foldery {
   display: flex;
   flex-direction: column;
@@ -198,16 +198,16 @@ button.pastylka { border: none; font: inherit; font-size: 14px; cursor: pointer;
 
 /* Wczytanie wyciągu z banku: przycisk w panelu „+” i pasek z wynikiem. */
 .przycisk-wyciagu { display: block; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--linia); border-radius: 10px;
-  text-align: center; font-size: 15px; color: var(--akcent); cursor: pointer;
+  text-align: center; font-size: 17px; color: var(--akcent); cursor: pointer;
   width: 100%; box-sizing: border-box; background: none; font-family: inherit; }
 .przycisk-wyciagu:hover { background: var(--hover); }
 .przycisk-wyciagu input { display: none; }
 .pasek-wyciagu { position: absolute; left: 16px; right: 88px; bottom: 16px; display: flex; align-items: center; gap: 8px;
   padding: 10px 12px; border-radius: 12px; background: var(--tekst); color: var(--tlo); box-shadow: 0 4px 12px rgb(0 0 0 / .25); z-index: 1; }
-.pasek-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 14px; }
-.pasek-tekst span { font-size: 12px; opacity: .8; }
+.pasek-tekst { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 15px; }
+.pasek-tekst span { font-size: 13px; opacity: .8; }
 .pasek-cofnij { border: 0; background: none; color: inherit; text-decoration: underline; font: inherit; font-weight: 600; cursor: pointer; padding: 6px; }
-.pasek-zamknij { border: 0; background: none; color: inherit; font-size: 20px; line-height: 1; cursor: pointer; padding: 4px; }
+.pasek-zamknij { border: 0; background: none; color: inherit; font-size: 22px; line-height: 1; cursor: pointer; padding: 4px; }
 @media (min-width: 760px) { .pasek-wyciagu { right: auto; max-width: 520px; } }
 
 /* Dotknięty wpis: pełny opis z banku pod polem nazwy. */
@@ -215,7 +215,7 @@ button.pastylka { border: none; font: inherit; font-size: 14px; cursor: pointer;
   transition: background .2s; }
 /* Zamiast niebieskiego prostokąta przeglądarki: wiersz na chwilę lekko ciemnieje. */
 .wpis:active { background: var(--chip); transition: none; }
-.notatka { margin: 10px 0 0; font-size: 13px; color: var(--szary); overflow-wrap: anywhere; }
+.notatka { margin: 10px 0 0; font-size: 14px; color: var(--szary); overflow-wrap: anywhere; }
 
 /* Panele od dołu wysuwają się i chowają; zasłona pojawia się i znika (klasa „zamyka” – chowanie.rs). */
 @keyframes panel-wysun { from { transform: translateY(100%); } }
