@@ -41,6 +41,8 @@ scenariusz() {
     ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-pusty
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-pusty
 
+    # „+” jest tylko na ekranie Wpisy.
+    kliknij 187 62 && sleep 0.5
     kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
     wpisz "39 biedra" && zrzut telefon-blad
     xdotool windowfocus --sync "$OKNO" key ctrl+a
@@ -48,6 +50,7 @@ scenariusz() {
     zatwierdz
     kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
     wpisz "+6000, wyplata, 25.11" && zatwierdz
+    kliknij 68 62 && sleep 0.5
     zrzut telefon-podsumowanie
     kliknij 187 62 && sleep 0.5 && zrzut telefon-lista
     kliknij 306 62 && sleep 0.5 && zrzut telefon-wykres

@@ -27,6 +27,8 @@ use crate::ekran_wykresy::{KartaWykresow, PanelDnia};
 use crate::pastylka::{Pastylka, WyborKategorii};
 
 const NAZWY_KART: [&str; 3] = ["Limity", "Wpisy", "Podsumowanie"];
+/// Numer karty „Wpisy” – tylko na niej telefon pokazuje pływający „+”.
+const KARTA_WPISY: usize = 1;
 
 /// Przesuwanie kart na telefonie: dotyk w poziomie prowadzi karty za palcem, po puszczeniu
 /// dociągają w 0,15 s do najbliższej albo następnej (gdy przesunięte o 1/5 szerokości
@@ -218,7 +220,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 }
             }
             header { class: "naglowek",
-                span { class: "tytul", "Budżet" }
+                span { class: "tytul", role: "img", "aria-label": "budżet", "bu" span { class: "z-kreslone", "z" } "et" }
                 div { class: "miesiac",
                     button {
                         "aria-label": "Poprzedni miesiąc",
@@ -329,11 +331,14 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     i { key: "{numer}", class: if numer == aktywna_karta() { "wl" } }
                 }
             }
-            button {
-                class: "plus",
-                "aria-label": "Nowy wpis",
-                onclick: move |_| panel_otwarty.set(true),
-                "+"
+            // Pływający „+” tylko na ekranie Wpisy; znika i pojawia się od razu przy zmianie karty.
+            if aktywna_karta() == KARTA_WPISY {
+                button {
+                    class: "plus",
+                    "aria-label": "Nowy wpis",
+                    onclick: move |_| panel_otwarty.set(true),
+                    "+"
+                }
             }
             if panel_otwarty() {
                 div { class: klasa("zaslona", zamyka()), onclick: move |_| schowaj(zamyka, move || panel_otwarty.set(false)) }

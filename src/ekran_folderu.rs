@@ -11,7 +11,7 @@ use dioxus::prelude::*;
 pub fn EkranFolderu(poprzedni: Option<String>, on_wybrany: EventHandler<String>) -> Element {
     rsx! {
         div { class: "ekran-folderu",
-            h1 { "Budżet" }
+            h1 { "aria-label": "budżet", "bu" span { class: "z-kreslone", "z" } "et" }
             if let Some(poprzedni) = &poprzedni {
                 p { class: "blad",
                     "Nie ma dostępu do folderu {poprzedni}. Wskaż go ponownie albo wybierz inny."
