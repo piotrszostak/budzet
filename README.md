@@ -3,12 +3,11 @@
 Budżet domowy dla jednej osoby: natywne aplikacje na **Androida** i **Arch Linuksa**, napisane w Rust z [Dioxus](https://dioxuslabs.com/) 0.7. Dane leżą w plikach tekstowych w folderze, który wskazujesz sam, a między urządzeniami przenosi je [Syncthing](https://syncthing.net/). Bez serwera, kont i logowania.
 
 <p align="center">
-  <img src="docs/zrzuty/telefon-podsumowanie.png" width="240" alt="Telefon: podsumowanie miesiąca i limity">
-  <img src="docs/zrzuty/telefon-szybki-wpis.png" width="240" alt="Telefon: szybki wpis „39, biedra” z podpowiedzią kategorii">
-  <img src="docs/zrzuty/telefon-wykres.png" width="240" alt="Telefon: wydatki według kategorii i kalendarz dni">
+  <img src="docs/zrzuty/telefon-szybki-wpis.png" width="240" alt="Telefon: szybki wpis „39, biedra, na weekend” z podpowiedzią kategorii">
+  <img src="docs/zrzuty/telefon-wykres.png" width="240" alt="Telefon: Podsumowanie – wydatki według kategorii (pierścień) i kalendarz dni">
 </p>
 <p align="center">
-  <img src="docs/zrzuty/komputer.png" width="740" alt="Komputer: lista wpisów, podsumowanie i limity obok siebie">
+  <img src="docs/zrzuty/komputer.png" width="740" alt="Komputer: wpisy po lewej, bilans i limity po prawej">
 </p>
 
 <sub>Zrzuty z danymi testowymi, robione automatycznie (`./zbuduj zrzut`).</sub>
@@ -22,9 +21,10 @@ Budżet domowy dla jednej osoby: natywne aplikacje na **Androida** i **Arch Linu
 
 ## Funkcje
 
-- **Szybki wpis jedną linijką:** `39, biedra` (wydatek), `+6000, wypłata` (wpływ), `39, biedra, 12.11` (inna data). Kategoria zgaduje się z nazwy i uczy z poprawek.
-- **Limity miesięczne** z paskiem tempa, **podsumowanie** („w limitach zostało…, ok. X zł dziennie”), **wykresy** i lista wpisów po dniach.
-- **Wyciągi z banku (CSV):** ING („Lista transakcji”) i Revolut. Wczytanie przyciskiem w panelu „+”, przez wrzucenie pliku do podfolderu `Wyciągi` albo na telefonie przez „Udostępnij → Budżet”. Duplikaty z nachodzących wyciągów się nie dublują, cały wyciąg można cofnąć.
+- **Trzy ekrany, przesuwane palcem:** **Limity** (wpływy, wydatki i bilans z wykresem narastająco, „w limitach zostało…, ok. X zł dziennie”, paski kategorii z kreską tempa), **Wpisy** (lista po dniach) i **Podsumowanie** (wydatki według kategorii jako pierścień, paski albo słupki; kalendarz dzień po dniu – dotknięcie dnia pokazuje jego wydatki; największe wydatki). Na komputerze wpisy po lewej, reszta po prawej.
+- **Szybki wpis jedną linijką:** `39, biedra` (wydatek), `+6000, wypłata` (wpływ), `39, biedra, na weekend` (z komentarzem), `39, biedra, 12.11` (inna data). Kategoria zgaduje się z nazwy i uczy z poprawek.
+- **Edycja wpisu tą samą linijką:** dotknięcie wiersza otwiera okno z kwotą, nazwą i komentarzem, kategorią i datą.
+- **Wyciągi z banku (CSV):** ING („Lista transakcji”) i Revolut. Wczytanie przyciskiem w panelu „+”, przez wrzucenie pliku do podfolderu `Wyciągi` albo na telefonie przez „Udostępnij → Budżet”. Duplikaty z nachodzących wyciągów się nie dublują, cały wyciąg można cofnąć. Nazwy z banku są upraszczane („ZABKA ZA123 K.1 …” → „Zabka”), a zmiana nazwy albo kategorii obejmuje wszystkie wpisy z tą nazwą z banku i zostaje zapamiętana na kolejne wyciągi.
 
 ## Dane i prywatność
 
@@ -37,13 +37,15 @@ Budżet domowy dla jednej osoby: natywne aplikacje na **Androida** i **Arch Linu
 - [x] Szybki wpis, kategorie, limity, podsumowanie, wykresy
 - [x] Synchronizacja telefon ↔ laptop przez Syncthing
 - [x] Wyciągi ING i Revolut: przycisk, folder `Wyciągi`, „Udostępnij → Budżet”, cofanie
+- [x] Ekrany Limity · Wpisy · Podsumowanie, edycja wpisu linijką, wykres kategorii w trzech wersjach
+- [x] Własna ikona i ekran startowy na telefonie
 - [ ] Wyciągi: wykrywanie dubli (wpis ręczny a transakcja z banku) i luk („brak wyciągu za …”)
 - [ ] Revolut: więcej formatów eksportu (TSV, Excel)
 - [ ] Usuwanie pojedynczych wpisów
+- [ ] Własne kategorie (dodawanie, nazwa, ikona, kolor)
 - [ ] Lepsze kategorie dla transakcji z banku (sieciówki)
 - [ ] Wpisy cykliczne jako „zaplanowane”
 - [ ] Ustawienia (np. zmiana folderu budżetu), dopracowany ciemny motyw
-- [ ] Własna ikona i animacja startu na telefonie
 
 Szczegóły i kolejność: `docs/plan-rozwoju.md`.
 
@@ -67,4 +69,4 @@ W systemie potrzebne są tylko **Podman**, **webkit2gtk-4.1** i **xdotool**; Rus
 
 ## Licencja
 
-[MIT](LICENSE). Ikony w `src/ikony/` pochodzą z zestawu [Phosphor](https://phosphoricons.com/) (też MIT).
+[MIT](LICENSE). Ikony w `src/ikony/` pochodzą z zestawu [Phosphor](https://phosphoricons.com/) (też MIT). Wbudowana czcionka [Inter](https://rsms.me/inter/) 5.3.0 w `src/czcionki/` jest na licencji [SIL Open Font License 1.1](src/czcionki/LICENSE).
