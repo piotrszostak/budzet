@@ -10,8 +10,8 @@ use budzet::magazyn::{dopisz, wczytaj_folder};
 use budzet::plik_danych::{Czas, Zmiana};
 use budzet::podsumowanie::{podsumuj_miesiac, zapis_kwoty, zapis_kwoty_wiersza};
 use budzet::scalanie::ZapisanyWpis;
-use budzet::szybki_wpis::{BladWpisu, Linia, Wpis, rozbierz_linie};
-use budzet::wczytanie_wyciagu::{WynikWczytania, surowa_nazwa};
+use budzet::szybki_wpis::{BladWpisu, Linia, Wpis, linijka_wpisu, rozbierz_linie};
+use budzet::wczytanie_wyciagu::{WynikWczytania, komentarz_z_notatki, opis_z_banku, surowa_nazwa};
 use budzet::wyciag::{BladWyciagu, OdczytanyWyciag};
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -423,10 +423,10 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     dzisiaj,
                     on_zapisz: {
                         let id = zapisany.id.clone();
-                        move |nazwa: String| {
+                        move |Linia { wpis, komentarz }: Linia| {
                         let id = id.clone();
                         if wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
-                            budzet.zmien_nazwe(&id, &nazwa, czas)
+                            budzet.edytuj_wpis(&id, wpis.kwota_zl, &wpis.nazwa, komentarz.as_deref(), wpis.data, czas)
                         }) {
                             schowaj(zamyka, move || otwarty_wpis.set(None));
                         }
@@ -466,57 +466,90 @@ fn WierszWpisu(wpis: Wpis, on_otworz: EventHandler<()>) -> Element {
     }
 }
 
-/// Dotknięty wpis: poprawa nazwy (Enter zapisuje) i pełny opis z banku, jeśli wpis jest z wyciągu.
+/// Dotknięty wpis: ta sama linijka co w panelu „+” („kwota, nazwa, komentarz”, opcjonalnie data),
+/// wypełniona wpisem; Enter albo „Zapisz” zapisuje. Pod spodem pełny opis z banku.
 #[component]
 fn PanelOtwartegoWpisu(
     /// Panel właśnie się chowa (animacja).
     zamyka: bool,
     zapisany: ZapisanyWpis,
     dzisiaj: Data,
-    on_zapisz: EventHandler<String>,
+    on_zapisz: EventHandler<Linia>,
     /// Kategoria wybrana z pastylki – zapisuje się od razu, panel zostaje otwarty.
     on_kategoria: EventHandler<&'static str>,
     on_zamknij: EventHandler<()>,
 ) -> Element {
-    let mut nazwa = use_signal(|| zapisany.wpis.nazwa.clone());
+    let z_wyciagu = zapisany.wyciag.is_some();
+    let notatka = zapisany.notatka.clone();
+    let mut tekst = use_signal(|| {
+        linijka_wpisu(
+            &zapisany.wpis,
+            notatka
+                .as_deref()
+                .and_then(|notatka| komentarz_z_notatki(notatka, z_wyciagu)),
+        )
+    });
     let mut wybor_otwarty = use_signal(|| false);
+    let data_wpisu = zapisany.wpis.data;
+    let rozbierz = move || rozbierz_linie(&tekst.read(), data_wpisu, &PamiecKategorii::default());
+    let wynik = rozbierz();
     let surowa = zapisany
         .wyciag
         .as_ref()
         .and(zapisany.notatka.as_deref())
         .map(surowa_nazwa);
+    let opis_banku = zapisany
+        .notatka
+        .as_deref()
+        .filter(|_| z_wyciagu)
+        .map(opis_z_banku);
     let wskazowka = match surowa {
         Some(surowa) => format!(
-            "Enter zapisuje · apka zapamięta nazwę dla „{surowa}”, także we wcześniejszych wpisach."
+            "Nowa nazwa trafi do wszystkich wpisów „{surowa}”, także wcześniejszych; kwota, data i komentarz – tylko do tego."
         ),
-        None => "Enter zapisuje nową nazwę.".to_string(),
+        None => "Kwota, nazwa, komentarz – jak przy nowym wpisie.".to_string(),
+    };
+    let zapisz = move || {
+        if let Ok(linia) = rozbierz() {
+            on_zapisz.call(linia);
+        }
     };
     rsx! {
         div { class: klasa("panel", zamyka), role: "dialog", "aria-label": "Wpis",
             div { class: "uchwyt" }
             input {
                 class: "pole",
-                "aria-label": "Nazwa wpisu",
+                "aria-label": "Wpis: kwota, nazwa, komentarz",
                 autocomplete: "off",
                 "enterkeyhint": "done",
-                value: "{nazwa}",
+                value: "{tekst}",
                 onmounted: move |zdarzenie| async move {
                     let _ = zdarzenie.set_focus(true).await;
                 },
-                oninput: move |zdarzenie| nazwa.set(zdarzenie.value()),
+                oninput: move |zdarzenie| tekst.set(zdarzenie.value()),
                 onkeydown: move |zdarzenie| match zdarzenie.key() {
-                    Key::Enter if !nazwa.read().trim().is_empty() => on_zapisz.call(nazwa()),
+                    Key::Enter => zapisz(),
                     Key::Escape => on_zamknij.call(()),
                     _ => {}
                 },
             }
             div { class: "podglad",
-                span { class: if zapisany.wpis.kwota_zl > 0 { "kw wplyw" } else { "kw" }, {zapis_kwoty(zapisany.wpis.kwota_zl)} }
-                Pastylka {
-                    kategoria: zapisany.wpis.kategoria.clone(),
-                    on_dotknij: move |_| wybor_otwarty.toggle(),
+                match &wynik {
+                    Ok(Linia { wpis, komentarz }) => rsx! {
+                        span { class: if wpis.kwota_zl > 0 { "kw wplyw" } else { "kw" }, {zapis_kwoty(wpis.kwota_zl)} }
+                        Pastylka {
+                            kategoria: zapisany.wpis.kategoria.clone(),
+                            on_dotknij: move |_| wybor_otwarty.toggle(),
+                        }
+                        span { class: "chip", {etykieta_dnia(wpis.data, dzisiaj)} }
+                        if let Some(komentarz) = komentarz {
+                            span { class: "komentarz", "{komentarz}" }
+                        }
+                    },
+                    Err(blad) => rsx! {
+                        span { class: "blad", {blad.komunikat()} }
+                    },
                 }
-                span { class: "chip", {etykieta_dnia(zapisany.wpis.data, dzisiaj)} }
             }
             if wybor_otwarty() {
                 WyborKategorii {
@@ -526,10 +559,17 @@ fn PanelOtwartegoWpisu(
                     },
                 }
             }
-            if let Some(notatka) = &zapisany.notatka {
-                p { class: "notatka", "{notatka}" }
+            if let Some(opis) = opis_banku {
+                p { class: "notatka", "Z banku: {opis}" }
             }
             div { class: "wskazowka", "{wskazowka}" }
+            button {
+                class: "zapisz-wpis",
+                disabled: wynik.is_err(),
+                onmousedown: |zdarzenie| zdarzenie.prevent_default(),
+                onclick: move |_| zapisz(),
+                "Zapisz"
+            }
         }
     }
 }

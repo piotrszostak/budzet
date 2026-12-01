@@ -177,10 +177,43 @@ pub fn uprosc_nazwe(surowa: &str) -> String {
     wielkie_litery(&slowa)
 }
 
-/// Surowa nazwa z banku zapisana na początku notatki wpisu z wyciągu – klucz dla
-/// `Zmiana::NazwaZBanku`, gdy użytkownik poprawi nazwę takiego wpisu.
+/// Surowa nazwa z banku zapisana na początku opisu z banku (ostatnia linia notatki wpisu
+/// z wyciągu, pod komentarzem użytkownika) – klucz dla `Zmiana::NazwaZBanku`, gdy
+/// użytkownik poprawi nazwę takiego wpisu.
 pub fn surowa_nazwa(notatka: &str) -> &str {
-    notatka.split(SEPARATOR_NOTATKI).next().unwrap_or(notatka)
+    let opis = opis_z_banku(notatka);
+    opis.split(SEPARATOR_NOTATKI).next().unwrap_or(opis)
+}
+
+/// Notatka wpisu z wyciągu: „komentarz\nopis z banku” albo sam opis (bez komentarza).
+pub fn opis_z_banku(notatka: &str) -> &str {
+    notatka.rsplit('\n').next().unwrap_or(notatka)
+}
+
+/// Komentarz użytkownika z notatki wpisu; przy wpisie z wyciągu to linia nad opisem z banku.
+pub fn komentarz_z_notatki(notatka: &str, z_wyciagu: bool) -> Option<&str> {
+    let komentarz = match z_wyciagu {
+        true => notatka.rsplit_once('\n').map(|(komentarz, _)| komentarz)?,
+        false => notatka,
+    };
+    (!komentarz.is_empty()).then_some(komentarz)
+}
+
+/// Nowa notatka wpisu po zmianie komentarza; opis z banku zostaje bez zmian pod komentarzem.
+pub fn notatka_z_komentarzem(
+    stara: Option<&str>,
+    z_wyciagu: bool,
+    komentarz: Option<&str>,
+) -> Option<String> {
+    let komentarz = komentarz
+        .map(str::trim)
+        .filter(|komentarz| !komentarz.is_empty());
+    let opis = stara.filter(|_| z_wyciagu).map(opis_z_banku);
+    match (komentarz, opis) {
+        (Some(komentarz), Some(opis)) => Some(format!("{komentarz}\n{opis}")),
+        (Some(tekst), None) | (None, Some(tekst)) => Some(tekst.to_string()),
+        (None, None) => None,
+    }
 }
 
 fn bez_przedrostka(tekst: &str) -> &str {
@@ -816,6 +849,52 @@ mod tests {
             "ZABKA ZA123 K.1 WROCLAW"
         );
         assert_eq!(surowa_nazwa("ręczna notatka"), "ręczna notatka");
+    }
+
+    const OPIS: &str = "ZABKA ZA123 K.1 WROCLAW · Płatność kartą · −39,99 zł";
+
+    #[test]
+    fn komentarz_nad_opisem_z_banku() {
+        assert_eq!(komentarz_z_notatki(OPIS, true), None);
+        assert_eq!(
+            komentarz_z_notatki(&format!("na weekend\n{OPIS}"), true),
+            Some("na weekend")
+        );
+        assert_eq!(komentarz_z_notatki("na weekend", false), Some("na weekend"));
+    }
+
+    #[test]
+    fn nowy_komentarz_nie_zmienia_opisu_z_banku() {
+        assert_eq!(
+            notatka_z_komentarzem(Some(OPIS), true, Some(" na weekend ")),
+            Some(format!("na weekend\n{OPIS}"))
+        );
+        assert_eq!(
+            notatka_z_komentarzem(Some(&format!("stary\n{OPIS}")), true, Some("nowy")),
+            Some(format!("nowy\n{OPIS}"))
+        );
+        assert_eq!(
+            notatka_z_komentarzem(Some(&format!("stary\n{OPIS}")), true, None),
+            Some(OPIS.to_string())
+        );
+        assert_eq!(
+            notatka_z_komentarzem(Some("stary"), false, Some("nowy")),
+            Some("nowy".to_string())
+        );
+        assert_eq!(
+            notatka_z_komentarzem(Some("stary"), false, Some("  ")),
+            None
+        );
+    }
+
+    #[test]
+    fn surowa_nazwa_z_opisu_banku_pod_komentarzem() {
+        assert_eq!(
+            surowa_nazwa(
+                "zakupy · na weekend\nZABKA ZA123 K.1 WROCLAW · Płatność kartą · −39,99 zł"
+            ),
+            "ZABKA ZA123 K.1 WROCLAW"
+        );
     }
 
     // --- id wpisów ---

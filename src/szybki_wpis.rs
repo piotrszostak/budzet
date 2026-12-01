@@ -86,6 +86,19 @@ pub fn rozbierz_linie(
     })
 }
 
+/// Linijka do edycji zapisanego wpisu, np. „39, sklep, zakupy” albo „+6000, wypłata”
+/// (bez daty – data zostaje, chyba że użytkownik ją dopisze).
+pub fn linijka_wpisu(wpis: &Wpis, komentarz: Option<&str>) -> String {
+    let kwota = match wpis.kwota_zl {
+        kwota if kwota > 0 => format!("+{kwota}"),
+        kwota => (-kwota).to_string(),
+    };
+    match komentarz {
+        Some(komentarz) => format!("{kwota}, {}, {komentarz}", wpis.nazwa),
+        None => format!("{kwota}, {}", wpis.nazwa),
+    }
+}
+
 /// „12.11”, „1.3”: dzień i miesiąc z kropką (czy taki dzień istnieje – sprawdza data).
 fn czy_wyglada_na_date(tekst: &str) -> bool {
     tekst
@@ -121,6 +134,41 @@ mod tests {
         miesiac: 11,
         dzien: 28,
     };
+
+    #[test]
+    fn linijka_wpisu_rozbiera_sie_z_powrotem() {
+        let wydatek = Wpis {
+            kwota_zl: -39,
+            nazwa: "sklep".into(),
+            kategoria: "Jedzenie".into(),
+            data: Data::new(2026, 11, 12),
+        };
+        assert_eq!(
+            linijka_wpisu(&wydatek, Some("na weekend")),
+            "39, sklep, na weekend"
+        );
+        let wplyw = Wpis {
+            kwota_zl: 6000,
+            nazwa: "wypłata".into(),
+            ..wydatek.clone()
+        };
+        assert_eq!(linijka_wpisu(&wplyw, None), "+6000, wypłata");
+        let linia = rozbierz_linie(
+            "39, sklep, na weekend",
+            wydatek.data,
+            &PamiecKategorii::default(),
+        )
+        .unwrap();
+        assert_eq!(
+            (
+                linia.wpis.kwota_zl,
+                linia.wpis.nazwa.as_str(),
+                linia.wpis.data
+            ),
+            (-39, "sklep", wydatek.data)
+        );
+        assert_eq!(linia.komentarz.as_deref(), Some("na weekend"));
+    }
 
     fn rozbierz(linia: &str, dzisiaj: Data) -> Result<Wpis, BladWpisu> {
         rozbierz_linie(linia, dzisiaj, &PamiecKategorii::default()).map(|linia| linia.wpis)

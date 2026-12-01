@@ -229,3 +229,6 @@ button.pastylka { border: none; font: inherit; font-size: 14px; cursor: pointer;
 /* Panel nowego wpisu wolniej (prośba użytkownika 2026-11-30); edycja zostaje szybsza. */
 .panel.panel-nowy { animation-duration: .32s; }
 .panel.panel-nowy.zamyka { animation-duration: .24s; }
+.zapisz-wpis { display: block; width: 100%; margin-top: 14px; padding: 13px; border: 0; border-radius: 12px; background: var(--akcent);
+  color: var(--akcent-tekst); font: inherit; font-weight: 700; cursor: pointer; }
+.zapisz-wpis:disabled { opacity: .4; cursor: default; }

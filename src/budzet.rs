@@ -1,12 +1,13 @@
 //! Budżet w pamięci: zmiany ze wszystkich plików urządzeń i operacje użytkownika,
 //! które zwracają linijki do dopisania we własnym pliku urządzenia.
 
+use crate::data::Data;
 use crate::kategorie::PamiecKategorii;
 use crate::limity::Limity;
 use crate::plik_danych::{Czas, WczytanyWyciag, Zmiana};
 use crate::scalanie::{Dane, PlikUrzadzenia, ZapisanyWpis, czas_zmiany, scal};
 use crate::szybki_wpis::Wpis;
-use crate::wczytanie_wyciagu::surowa_nazwa;
+use crate::wczytanie_wyciagu::{notatka_z_komentarzem, surowa_nazwa};
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Budzet {
@@ -219,6 +220,43 @@ impl Budzet {
         self.zastosuj(zmiany)
     }
 
+    /// Zmiana wpisu `id` z okna edycji: kwota, data i komentarz tylko w nim (opis z banku zostaje
+    /// pod komentarzem), nazwa jak w `zmien_nazwe`; kategoria bez zmian.
+    pub fn edytuj_wpis(
+        &mut self,
+        id: &str,
+        kwota_zl: i64,
+        nazwa: &str,
+        komentarz: Option<&str>,
+        data: Data,
+        teraz: Czas,
+    ) -> Vec<Zmiana> {
+        let Some(zapisany) = self.dane.wpisy.iter().find(|zapisany| zapisany.id == id) else {
+            return Vec::new();
+        };
+        let z_wyciagu = zapisany.wyciag.is_some();
+        let notatka = notatka_z_komentarzem(zapisany.notatka.as_deref(), z_wyciagu, komentarz);
+        let wpis = Wpis {
+            kwota_zl,
+            data,
+            ..zapisany.wpis.clone()
+        };
+        let mut zmiany = Vec::new();
+        if wpis != zapisany.wpis || notatka != zapisany.notatka {
+            let wyciag = zapisany.wyciag.clone();
+            let czas = self.nastepny_czas(teraz);
+            zmiany = self.zastosuj(vec![Zmiana::Wpis {
+                id: id.to_string(),
+                wpis,
+                notatka,
+                wyciag,
+                czas,
+            }]);
+        }
+        zmiany.extend(self.zmien_nazwe(id, nazwa, teraz));
+        zmiany
+    }
+
     pub fn zapamietaj_kategorie(
         &mut self,
         nazwa: &str,
@@ -274,7 +312,6 @@ fn w_systemie_36(liczba: i64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::data::Data;
 
     fn wpis(kwota_zl: i64, nazwa: &str, kategoria: &str) -> Wpis {
         Wpis {
@@ -525,6 +562,87 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    const OPIS_ZABKI: &str = "ZABKA Z1 · Płatność kartą · −39,99 zł";
+
+    fn po_id<'a>(budzet: &'a Budzet, id: &str) -> &'a ZapisanyWpis {
+        budzet.wpisy().iter().find(|z| z.id == id).unwrap()
+    }
+
+    #[test]
+    fn edycja_wpisu_z_wyciagu_kwota_data_komentarz_tylko_jego_nazwa_dla_wszystkich() {
+        let plik = PlikUrzadzenia {
+            urzadzenie: "telefon".into(),
+            zmiany: vec![
+                z_wyciagu("w1", "Żabka", OPIS_ZABKI, 1),
+                z_wyciagu("w2", "Żabka", OPIS_ZABKI, 2),
+            ],
+        };
+        let mut budzet = Budzet::nowy("laptop", vec![plik]);
+        let zmiany = budzet.edytuj_wpis(
+            "w1",
+            -45,
+            "Żabka nocna",
+            Some("na weekend"),
+            Data::new(2026, 11, 12),
+            Czas(1000),
+        );
+        assert!(!zmiany.is_empty());
+        let w1 = po_id(&budzet, "w1");
+        assert_eq!(w1.wpis.kwota_zl, -45);
+        assert_eq!(w1.wpis.nazwa, "Żabka nocna");
+        assert_eq!(w1.wpis.kategoria, "Jedzenie");
+        assert_eq!(w1.wpis.data, Data::new(2026, 11, 12));
+        assert_eq!(
+            w1.notatka.as_deref(),
+            Some("na weekend\nZABKA Z1 · Płatność kartą · −39,99 zł")
+        );
+        assert_eq!(w1.wyciag.as_deref(), Some("ing-1"));
+        let w2 = po_id(&budzet, "w2");
+        assert_eq!(w2.wpis.nazwa, "Żabka nocna");
+        assert_eq!(w2.wpis.kwota_zl, -40);
+        assert_eq!(w2.notatka.as_deref(), Some(OPIS_ZABKI));
+    }
+
+    #[test]
+    fn edycja_recznego_wpisu_usuwa_pusty_komentarz_i_zostawia_kategorie() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        budzet.dodaj_wpis_z_notatka(
+            wpis(-12, "kawa", "Kawiarnie"),
+            Some("z Olą".into()),
+            Czas(1),
+        );
+        let id = budzet.wpisy()[0].id.clone();
+        budzet.edytuj_wpis(
+            &id,
+            15,
+            "kawa i ciastko",
+            None,
+            Data::new(2026, 11, 28),
+            Czas(2),
+        );
+        let zapisany = &budzet.wpisy()[0];
+        assert_eq!(zapisany.wpis.kwota_zl, 15);
+        assert_eq!(zapisany.wpis.nazwa, "kawa i ciastko");
+        assert_eq!(zapisany.wpis.kategoria, "Kawiarnie");
+        assert_eq!(zapisany.notatka, None);
+    }
+
+    #[test]
+    fn edycja_bez_zmian_niczego_nie_zapisuje() {
+        let plik = PlikUrzadzenia {
+            urzadzenie: "telefon".into(),
+            zmiany: vec![z_wyciagu("w1", "Żabka", OPIS_ZABKI, 1)],
+        };
+        let mut budzet = Budzet::nowy("laptop", vec![plik]);
+        let zmiany = budzet.edytuj_wpis("w1", -40, "Żabka", None, Data::new(2026, 11, 28), Czas(9));
+        assert!(zmiany.is_empty());
+        assert!(
+            budzet
+                .edytuj_wpis("brak", -1, "x", None, Data::new(2026, 11, 28), Czas(9))
+                .is_empty()
+        );
     }
 
     #[test]

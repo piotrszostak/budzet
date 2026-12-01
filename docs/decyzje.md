@@ -259,3 +259,4 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 - **Większe litery w całej aplikacji (ok. 10%).**
 - Notatka: edytowalny jest komentarz; opis z banku (jego początek to nazwa z banku, która łączy wpisy przy zmianie nazwy i kategorii) zostaje bez zmian. (założenie – do potwierdzenia przy oknie wpisu)
 - Kalendarz osobną kartą także na komputerze (przełącznik: pierścień i paski), żeby telefon i komputer były zgodne. (założenie)
+- **Okno wpisu (dodawanie i edycja): wariant 1 prototypu – jedna linijka „kwota, nazwa, komentarz” jak w panelu „+”; przy edycji pole wypełnione całą linijką wpisu, pod nim kwota, pastylka kategorii (dotknięcie rozwija wybór) i data; Enter zapisuje.** „Usuń” dojdzie z punktem 5 planu (usuwanie z „Cofnij”). *Odrzucone:* formularz z osobnymi polami i siatką kategorii, karta z wierszami rozwijanymi po dotknięciu (polecana).

@@ -106,14 +106,16 @@ scenariusz() {
     sleep 6 && zrzut komputer-po-synchronizacji
     # Dotknięty wpis z wyciągu: opis z banku i poprawa nazwy dla wszystkich z tą nazwą z banku.
     kliknij 625 527
-    kliknij 300 330 && zrzut komputer-wpis-otwarty
+    kliknij 300 230 && zrzut komputer-wpis-otwarty
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-wpis-otwarty
     ustaw_rozmiar "${KOMPUTER[@]}"
-    xdotool windowfocus --sync "$OKNO" key ctrl+a && wpisz "Lidl" && zatwierdz
+    # Edycja całą linijką: nowa nazwa dla wszystkich, komentarz nad opisem z banku tylko tutaj.
+    xdotool windowfocus --sync "$OKNO" key ctrl+a && wpisz "9, Lidl, na zakupy" && zrzut komputer-wpis-linijka
+    zatwierdz
     zrzut komputer-nazwa-poprawiona
     # Kategoria z pastylki w panelu wpisu: wybór, zapis od razu, panel zostaje otwarty.
-    kliknij 300 330 && kliknij 114 603 && zrzut komputer-wpis-kategoria-wybor
-    kliknij 281 604 && zrzut komputer-wpis-kategoria-zmieniona
+    kliknij 300 230 && kliknij 114 541 && zrzut komputer-wpis-kategoria-wybor
+    kliknij 281 541 && zrzut komputer-wpis-kategoria-zmieniona
     kliknij 500 20
     # Plik wrzucony do „Wyciągi” wczytuje się sam (≤5 s) i trafia do „Wyciągi/Wczytane”;
     # plik, który nie jest wyciągiem, zostaje na miejscu z komunikatem.
