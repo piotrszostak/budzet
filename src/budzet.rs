@@ -138,31 +138,71 @@ impl Budzet {
         }])
     }
 
-    /// Nowa kategoria wpisu `id` i zapamiętanie jej dla nazwy tego wpisu.
-    pub fn zmien_kategorie(&mut self, id: &str, kategoria: &str, teraz: Czas) -> Vec<Zmiana> {
+    /// Wpis `id` i – gdy jest z wyciągu – inne wpisy z tą samą nazwą z banku, dla
+    /// których `juz_zmieniony` zwraca fałsz. Do tego surowa nazwa z banku wpisu `id`.
+    fn wpis_i_te_z_ta_sama_nazwa_z_banku(
+        &self,
+        id: &str,
+        juz_zmieniony: impl Fn(&Wpis) -> bool,
+    ) -> (Vec<ZapisanyWpis>, Option<String>) {
         let Some(zapisany) = self.dane.wpisy.iter().find(|zapisany| zapisany.id == id) else {
+            return (Vec::new(), None);
+        };
+        let surowa = zapisany
+            .wyciag
+            .as_ref()
+            .and(zapisany.notatka.as_deref())
+            .map(|notatka| surowa_nazwa(notatka).to_string());
+        let z_ta_sama_nazwa_z_banku = |inny: &ZapisanyWpis| {
+            surowa.is_some()
+                && inny.wyciag.is_some()
+                && inny.notatka.as_deref().map(surowa_nazwa) == surowa.as_deref()
+        };
+        let wpisy = self
+            .dane
+            .wpisy
+            .iter()
+            .filter(|inny| {
+                inny.id == id || (z_ta_sama_nazwa_z_banku(inny) && !juz_zmieniony(&inny.wpis))
+            })
+            .cloned()
+            .collect();
+        (wpisy, surowa)
+    }
+
+    /// Nowa kategoria wpisu `id` i zapamiętanie jej dla nazwy tego wpisu. Wpis
+    /// z wyciągu: kategoria także dla innych wpisów z tą samą nazwą z banku; ręczny
+    /// wpis – tylko on.
+    pub fn zmien_kategorie(&mut self, id: &str, kategoria: &str, teraz: Czas) -> Vec<Zmiana> {
+        let (do_zmiany, _) =
+            self.wpis_i_te_z_ta_sama_nazwa_z_banku(id, |wpis| wpis.kategoria == kategoria);
+        let Some(nazwa) = do_zmiany
+            .iter()
+            .find(|zapisany| zapisany.id == id)
+            .map(|zapisany| zapisany.wpis.nazwa.clone())
+        else {
             return Vec::new();
         };
-        let mut wpis = zapisany.wpis.clone();
-        let notatka = zapisany.notatka.clone();
-        let wyciag = zapisany.wyciag.clone();
-        wpis.kategoria = kategoria.to_string();
         let czas = self.nastepny_czas(teraz);
-        let poprawka = Zmiana::PoprawkaKategorii {
-            nazwa: wpis.nazwa.clone(),
+        let mut zmiany: Vec<Zmiana> = do_zmiany
+            .into_iter()
+            .map(|zapisany| Zmiana::Wpis {
+                id: zapisany.id,
+                wpis: Wpis {
+                    kategoria: kategoria.to_string(),
+                    ..zapisany.wpis
+                },
+                notatka: zapisany.notatka,
+                wyciag: zapisany.wyciag,
+                czas,
+            })
+            .collect();
+        zmiany.push(Zmiana::PoprawkaKategorii {
+            nazwa,
             kategoria: kategoria.to_string(),
             czas,
-        };
-        self.zastosuj(vec![
-            Zmiana::Wpis {
-                id: id.to_string(),
-                wpis,
-                notatka,
-                wyciag,
-                czas,
-            },
-            poprawka,
-        ])
+        });
+        self.zastosuj(zmiany)
     }
 
     /// Nowa nazwa wpisu `id`. Wpis z wyciągu: nazwa dla wszystkich wpisów z tą samą
@@ -175,26 +215,8 @@ impl Budzet {
         if nowa.is_empty() || zapisany.wpis.nazwa == nowa {
             return Vec::new();
         }
-        let surowa = zapisany
-            .wyciag
-            .as_ref()
-            .and(zapisany.notatka.as_deref())
-            .map(|notatka| surowa_nazwa(notatka).to_string());
-        let z_ta_sama_nazwa_z_banku = |inny: &ZapisanyWpis| {
-            inny.wyciag.is_some() && inny.notatka.as_deref().map(surowa_nazwa) == surowa.as_deref()
-        };
-        let do_zmiany: Vec<ZapisanyWpis> = self
-            .dane
-            .wpisy
-            .iter()
-            .filter(|inny| {
-                inny.id == id
-                    || (surowa.is_some()
-                        && z_ta_sama_nazwa_z_banku(inny)
-                        && inny.wpis.nazwa != nowa)
-            })
-            .cloned()
-            .collect();
+        let (do_zmiany, surowa) =
+            self.wpis_i_te_z_ta_sama_nazwa_z_banku(id, |wpis| wpis.nazwa == nowa);
         let czas = self.nastepny_czas(teraz);
         let mut zmiany: Vec<Zmiana> = do_zmiany
             .into_iter()
@@ -458,6 +480,86 @@ mod tests {
         assert_eq!(w1.wyciag.as_deref(), Some("ing-1"));
         assert_eq!(w1.wpis.kategoria, "Jedzenie");
         assert_eq!(zmiany.len(), 3, "dwa wpisy i jedna nazwa z banku");
+    }
+
+    #[test]
+    fn nowa_kategoria_wpisu_z_wyciagu_dla_wszystkich_z_ta_nazwa_z_banku_i_zapamietana() {
+        let juz_w_dom = Zmiana::Wpis {
+            id: "w3".into(),
+            wpis: wpis(-40, "Lidl", "Dom"),
+            notatka: Some("LIDL TESTOWA ZMYSLONOWO · Płatność kartą · −1,00 zł".into()),
+            wyciag: Some("ing-2".into()),
+            czas: Czas(3),
+        };
+        let telefon = PlikUrzadzenia {
+            urzadzenie: "telefon".into(),
+            zmiany: vec![
+                z_wyciagu(
+                    "w1",
+                    "Lidl",
+                    "LIDL TESTOWA ZMYSLONOWO · Płatność kartą · −42,37 zł",
+                    1,
+                ),
+                z_wyciagu(
+                    "w2",
+                    "Lidl",
+                    "LIDL TESTOWA ZMYSLONOWO · Płatność kartą · −9,10 zł",
+                    2,
+                ),
+                juz_w_dom,
+                z_wyciagu("w4", "Zabka", "ZABKA Z1 · Płatność kartą · −5,00 zł", 4),
+                Zmiana::Wpis {
+                    id: "r1".into(),
+                    wpis: wpis(-12, "Lidl", "Jedzenie"),
+                    notatka: None,
+                    wyciag: None,
+                    czas: Czas(5),
+                },
+            ],
+        };
+        let mut budzet = Budzet::nowy("laptop", vec![telefon]);
+        let zmiany = budzet.zmien_kategorie("w2", "Dom", Czas(1000));
+        let kategorie: Vec<&str> = nazwy(&budzet)
+            .iter()
+            .map(|(_, kategoria)| *kategoria)
+            .collect();
+        assert_eq!(kategorie, ["Dom", "Dom", "Dom", "Jedzenie", "Jedzenie"]);
+        let zmienione: Vec<&str> = zmiany
+            .iter()
+            .filter_map(|zmiana| match zmiana {
+                Zmiana::Wpis { id, .. } => Some(id.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(zmienione, ["w1", "w2"], "w3 już ma tę kategorię");
+        assert!(zmiany.iter().any(|zmiana| matches!(
+            zmiana,
+            Zmiana::PoprawkaKategorii { nazwa, kategoria, .. } if nazwa == "Lidl" && kategoria == "Dom"
+        )));
+        // Notatka i znacznik wyciągu zostają.
+        let w1 = &budzet.wpisy()[0];
+        assert_eq!(w1.wyciag.as_deref(), Some("ing-1"));
+        assert_eq!(
+            w1.notatka.as_deref(),
+            Some("LIDL TESTOWA ZMYSLONOWO · Płatność kartą · −42,37 zł")
+        );
+    }
+
+    #[test]
+    fn nowa_kategoria_recznego_wpisu_tylko_dla_niego() {
+        let mut budzet = Budzet::nowy(
+            "laptop",
+            vec![
+                plik("telefon", "r1", "biedra", 1),
+                plik("tablet", "r2", "biedra", 2),
+            ],
+        );
+        let zmiany = budzet.zmien_kategorie("r1", "Dom", Czas(1000));
+        assert_eq!(zmiany.len(), 2, "wpis i poprawka dla nazwy");
+        let zmieniony = budzet.wpisy().iter().find(|z| z.id == "r1").unwrap();
+        let drugi = budzet.wpisy().iter().find(|z| z.id == "r2").unwrap();
+        assert_eq!(zmieniony.wpis.kategoria, "Dom");
+        assert_ne!(drugi.wpis.kategoria, "Dom");
     }
 
     #[test]

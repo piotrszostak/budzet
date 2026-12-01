@@ -506,7 +506,7 @@ fn PanelOtwartegoWpisu(
         .map(surowa_nazwa);
     let wskazowka = match surowa {
         Some(surowa) => format!(
-            "Enter zapisuje · apka zapamięta nazwę dla „{surowa}”, także we wcześniejszych wpisach."
+            "Enter zapisuje · apka zapamięta nazwę i kategorię dla „{surowa}”, także we wcześniejszych wpisach."
         ),
         None => "Enter zapisuje nową nazwę.".to_string(),
     };
