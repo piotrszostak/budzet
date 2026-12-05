@@ -372,30 +372,50 @@ impl Budzet {
 
     /// Usuwa wpis; zwraca zmiany i usunięty wpis do „Cofnij”.
     pub fn usun_wpis(&mut self, id: &str, teraz: Czas) -> Option<(Vec<Zmiana>, ZapisanyWpis)> {
-        let usuniety = self
+        let (zmiany, mut usuniete) = self.usun_wpisy(&[id.to_string()], teraz);
+        Some((zmiany, usuniete.pop()?))
+    }
+
+    /// Usuwa wpisy (nieznane id pomija); zwraca zmiany i usunięte wpisy do „Cofnij”.
+    pub fn usun_wpisy(&mut self, ids: &[String], teraz: Czas) -> (Vec<Zmiana>, Vec<ZapisanyWpis>) {
+        let usuniete: Vec<ZapisanyWpis> = self
             .dane
             .wpisy
             .iter()
-            .find(|zapisany| zapisany.id == id)
-            .cloned()?;
+            .filter(|zapisany| ids.contains(&zapisany.id))
+            .cloned()
+            .collect();
+        if usuniete.is_empty() {
+            return (Vec::new(), usuniete);
+        }
         let czas = self.nastepny_czas(teraz);
-        let zmiany = self.zastosuj(vec![Zmiana::Usuniecie {
-            id: id.to_string(),
-            czas,
-        }]);
-        Some((zmiany, usuniety))
+        let zmiany = usuniete
+            .iter()
+            .map(|zapisany| Zmiana::Usuniecie {
+                id: zapisany.id.clone(),
+                czas,
+            })
+            .collect();
+        (self.zastosuj(zmiany), usuniete)
     }
 
-    /// „Cofnij” po usunięciu: wpis wraca taki, jaki był, na swoje miejsce na liście.
-    pub fn przywroc_wpis(&mut self, zapisany: &ZapisanyWpis, teraz: Czas) -> Vec<Zmiana> {
+    /// „Cofnij” po usunięciu: wpisy wracają takie, jakie były, na swoje miejsca na liście.
+    pub fn przywroc_wpisy(&mut self, usuniete: &[ZapisanyWpis], teraz: Czas) -> Vec<Zmiana> {
+        if usuniete.is_empty() {
+            return Vec::new();
+        }
         let czas = self.nastepny_czas(teraz);
-        self.zastosuj(vec![Zmiana::Wpis {
-            id: zapisany.id.clone(),
-            wpis: zapisany.wpis.clone(),
-            notatka: zapisany.notatka.clone(),
-            wyciag: zapisany.wyciag.clone(),
-            czas,
-        }])
+        let zmiany = usuniete
+            .iter()
+            .map(|zapisany| Zmiana::Wpis {
+                id: zapisany.id.clone(),
+                wpis: zapisany.wpis.clone(),
+                notatka: zapisany.notatka.clone(),
+                wyciag: zapisany.wyciag.clone(),
+                czas,
+            })
+            .collect();
+        self.zastosuj(zmiany)
     }
 
     /// „Różne” z decyzją do cofnięcia.
@@ -789,6 +809,29 @@ mod tests {
     }
 
     #[test]
+    fn zbiorcze_usuniecie_i_cofniecie_przywraca_wszystkie_na_swoje_miejsca() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        budzet.dodaj_wpis(wpis(-39, "biedra", "Jedzenie"), Czas(1000));
+        budzet.dodaj_wpis(wpis(-12, "kawa", "Kawiarnie"), Czas(1001));
+        budzet.dodaj_wpis(wpis(-50, "paliwo", "Transport"), Czas(1002));
+        let przed = budzet.wpisy().to_vec();
+        let ids = vec![przed[0].id.clone(), przed[2].id.clone(), "brak".to_string()];
+        let (zmiany, usuniete) = budzet.usun_wpisy(&ids, Czas(2000));
+        assert_eq!(nazwy(&budzet), vec![("kawa", "Kawiarnie")]);
+        assert_eq!(zmiany.len(), 2);
+        assert_eq!(usuniete, vec![przed[0].clone(), przed[2].clone()]);
+        budzet.przywroc_wpisy(&usuniete, Czas(2001));
+        assert_eq!(budzet.wpisy(), &przed[..]);
+    }
+
+    #[test]
+    fn zbiorcze_usuniecie_bez_znanych_wpisow_nic_nie_zapisuje() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        let (zmiany, usuniete) = budzet.usun_wpisy(&["brak".to_string()], Czas(1));
+        assert!(zmiany.is_empty() && usuniete.is_empty());
+    }
+
+    #[test]
     fn usuniecie_nieznanego_wpisu_nic_nie_robi() {
         let mut budzet = Budzet::nowy("laptop", vec![]);
         assert!(budzet.usun_wpis("brak", Czas(1)).is_none());
@@ -807,7 +850,7 @@ mod tests {
             }],
         );
         let (_, usuniety) = budzet.usun_wpis("w1", Czas(2000)).expect("wpis istnieje");
-        let zmiany = budzet.przywroc_wpis(&usuniety, Czas(2001));
+        let zmiany = budzet.przywroc_wpisy(std::slice::from_ref(&usuniety), Czas(2001));
         assert_eq!(zmiany.len(), 1);
         assert_eq!(budzet.wpisy()[0], usuniety);
         assert_eq!(

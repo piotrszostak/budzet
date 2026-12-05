@@ -1,0 +1,148 @@
+//! Zaznaczanie wpisów jak w poczcie: przytrzymanie wpisu (telefon) albo kratka przy wpisie
+//! (komputer) zaznacza; górny pasek „✕ N zaznaczone · Usuń” zastępuje wybór miesiąca.
+//! W trybie zaznaczania dotknięcie wpisu zaznacza go albo odznacza zamiast otwierać.
+
+use budzet::scalanie::ZapisanyWpis;
+use dioxus::prelude::*;
+
+use crate::ekran_glowny::odmiana;
+
+/// Przytrzymanie wpisu palcem (0,45 s bez ruchu) zgłasza jego id; klik, który
+/// przychodzi po puszczeniu palca, jest pomijany, żeby nie odznaczył wpisu od razu.
+/// Android po ok. 0,5 s rozpoznaje własne przytrzymanie, przerywa dotyk (`pointercancel`)
+/// i wysyła menu kontekstowe – to menu też zaznacza, jeśli licznik nie zdążył.
+/// Myszą się nie przytrzymuje – na komputerze są kratki. Przesunięcie palca (przewijanie,
+/// przesuwanie kart) anuluje. Do Rusta trafia tylko samo przytrzymanie, nie każdy ruch.
+pub const PRZYTRZYMANIE: &str = r#"
+    const CZAS = 450, TOLERANCJA = 10;
+    // Wiersz pod palcem od pointerdown do końca dotyku (tylko dotyk, nie mysz).
+    let start = null, licznik = 0, pominKlik = false, wyslany = false, wierszPalca = null;
+    const anuluj = () => { clearTimeout(licznik); start = null; };
+    const zaznacz = (wiersz) => {
+        anuluj();
+        if (wyslany) return;
+        wyslany = true;
+        pominKlik = true;
+        dioxus.send(wiersz.dataset.id);
+    };
+    const nadol = (e) => {
+        pominKlik = false;
+        wyslany = false;
+        wierszPalca = null;
+        if (e.pointerType === 'mouse') return;
+        const wiersz = e.target.closest('.wpis[data-id]');
+        if (!wiersz) return;
+        wierszPalca = wiersz;
+        start = { x: e.clientX, y: e.clientY };
+        licznik = setTimeout(() => zaznacz(wiersz), CZAS);
+    };
+    const ruch = (e) => {
+        if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > TOLERANCJA) {
+            anuluj();
+            wierszPalca = null;
+        }
+    };
+    const klik = (e) => {
+        if (pominKlik) {
+            pominKlik = false;
+            e.stopImmediatePropagation();
+            e.preventDefault();
+        }
+    };
+    const menu = (e) => {
+        const wiersz = e.target.closest('.wpis[data-id]');
+        if (!wiersz) return;
+        e.preventDefault();
+        if (wiersz === wierszPalca) zaznacz(wiersz);
+    };
+    if (window.__budzetPrzytrzymanieSprzatnij) window.__budzetPrzytrzymanieSprzatnij();
+    const opcje = { capture: true };
+    const nasluchy = [['pointerdown', nadol], ['pointermove', ruch], ['pointerup', anuluj],
+        ['pointercancel', anuluj], ['click', klik], ['contextmenu', menu]];
+    for (const [nazwa, f] of nasluchy) window.addEventListener(nazwa, f, opcje);
+    window.__budzetPrzytrzymanieSprzatnij = () => {
+        for (const [nazwa, f] of nasluchy) window.removeEventListener(nazwa, f, opcje);
+    };
+    await new Promise(() => {});
+"#;
+
+/// „1 zaznaczony”, „3 zaznaczone”, „5 zaznaczonych”.
+pub fn tekst_zaznaczonych(liczba: usize) -> String {
+    format!(
+        "{liczba} {}",
+        odmiana(liczba, "zaznaczony", "zaznaczone", "zaznaczonych")
+    )
+}
+
+/// Pasek po usunięciu: jeden wpis z nazwy, kilka – liczbą.
+pub fn tekst_usuniecia(usuniete: &[ZapisanyWpis]) -> String {
+    match usuniete {
+        [jeden] => format!("Usunięto „{}”", jeden.wpis.nazwa),
+        _ => format!(
+            "Usunięto {} {}",
+            usuniete.len(),
+            odmiana(usuniete.len(), "wpis", "wpisy", "wpisów")
+        ),
+    }
+}
+
+/// Górny pasek w trybie zaznaczania, w miejscu „‹ miesiąc ›”.
+#[component]
+pub fn PasekZaznaczenia(
+    liczba: usize,
+    on_usun: EventHandler<()>,
+    on_zakoncz: EventHandler<()>,
+) -> Element {
+    rsx! {
+        div { class: "zaznaczenie", role: "toolbar", "aria-label": "Zaznaczone wpisy",
+            button {
+                class: "zaznaczenie-zakoncz",
+                "aria-label": "Zakończ zaznaczanie",
+                onclick: move |_| on_zakoncz.call(()),
+                "✕"
+            }
+            span { class: "zaznaczenie-liczba", {tekst_zaznaczonych(liczba)} }
+            button { class: "zaznaczenie-usun", onclick: move |_| on_usun.call(()), "Usuń" }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use budzet::data::Data;
+    use budzet::szybki_wpis::Wpis;
+
+    fn zapisany(nazwa: &str) -> ZapisanyWpis {
+        ZapisanyWpis {
+            id: nazwa.into(),
+            wpis: Wpis {
+                kwota_zl: -10,
+                nazwa: nazwa.into(),
+                kategoria: "Jedzenie".into(),
+                data: Data::new(2026, 12, 5),
+            },
+            notatka: None,
+            wyciag: None,
+        }
+    }
+
+    #[test]
+    fn liczba_zaznaczonych_z_odmiana() {
+        assert_eq!(tekst_zaznaczonych(1), "1 zaznaczony");
+        assert_eq!(tekst_zaznaczonych(3), "3 zaznaczone");
+        assert_eq!(tekst_zaznaczonych(5), "5 zaznaczonych");
+        assert_eq!(tekst_zaznaczonych(22), "22 zaznaczone");
+    }
+
+    #[test]
+    fn pasek_usuniecia_jeden_z_nazwy_kilka_liczba() {
+        assert_eq!(tekst_usuniecia(&[zapisany("biedra")]), "Usunięto „biedra”");
+        assert_eq!(
+            tekst_usuniecia(&[zapisany("a"), zapisany("b")]),
+            "Usunięto 2 wpisy"
+        );
+        let piec: Vec<_> = ["a", "b", "c", "d", "e"].map(zapisany).into();
+        assert_eq!(tekst_usuniecia(&piec), "Usunięto 5 wpisów");
+    }
+}

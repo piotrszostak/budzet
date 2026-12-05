@@ -7,6 +7,7 @@ mod ekran_glowny;
 mod ekran_limity;
 mod ekran_podsumowanie;
 mod ekran_wykresy;
+mod ekran_zaznaczanie;
 mod pastylka;
 #[cfg(target_os = "android")]
 mod wstecz;

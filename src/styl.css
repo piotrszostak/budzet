@@ -218,6 +218,25 @@ button.pastylka { border: none; font: inherit; font-size: 15px; cursor: pointer;
   transition: background .2s; }
 /* Zamiast niebieskiego prostokąta przeglądarki: wiersz na chwilę lekko ciemnieje. */
 .wpis:active { background: var(--chip); transition: none; }
+/* Zaznaczanie jak w poczcie: przytrzymanie wpisu bez zaznaczania tekstu i menu systemu. */
+.wpis { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.kratka { display: none; flex: none; width: 24px; height: 24px; align-items: center; justify-content: center; padding: 0;
+  border: 2px solid var(--szary); border-radius: 7px; background: none; color: var(--akcent-tekst);
+  font: inherit; font-size: 15px; font-weight: 700; line-height: 1; cursor: pointer; }
+.lista.zaznaczanie .kratka { display: flex; }
+.wpis.zaznaczony { background: var(--chip); }
+.wpis.zaznaczony .kratka { background: var(--akcent); border-color: var(--akcent); }
+.zaznaczenie { flex: 1; display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 19px; }
+.zaznaczenie-liczba { flex: 1; }
+.zaznaczenie button { background: none; border: none; font: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
+.zaznaczenie button:hover { background: var(--hover); }
+.zaznaczenie-zakoncz { color: var(--szary); font-size: 22px; }
+.zaznaczenie-usun { color: var(--wydatek); }
+/* Komputer: kratki zawsze widoczne (osobno, po regule ogólnej, żeby jej nie przegrać). */
+@media (min-width: 760px) {
+  .kratka { display: flex; }
+  .naglowek .zaznaczenie { grid-column: 2 / 4; }
+}
 .notatka { margin: 10px 0 0; font-size: 14px; color: var(--szary); overflow-wrap: anywhere; }
 
 /* Panele od dołu wysuwają się i chowają; zasłona pojawia się i znika (klasa „zamyka” – chowanie.rs). */

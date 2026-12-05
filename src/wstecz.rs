@@ -7,7 +7,8 @@
 //! jak po dotknięciu zasłony (animacja z `chowanie.rs`). Gdy panel zniknie inaczej
 //! (zasłona, zapis, Escape), zdejmujemy wpis sami (`history.back`), ignorując ten jeden
 //! `popstate`. Panele rozpoznajemy po klasie `zaslona`, więc nowy panel z zasłoną
-//! dostaje „Wstecz” bez zmian tutaj.
+//! dostaje „Wstecz” bez zmian tutaj. Tak samo tryb zaznaczania wpisów: „Wstecz” klika „✕”
+//! w górnym pasku (po zamknięciu paneli nad nim).
 
 use dioxus::prelude::*;
 
@@ -18,7 +19,7 @@ const SKRYPT: &str = r#"
     let ignorujPowrot = false;
     // Chowający się panel (klasa „zamyka”) już się nie liczy jako otwarty.
     const sprawdz = () => {
-        const otwarty = document.querySelector('.zaslona:not(.zamyka)') !== null;
+        const otwarty = document.querySelector('.zaslona:not(.zamyka), .zaznaczenie-zakoncz') !== null;
         if (otwarty && !wpisWHistorii) {
             history.pushState({ panel: true }, '');
             wpisWHistorii = true;
@@ -35,7 +36,9 @@ const SKRYPT: &str = r#"
         }
         wpisWHistorii = false;
         const zaslony = document.querySelectorAll('.zaslona:not(.zamyka)');
+        const zakoncz = document.querySelector('.zaznaczenie-zakoncz');
         if (zaslony.length > 0) zaslony[zaslony.length - 1].click();
+        else if (zakoncz) zakoncz.click();
     });
     new MutationObserver(sprawdz).observe(document.body, {
         childList: true, subtree: true, attributes: true, attributeFilter: ['class'],

@@ -1208,6 +1208,20 @@ mod tests {
     }
 
     #[test]
+    fn usuniete_zbiorczo_wpisy_z_banku_nie_wracaja_z_wyciagu() {
+        let mut budzet = bez("pc");
+        let w = wyciag(
+            Bank::Ing,
+            vec![z_numerem("1", -3999, "ZABKA"), z_numerem("2", -200, "NOWY")],
+        );
+        budzet.wczytaj_wyciag(&w, "a", Czas(1));
+        budzet.usun_wpisy(&["ing-1".to_string(), "ing-2".to_string()], Czas(2));
+        let (_, wynik) = budzet.wczytaj_wyciag(&w, "b", Czas(3));
+        assert_eq!(wynik.dodane, 0);
+        assert!(budzet.wpisy().is_empty());
+    }
+
+    #[test]
     fn usuniety_na_innym_urzadzeniu_tez_nie_wraca() {
         let mut telefon = bez("telefon");
         let w = wyciag(Bank::Ing, vec![z_numerem("1", -3999, "ZABKA")]);
@@ -1231,7 +1245,7 @@ mod tests {
         let w = wyciag(Bank::Ing, vec![z_numerem("1", -3999, "ZABKA")]);
         budzet.wczytaj_wyciag(&w, "a", Czas(1));
         let (_, usuniety) = budzet.usun_wpis("ing-1", Czas(2)).expect("wpis");
-        budzet.przywroc_wpis(&usuniety, Czas(3));
+        budzet.przywroc_wpisy(&[usuniety], Czas(3));
         let (_, wynik) = budzet.wczytaj_wyciag(&w, "a", Czas(4));
         assert_eq!(wynik.dodane, 0);
         assert_eq!(nazwy(&budzet), vec!["Zabka"]);

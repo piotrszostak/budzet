@@ -197,6 +197,12 @@ scenariusz() {
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-usuniety
     ustaw_rozmiar "${KOMPUTER[@]}"
     kliknij 182 656 && zrzut komputer-usuniecie-cofniete
+    # Zaznaczanie: kratki przy dwóch wpisach, pasek „✕ 2 zaznaczone · Usuń” u góry.
+    kliknij 52 282 && kliknij 52 338 && zrzut komputer-zaznaczone
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-zaznaczone
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    kliknij 964 29 && zrzut komputer-zaznaczone-usuniete
+    kliknij 200 656 && zrzut komputer-zaznaczone-cofniete
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
     zamknij_program

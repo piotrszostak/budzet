@@ -26,6 +26,7 @@ use crate::ekran_duble::{PanelDubli, PanelSzczegolow, PasekDubli, biezaca_para};
 use crate::ekran_limity::KartaLimitow;
 use crate::ekran_podsumowanie::{KartaPodsumowania, ZostaloWLimitach};
 use crate::ekran_wykresy::{KartaWykresow, PanelDnia};
+use crate::ekran_zaznaczanie::{PRZYTRZYMANIE, PasekZaznaczenia, tekst_usuniecia};
 use crate::pastylka::{Pastylka, WyborKategorii};
 
 const NAZWY_KART: [&str; 3] = ["Limity", "Wpisy", "Podsumowanie"];
@@ -106,8 +107,27 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     let mut wczytany = use_signal(|| None::<WynikWczytania>);
     // Udostępniony plik, który nie jest wyciągiem – ten sam ciemny pasek na dole.
     let mut blad_pliku = use_signal(|| None::<String>);
-    // Ostatnio usunięty wpis – pasek „Usunięto … · Cofnij”; nowsze wczytanie wyciągu go zastępuje.
-    let mut usuniety = use_signal(|| None::<ZapisanyWpis>);
+    // Ostatnio usunięte wpisy – pasek „Usunięto … · Cofnij”; nowsze wczytanie wyciągu go zastępuje.
+    let mut usuniety = use_signal(|| None::<Vec<ZapisanyWpis>>);
+    // Id zaznaczonych wpisów (tryb zaznaczania, gdy niepuste), w kolejności zaznaczenia.
+    let mut zaznaczone = use_signal(Vec::<String>::new);
+    let mut przelacz_zaznaczenie = move |id: String| {
+        let mut lista = zaznaczone.write();
+        match lista.iter().position(|zaznaczony| *zaznaczony == id) {
+            Some(miejsce) => {
+                lista.remove(miejsce);
+            }
+            None => lista.push(id),
+        }
+    };
+    use_hook(move || {
+        let mut skrypt = document::eval(PRZYTRZYMANIE);
+        spawn(async move {
+            while let Ok(id) = skrypt.recv::<String>().await {
+                przelacz_zaznaczenie(id);
+            }
+        });
+    });
     use_effect(move || {
         if wczytany.read().is_some() {
             usuniety.set(None);
@@ -231,25 +251,45 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
         let mut klawisze = document::eval(
             r#"
             document.addEventListener('keydown', (e) => {
-                if ((e.key === 'n' || e.key === 'N') && !e.ctrlKey && !e.metaKey && !e.altKey
-                    && !e.target.closest('input, textarea')
-                    && !document.querySelector('[role=dialog]')) {
+                if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, textarea')
+                    || document.querySelector('[role=dialog]')) return;
+                if (e.key === 'n' || e.key === 'N') {
                     e.preventDefault();
-                    dioxus.send(true);
+                    dioxus.send('n');
+                } else if (e.key === 'Escape') {
+                    dioxus.send('esc');
                 }
             });
             await new Promise(() => {});
             "#,
         );
         spawn(async move {
-            while klawisze.recv::<bool>().await.is_ok() {
-                if otwarty_wpis().is_none() && otwarty_dzien().is_none() {
-                    panel_otwarty.set(true);
+            while let Ok(klawisz) = klawisze.recv::<String>().await {
+                match klawisz.as_str() {
+                    "esc" => zaznaczone.write().clear(),
+                    _ if otwarty_wpis().is_none() && otwarty_dzien().is_none() => {
+                        panel_otwarty.set(true)
+                    }
+                    _ => {}
                 }
             }
         });
     });
     let ogladany = miesiac();
+    // Zaznaczone, które dalej są w budżecie (synchronizacja mogła któryś usunąć).
+    let zaznaczone_teraz: Vec<String> = zaznaczone
+        .read()
+        .iter()
+        .filter(|id| {
+            budzet
+                .read()
+                .wpisy()
+                .iter()
+                .any(|zapisany| zapisany.id == **id)
+        })
+        .cloned()
+        .collect();
+    let zaznaczanie = !zaznaczone_teraz.is_empty();
 
     let podsumowanie = podsumuj_miesiac(&wpisy.read(), ogladany.rok, ogladany.miesiac);
     let kategorie_filtra = kategorie_miesiaca(&wpisy.read(), ogladany.rok, ogladany.miesiac);
@@ -288,6 +328,29 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
             }
             header { class: "naglowek",
                 span { class: "tytul", role: "img", "aria-label": "budżet", "bu" span { class: "z-kreslone", "z" } "et" }
+                if zaznaczanie {
+                    PasekZaznaczenia {
+                        liczba: zaznaczone_teraz.len(),
+                        on_zakoncz: move |_| zaznaczone.write().clear(),
+                        on_usun: {
+                            let ids = zaznaczone_teraz.clone();
+                            move |_| {
+                                let ids = ids.clone();
+                                let mut usuniete = Vec::new();
+                                if wykonaj(budzet, folder, komunikaty, |budzet, czas| {
+                                    let (zmiany, wpisy) = budzet.usun_wpisy(&ids, czas);
+                                    usuniete = wpisy;
+                                    zmiany
+                                }) {
+                                    wczytany.set(None);
+                                    blad_pliku.set(None);
+                                    usuniety.set(Some(usuniete).filter(|wpisy| !wpisy.is_empty()));
+                                    zaznaczone.write().clear();
+                                }
+                            }
+                        },
+                    }
+                } else {
                 div { class: "miesiac",
                     button {
                         "aria-label": "Poprzedni miesiąc",
@@ -300,6 +363,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                         onclick: move |_| miesiac.set(ogladany.przesun_miesiac(1)),
                         "›"
                     }
+                }
                 }
             }
             nav { class: "zakladki",
@@ -343,7 +407,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                         span { "Wydatki " strong { {zapis_kwoty(podsumowanie.wydatki_zl)} } }
                         span { "Bilans " strong { {zapis_kwoty(podsumowanie.bilans_zl)} } }
                     }
-                    div { class: "lista",
+                    div { class: if zaznaczanie { "lista zaznaczanie" } else { "lista" },
                         div { class: "lista-gora",
                             h2 { "Wpisy" }
                             button {
@@ -371,6 +435,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                                         kategoria: kategoria.clone(),
                                         wlaczona: filtr_teraz.as_ref() == Some(&kategoria),
                                         on_dotknij: move |_| {
+                                            zaznaczone.write().clear();
                                             let wlaczona = filtr.read().as_ref() == Some(&kategoria);
                                             filtr.set((!wlaczona).then(|| kategoria.clone()));
                                         },
@@ -388,13 +453,23 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                                     span { class: "liczba", {zapis_kwoty(suma_widocznych_dnia(wpis.data))} }
                                 }
                             }
-                            WierszWpisu {
-                                wpis: wpis.clone(),
-                                komentarz: komentarz_w_wierszu(&budzet.read().wpisy()[*indeks]).map(str::to_string),
-                                on_otworz: {
-                                    let indeks = *indeks;
-                                    move |_| otwarty_wpis.set(Some(budzet.read().wpisy()[indeks].id.clone()))
-                                },
+                            {
+                                let id = budzet.read().wpisy()[*indeks].id.clone();
+                                rsx! {
+                                    WierszWpisu {
+                                        key: "{id}",
+                                        id: id.clone(),
+                                        wpis: wpis.clone(),
+                                        komentarz: komentarz_w_wierszu(&budzet.read().wpisy()[*indeks]).map(str::to_string),
+                                        zaznaczony: zaznaczone_teraz.contains(&id),
+                                        zaznaczanie,
+                                        on_otworz: {
+                                            let id = id.clone();
+                                            move |_| otwarty_wpis.set(Some(id.clone()))
+                                        },
+                                        on_zaznacz: move |_| przelacz_zaznaczenie(id.clone()),
+                                    }
+                                }
                             }
                         }
                     }
@@ -458,17 +533,17 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 }
             }
             // Nad otwartym panelem pasek zasłaniałby jego przyciski (np. „Różne”, „Zamknij”); wraca po zamknięciu.
-            if let Some(zapisany) = usuniety().filter(|_| !panel_nad_lista) {
+            if let Some(usuniete) = usuniety().filter(|_| !panel_nad_lista) {
                 div { class: "pasek-wyciagu", role: "status",
                     div { class: "pasek-tekst",
-                        strong { "Usunięto „{zapisany.wpis.nazwa}”" }
+                        strong { {tekst_usuniecia(&usuniete)} }
                     }
                     button {
                         class: "pasek-cofnij",
                         onclick: move |_| {
-                            let zapisany = zapisany.clone();
+                            let usuniete = usuniete.clone();
                             if wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
-                                budzet.przywroc_wpis(&zapisany, czas)
+                                budzet.przywroc_wpisy(&usuniete, czas)
                             }) {
                                 usuniety.set(None);
                             }
@@ -564,7 +639,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                             }) {
                                 wczytany.set(None);
                                 blad_pliku.set(None);
-                                usuniety.set(usuniety_wpis);
+                                usuniety.set(usuniety_wpis.map(|wpis| vec![wpis]));
                                 otwarty_wpis.set(None);
                             }
                         }
@@ -617,14 +692,41 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
 }
 
 #[component]
-fn WierszWpisu(wpis: Wpis, komentarz: Option<String>, on_otworz: EventHandler<()>) -> Element {
+fn WierszWpisu(
+    id: String,
+    wpis: Wpis,
+    komentarz: Option<String>,
+    zaznaczony: bool,
+    /// Tryb zaznaczania: dotknięcie zaznacza albo odznacza zamiast otwierać.
+    zaznaczanie: bool,
+    on_otworz: EventHandler<()>,
+    on_zaznacz: EventHandler<()>,
+) -> Element {
     let klasa_kwoty = if wpis.kwota_zl > 0 {
         "kwota wplyw"
     } else {
         "kwota"
     };
     rsx! {
-        div { class: "wpis", onclick: move |_| on_otworz.call(()),
+        div {
+            class: if zaznaczony { "wpis zaznaczony" } else { "wpis" },
+            "data-id": "{id}",
+            onclick: move |_| match zaznaczanie {
+                true => on_zaznacz.call(()),
+                false => on_otworz.call(()),
+            },
+            // Kratka: zawsze na komputerze, na telefonie tylko w trybie zaznaczania.
+            button {
+                class: "kratka",
+                role: "checkbox",
+                "aria-checked": "{zaznaczony}",
+                "aria-label": "Zaznacz {wpis.nazwa}",
+                onclick: move |zdarzenie| {
+                    zdarzenie.stop_propagation();
+                    on_zaznacz.call(());
+                },
+                if zaznaczony { "✓" }
+            }
             div { class: "opis",
                 div { class: "nazwa", "{wpis.nazwa}" }
                 div { class: "wpis-dol",
