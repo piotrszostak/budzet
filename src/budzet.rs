@@ -370,6 +370,34 @@ impl Budzet {
         ))
     }
 
+    /// Usuwa wpis; zwraca zmiany i usunięty wpis do „Cofnij”.
+    pub fn usun_wpis(&mut self, id: &str, teraz: Czas) -> Option<(Vec<Zmiana>, ZapisanyWpis)> {
+        let usuniety = self
+            .dane
+            .wpisy
+            .iter()
+            .find(|zapisany| zapisany.id == id)
+            .cloned()?;
+        let czas = self.nastepny_czas(teraz);
+        let zmiany = self.zastosuj(vec![Zmiana::Usuniecie {
+            id: id.to_string(),
+            czas,
+        }]);
+        Some((zmiany, usuniety))
+    }
+
+    /// „Cofnij” po usunięciu: wpis wraca taki, jaki był, na swoje miejsce na liście.
+    pub fn przywroc_wpis(&mut self, zapisany: &ZapisanyWpis, teraz: Czas) -> Vec<Zmiana> {
+        let czas = self.nastepny_czas(teraz);
+        self.zastosuj(vec![Zmiana::Wpis {
+            id: zapisany.id.clone(),
+            wpis: zapisany.wpis.clone(),
+            notatka: zapisany.notatka.clone(),
+            wyciag: zapisany.wyciag.clone(),
+            czas,
+        }])
+    }
+
     /// „Różne” z decyzją do cofnięcia.
     pub fn rozne(&mut self, para: &MozliwyDubel, teraz: Czas) -> (Vec<Zmiana>, DecyzjaDubla) {
         (
@@ -738,6 +766,54 @@ mod tests {
     fn zmiana_kategorii_nieznanego_wpisu_nic_nie_robi() {
         let mut budzet = Budzet::nowy("laptop", vec![]);
         assert!(budzet.zmien_kategorie("brak", "Dom", Czas(1)).is_empty());
+    }
+
+    // --- usuwanie ---
+
+    #[test]
+    fn usuniety_wpis_znika_a_zmiana_trafia_do_pliku() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        budzet.dodaj_wpis(wpis(-39, "biedra", "Jedzenie"), Czas(1000));
+        budzet.dodaj_wpis(wpis(-12, "kawa", "Kawiarnie"), Czas(1001));
+        let id = budzet.wpisy()[0].id.clone();
+        let (zmiany, usuniety) = budzet.usun_wpis(&id, Czas(2000)).expect("wpis istnieje");
+        assert_eq!(nazwy(&budzet), vec![("kawa", "Kawiarnie")]);
+        assert_eq!(usuniety.wpis.nazwa, "biedra");
+        assert_eq!(
+            zmiany,
+            vec![Zmiana::Usuniecie {
+                id,
+                czas: Czas(2000)
+            }]
+        );
+    }
+
+    #[test]
+    fn usuniecie_nieznanego_wpisu_nic_nie_robi() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        assert!(budzet.usun_wpis("brak", Czas(1)).is_none());
+    }
+
+    #[test]
+    fn cofniecie_usuniecia_przywraca_wpis_z_notatka_i_znacznikiem_na_tym_samym_miejscu() {
+        let mut budzet = Budzet::nowy(
+            "laptop",
+            vec![PlikUrzadzenia {
+                urzadzenie: "telefon".into(),
+                zmiany: vec![
+                    z_wyciagu("w1", "Zabka", "ZABKA Z1 39,99 PLN", 100),
+                    z_wyciagu("w2", "Orlen", "ORLEN 200,00 PLN", 101),
+                ],
+            }],
+        );
+        let (_, usuniety) = budzet.usun_wpis("w1", Czas(2000)).expect("wpis istnieje");
+        let zmiany = budzet.przywroc_wpis(&usuniety, Czas(2001));
+        assert_eq!(zmiany.len(), 1);
+        assert_eq!(budzet.wpisy()[0], usuniety);
+        assert_eq!(
+            nazwy(&budzet),
+            vec![("Zabka", "Jedzenie"), ("Orlen", "Jedzenie")]
+        );
     }
 
     #[test]

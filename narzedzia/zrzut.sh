@@ -191,6 +191,12 @@ scenariusz() {
     ustaw_rozmiar "${KOMPUTER[@]}"
     kliknij 470 205 && zrzut komputer-limity-propozycja-wpisana
     xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5
+    # Usuwanie: „Usuń” w panelu wpisu (górny wpis „Lidl” z wyciągu), pasek „Usunięto … · Cofnij”, „Cofnij”.
+    kliknij 300 272 && zrzut komputer-usun-panel
+    kliknij 60 650 && zrzut komputer-usuniety
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-usuniety
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    kliknij 182 656 && zrzut komputer-usuniecie-cofniete
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
     zamknij_program

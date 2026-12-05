@@ -460,7 +460,10 @@ impl Budzet {
                 .or_default();
             *ktora += 1;
             let id_wpisu = id_wpisu(wyciag.bank, transakcja, *ktora);
-            if w_budzecie.contains(id_wpisu.as_str()) || dodane_id.contains(&id_wpisu) {
+            if w_budzecie.contains(id_wpisu.as_str())
+                || dodane_id.contains(&id_wpisu)
+                || dane.usuniete_z_wyciagow.contains(&id_wpisu)
+            {
                 wynik.juz_byly += 1;
                 continue;
             }
@@ -1174,6 +1177,80 @@ mod tests {
         assert_eq!(ponownie.dodane, 1);
         assert_eq!(nazwy(&budzet), vec!["Zabka"]);
         assert_eq!(budzet.wyciagi()[0].liczba_wpisow, 1);
+    }
+
+    // --- usunięcie pojedynczego wpisu ---
+
+    #[test]
+    fn usuniety_wpis_nie_wraca_z_nachodzacego_wyciagu() {
+        let mut budzet = bez("pc");
+        budzet.wczytaj_wyciag(
+            &wyciag(Bank::Ing, vec![z_numerem("1", -3999, "ZABKA")]),
+            "a",
+            Czas(1),
+        );
+        budzet.usun_wpis("ing-1", Czas(2)).expect("wpis z wyciągu");
+        let (zmiany, wynik) = budzet.wczytaj_wyciag(
+            &wyciag(
+                Bank::Ing,
+                vec![z_numerem("1", -3999, "ZABKA"), z_numerem("2", -200, "NOWY")],
+            ),
+            "b",
+            Czas(3),
+        );
+        assert_eq!(nazwy(&budzet), vec!["Nowy"]);
+        assert_eq!((wynik.dodane, wynik.juz_byly), (1, 1));
+        assert!(
+            !zmiany
+                .iter()
+                .any(|z| matches!(z, Zmiana::Wpis { id, .. } if id == "ing-1"))
+        );
+    }
+
+    #[test]
+    fn usuniety_na_innym_urzadzeniu_tez_nie_wraca() {
+        let mut telefon = bez("telefon");
+        let w = wyciag(Bank::Ing, vec![z_numerem("1", -3999, "ZABKA")]);
+        let mut zmiany = telefon.wczytaj_wyciag(&w, "a", Czas(1)).0;
+        zmiany.extend(telefon.usun_wpis("ing-1", Czas(2)).expect("wpis").0);
+        let mut laptop = Budzet::nowy(
+            "laptop",
+            vec![PlikUrzadzenia {
+                urzadzenie: "telefon".into(),
+                zmiany,
+            }],
+        );
+        let (_, wynik) = laptop.wczytaj_wyciag(&w, "a", Czas(3));
+        assert_eq!(wynik.dodane, 0);
+        assert!(laptop.wpisy().is_empty());
+    }
+
+    #[test]
+    fn po_cofnieciu_usuniecia_wpis_jest_raz_i_wyciag_go_nie_dubluje() {
+        let mut budzet = bez("pc");
+        let w = wyciag(Bank::Ing, vec![z_numerem("1", -3999, "ZABKA")]);
+        budzet.wczytaj_wyciag(&w, "a", Czas(1));
+        let (_, usuniety) = budzet.usun_wpis("ing-1", Czas(2)).expect("wpis");
+        budzet.przywroc_wpis(&usuniety, Czas(3));
+        let (_, wynik) = budzet.wczytaj_wyciag(&w, "a", Czas(4));
+        assert_eq!(wynik.dodane, 0);
+        assert_eq!(nazwy(&budzet), vec!["Zabka"]);
+    }
+
+    #[test]
+    fn cofniecie_wyciagu_i_ponowne_wczytanie_nie_przywraca_usunietego_pojedynczo() {
+        let mut budzet = bez("pc");
+        let w = wyciag(
+            Bank::Ing,
+            vec![z_numerem("1", -3999, "ZABKA"), z_numerem("2", -200, "NOWY")],
+        );
+        let (_, wynik) = budzet.wczytaj_wyciag(&w, "a", Czas(1));
+        budzet.usun_wpis("ing-1", Czas(2)).expect("wpis");
+        budzet.cofnij_wyciag(&wynik.id_wyciagu, Czas(3));
+        assert!(budzet.wpisy().is_empty());
+        let (_, ponownie) = budzet.wczytaj_wyciag(&w, "a", Czas(4));
+        assert_eq!(ponownie.dodane, 1);
+        assert_eq!(nazwy(&budzet), vec!["Nowy"]);
     }
 
     #[test]

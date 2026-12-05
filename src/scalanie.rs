@@ -48,6 +48,9 @@ pub struct Dane {
     pub nazwy_z_banku: HashMap<String, String>,
     /// Pary możliwych dubli oznaczone „Różne” (bez cofniętych).
     pub rozne: HashSet<MozliwyDubel>,
+    /// Wpisy z wyciągów usunięte pojedynczo – nie wracają z kolejnych wyciągów.
+    /// Usunięte przez cofnięcie całego wyciągu tu nie trafiają: wrócą z ponownym wczytaniem.
+    pub usuniete_z_wyciagow: HashSet<String>,
 }
 
 pub fn scal(pliki: &[PlikUrzadzenia]) -> Dane {
@@ -71,6 +74,11 @@ pub fn scal(pliki: &[PlikUrzadzenia]) -> Dane {
     let mut kolejnosc_dodania: Vec<&str> = Vec::new();
     let mut aktualne: HashMap<&str, Option<ZapisanyWpis>> = HashMap::new();
     let mut dane = Dane::default();
+    // Do odróżnienia usunięcia pojedynczego od cofnięcia wyciągu: cofnięcie zapisuje
+    // usunięcia i wyciąg z liczbą wpisów 0 z jednym czasem.
+    let mut wyciag_wpisu: HashMap<&str, &str> = HashMap::new();
+    let mut czas_usuniecia: HashMap<&str, Czas> = HashMap::new();
+    let mut cofniecia_wyciagow: HashSet<(&str, Czas)> = HashSet::new();
     for (_, _, _, zmiana) in zmiany {
         match zmiana {
             Zmiana::Wpis {
@@ -83,6 +91,10 @@ pub fn scal(pliki: &[PlikUrzadzenia]) -> Dane {
                 if !aktualne.contains_key(id.as_str()) {
                     kolejnosc_dodania.push(id);
                 }
+                match wyciag {
+                    Some(wyciag) => wyciag_wpisu.insert(id, wyciag),
+                    None => wyciag_wpisu.remove(id.as_str()),
+                };
                 aktualne.insert(
                     id,
                     Some(ZapisanyWpis {
@@ -93,11 +105,12 @@ pub fn scal(pliki: &[PlikUrzadzenia]) -> Dane {
                     }),
                 );
             }
-            Zmiana::Usuniecie { id, .. } => {
+            Zmiana::Usuniecie { id, czas } => {
                 if !aktualne.contains_key(id.as_str()) {
                     kolejnosc_dodania.push(id);
                 }
                 aktualne.insert(id, None);
+                czas_usuniecia.insert(id, *czas);
             }
             Zmiana::Limit {
                 rok,
@@ -113,7 +126,10 @@ pub fn scal(pliki: &[PlikUrzadzenia]) -> Dane {
             Zmiana::PoprawkaKategorii {
                 nazwa, kategoria, ..
             } => dane.pamiec.zapamietaj(nazwa, kategoria),
-            Zmiana::Wyciag { wyciag, .. } => {
+            Zmiana::Wyciag { wyciag, czas } => {
+                if wyciag.liczba_wpisow == 0 {
+                    cofniecia_wyciagow.insert((&wyciag.id, *czas));
+                }
                 match dane
                     .wyciagi
                     .iter_mut()
@@ -143,6 +159,15 @@ pub fn scal(pliki: &[PlikUrzadzenia]) -> Dane {
             }
         }
     }
+    dane.usuniete_z_wyciagow = aktualne
+        .iter()
+        .filter(|(_, stan)| stan.is_none())
+        .filter_map(|(id, _)| {
+            let wyciag = wyciag_wpisu.get(id)?;
+            let czas = czas_usuniecia.get(id)?;
+            (!cofniecia_wyciagow.contains(&(*wyciag, *czas))).then(|| id.to_string())
+        })
+        .collect();
     dane.wpisy = kolejnosc_dodania
         .into_iter()
         .filter_map(|id| aktualne.remove(id).flatten())

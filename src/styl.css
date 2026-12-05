@@ -235,3 +235,9 @@ button.pastylka { border: none; font: inherit; font-size: 15px; cursor: pointer;
 .zapisz-wpis { display: block; width: 100%; margin-top: 14px; padding: 13px; border: 0; border-radius: 12px; background: var(--akcent);
   color: var(--akcent-tekst); font: inherit; font-weight: 700; cursor: pointer; }
 .zapisz-wpis:disabled { opacity: .4; cursor: default; }
+/* Panel wpisu: „Usuń” obok „Zapisz”, mniejszy i bez wypełnienia (usuwa od razu, pasek daje „Cofnij”). */
+.przyciski-wpisu { display: flex; gap: 10px; margin-top: 14px; }
+.przyciski-wpisu .zapisz-wpis { flex: 1; margin-top: 0; }
+.usun-wpis { padding: 13px 18px; border: 1px solid var(--linia); border-radius: 12px; background: none;
+  color: var(--wydatek); font: inherit; font-weight: 600; cursor: pointer; }
+.usun-wpis:hover { background: var(--hover); }

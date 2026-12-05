@@ -106,6 +106,13 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     let mut wczytany = use_signal(|| None::<WynikWczytania>);
     // Udostępniony plik, który nie jest wyciągiem – ten sam ciemny pasek na dole.
     let mut blad_pliku = use_signal(|| None::<String>);
+    // Ostatnio usunięty wpis – pasek „Usunięto … · Cofnij”; nowsze wczytanie wyciągu go zastępuje.
+    let mut usuniety = use_signal(|| None::<ZapisanyWpis>);
+    use_effect(move || {
+        if wczytany.read().is_some() {
+            usuniety.set(None);
+        }
+    });
     use_odswiezanie(folder, budzet, komunikaty, wczytany);
     let mut miesiac = use_signal(|| dzisiaj.przesun_miesiac(0));
     use_udostepnione(folder, budzet, komunikaty, wczytany, blad_pliku, miesiac);
@@ -451,7 +458,32 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 }
             }
             // Nad otwartym panelem pasek zasłaniałby jego przyciski (np. „Różne”, „Zamknij”); wraca po zamknięciu.
-            if let Some(wynik) = wczytany().filter(|_| !panel_nad_lista) {
+            if let Some(zapisany) = usuniety().filter(|_| !panel_nad_lista) {
+                div { class: "pasek-wyciagu", role: "status",
+                    div { class: "pasek-tekst",
+                        strong { "Usunięto „{zapisany.wpis.nazwa}”" }
+                    }
+                    button {
+                        class: "pasek-cofnij",
+                        onclick: move |_| {
+                            let zapisany = zapisany.clone();
+                            if wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
+                                budzet.przywroc_wpis(&zapisany, czas)
+                            }) {
+                                usuniety.set(None);
+                            }
+                        },
+                        "Cofnij"
+                    }
+                    button {
+                        class: "pasek-zamknij",
+                        "aria-label": "Zamknij pasek",
+                        onclick: move |_| usuniety.set(None),
+                        "×"
+                    }
+                }
+            }
+            if let Some(wynik) = wczytany().filter(|_| !panel_nad_lista && usuniety.read().is_none()) {
                 div { class: "pasek-wyciagu", role: "status",
                     div { class: "pasek-tekst",
                         strong { {tekst_wczytania(&wynik)} }
@@ -482,7 +514,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 }
             }
             // Nowsze wczytanie (np. z folderu „Wyciągi”) zasłania błąd; pasek jest jeden.
-            if let Some(tresc) = blad_pliku().filter(|_| wczytany.read().is_none() && !panel_nad_lista) {
+            if let Some(tresc) = blad_pliku().filter(|_| wczytany.read().is_none() && usuniety.read().is_none() && !panel_nad_lista) {
                 div { class: "pasek-wyciagu", role: "alert",
                     div { class: "pasek-tekst",
                         strong { "{tresc}" }
@@ -518,6 +550,23 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                             wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
                                 budzet.zmien_kategorie(&id, kategoria, czas)
                             });
+                        }
+                    },
+                    on_usun: {
+                        let id = zapisany.id.clone();
+                        move |_| {
+                            let id = id.clone();
+                            let mut usuniety_wpis = None;
+                            if wykonaj(budzet, folder, komunikaty, |budzet, czas| {
+                                let (zmiany, wpis) = budzet.usun_wpis(&id, czas).unzip();
+                                usuniety_wpis = wpis;
+                                zmiany.unwrap_or_default()
+                            }) {
+                                wczytany.set(None);
+                                blad_pliku.set(None);
+                                usuniety.set(usuniety_wpis);
+                                otwarty_wpis.set(None);
+                            }
                         }
                     },
                     on_zamknij: move |_| schowaj(zamyka, move || otwarty_wpis.set(None)),
@@ -602,6 +651,8 @@ fn PanelOtwartegoWpisu(
     on_zapisz: EventHandler<Linia>,
     /// Kategoria wybrana z pastylki – zapisuje się od razu, panel zostaje otwarty.
     on_kategoria: EventHandler<&'static str>,
+    /// Usuwa od razu, bez pytania – pasek na dole daje „Cofnij”.
+    on_usun: EventHandler<()>,
     on_zamknij: EventHandler<()>,
 ) -> Element {
     let z_wyciagu = zapisany.wyciag.is_some();
@@ -688,12 +739,20 @@ fn PanelOtwartegoWpisu(
                 p { class: "notatka", "Z banku: {opis}" }
             }
             div { class: "wskazowka", "{wskazowka}" }
-            button {
-                class: "zapisz-wpis",
-                disabled: wynik.is_err(),
-                onmousedown: |zdarzenie| zdarzenie.prevent_default(),
-                onclick: move |_| zapisz(),
-                "Zapisz"
+            div { class: "przyciski-wpisu",
+                button {
+                    class: "usun-wpis",
+                    onmousedown: |zdarzenie| zdarzenie.prevent_default(),
+                    onclick: move |_| on_usun.call(()),
+                    "Usuń"
+                }
+                button {
+                    class: "zapisz-wpis",
+                    disabled: wynik.is_err(),
+                    onmousedown: |zdarzenie| zdarzenie.prevent_default(),
+                    onclick: move |_| zapisz(),
+                    "Zapisz"
+                }
             }
         }
     }

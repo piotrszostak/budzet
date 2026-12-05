@@ -309,3 +309,9 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 - **Propozycje w panelu „Edytuj” limitów: szary dopisek „propozycja 950” przy kategorii; dotknięcie wpisuje kwotę do pola, zapis jak zwykle.** *Odrzucone:* karta z „Ustaw wszystkie”, propozycja tylko przy przekroczonych.
 - Średnia tylko z wydatków (bez wpływów), w pełnych złotych. Przy krótszej historii propozycja z tylu pełnych miesięcy, ile jest; bez pełnego miesiąca albo bez wydatków w kategorii – bez propozycji. Nic nie zmienia się samo; format pliku bez zmian. (założenie, potwierdzone streszczeniem)
 - Zbudowane 2026-12-05. Historia propozycji zaczyna się od miesiąca pierwszego wpisu w budżecie (nie kategorii), więc miesiąc bez wydatków w kategorii obniża jej średnią. Propozycja pokazuje się tylko przy kategoriach z polem limitu (bez „Wypłaty” i „Bez kategorii”). (założenie)
+
+## 2026-12-05 – „Usuń” w panelu wpisu (punkt 5 planu)
+
+- „Usuń” obok „Zapisz” w panelu wpisu: mniejszy, bez wypełnienia, czerwony napis. Usuwa od razu, panel się zamyka, na dole ciemny pasek „Usunięto „nazwa” · Cofnij · ×” (ten sam co po wczytaniu wyciągu; pasek jest jeden, nowszy zastępuje starszy). „Cofnij” przywraca wpis taki, jaki był, na to samo miejsce. (założenie – użytkownik kazał kontynuować bez pytania)
+- Usunięty pojedynczo wpis z banku nie wraca z nachodzącego wyciągu (liczy się jako „już był”), także gdy usunięto go na innym urządzeniu. Wpisy usunięte przez „Cofnij” całego wyciągu wracają z ponownym wczytaniem jak dotąd. Rozróżnienie bez zmiany formatu pliku: cofnięcie wyciągu zapisuje usunięcia i wyciąg z liczbą 0 z jednym czasem, a pojedyncze usunięcie ma własny czas. Zastępuje założenie z 2026-11-29 o powrocie pojedynczo usuniętego wpisu. (założenie)
+- Bez „Usuń” w panelu szczegółów (z wykresów i dnia) – tylko w panelu wpisu, jak w decyzji z 2026-11-30. (założenie)
