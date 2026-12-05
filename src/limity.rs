@@ -153,6 +153,39 @@ pub fn policz_limity(
     }
 }
 
+/// Propozycje limitów na miesiąc `rok`-`miesiac`: kategoria → średnia wydatków z 3 pełnych
+/// miesięcy przed nim, w górę do 50 zł. Przy krótszej historii (od miesiąca pierwszego wpisu)
+/// z tylu miesięcy, ile jest; bez pełnego miesiąca albo bez wydatków w kategorii – brak.
+pub fn propozycje_limitow(wpisy: &[Wpis], rok: i32, miesiac: u32) -> HashMap<String, i64> {
+    const MIESIECY: i64 = 3;
+    const ZAOKRAGLENIE_ZL: i64 = 50;
+    let numer = |rok: i32, miesiac: u32| i64::from(rok) * 12 + i64::from(miesiac) - 1;
+    let ogladany = numer(rok, miesiac);
+    let Some(pierwszy) = wpisy
+        .iter()
+        .map(|wpis| numer(wpis.data.rok, wpis.data.miesiac))
+        .min()
+    else {
+        return HashMap::new();
+    };
+    let od = pierwszy.max(ogladany - MIESIECY);
+    let miesiecy = ogladany - od;
+    if miesiecy <= 0 {
+        return HashMap::new();
+    }
+    let mut wydane: HashMap<String, i64> = HashMap::new();
+    for wpis in wpisy.iter().filter(|wpis| wpis.kwota_zl < 0) {
+        if (od..ogladany).contains(&numer(wpis.data.rok, wpis.data.miesiac)) {
+            *wydane.entry(wpis.kategoria.clone()).or_default() -= wpis.kwota_zl;
+        }
+    }
+    let krok = ZAOKRAGLENIE_ZL * miesiecy;
+    wydane
+        .into_iter()
+        .map(|(kategoria, suma_zl)| (kategoria, (suma_zl + krok - 1) / krok * ZAOKRAGLENIE_ZL))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,6 +230,61 @@ mod tests {
             kategoria: kategoria.to_string(),
             data,
         }
+    }
+
+    fn propozycje(wpisy: &[Wpis], rok: i32, miesiac: u32) -> Vec<(String, i64)> {
+        let mut lista: Vec<_> = propozycje_limitow(wpisy, rok, miesiac)
+            .into_iter()
+            .collect();
+        lista.sort();
+        lista
+    }
+
+    #[test]
+    fn propozycja_to_srednia_z_trzech_miesiecy_w_gore_do_50() {
+        let wpisy = [
+            wpis(-800, "Jedzenie", Data::new(2026, 9, 10)),
+            wpis(-950, "Jedzenie", Data::new(2026, 10, 10)),
+            wpis(-1000, "Jedzenie", Data::new(2026, 11, 10)),
+            wpis(-60, "Kawiarnie", Data::new(2026, 11, 3)),
+            // Starszy niż 3 miesiące i bieżący miesiąc się nie liczą; wpływ też nie.
+            wpis(-9000, "Jedzenie", Data::new(2026, 8, 10)),
+            wpis(-500, "Jedzenie", Data::new(2026, 12, 2)),
+            wpis(6000, "Wpływy", Data::new(2026, 11, 25)),
+        ];
+        // Jedzenie: 2 750 / 3 = 916,67 → 950; Kawiarnie: 60 / 3 = 20 → 50.
+        assert_eq!(
+            propozycje(&wpisy[..6], 2026, 12),
+            vec![("Jedzenie".into(), 950), ("Kawiarnie".into(), 50)]
+        );
+        assert_eq!(
+            propozycje(&wpisy, 2026, 12),
+            vec![("Jedzenie".into(), 950), ("Kawiarnie".into(), 50)]
+        );
+    }
+
+    #[test]
+    fn krotsza_historia_liczy_z_tylu_miesiecy_ile_jest() {
+        let wpisy = [
+            wpis(-700, "Jedzenie", Data::new(2026, 10, 20)),
+            wpis(-1000, "Jedzenie", Data::new(2026, 11, 10)),
+        ];
+        // Od października: 2 miesiące, 1 700 / 2 = 850.
+        assert_eq!(propozycje(&wpisy, 2026, 12), vec![("Jedzenie".into(), 850)]);
+    }
+
+    #[test]
+    fn bez_pelnego_miesiaca_i_bez_wydatkow_brak_propozycji() {
+        let tylko_biezacy = [wpis(-100, "Jedzenie", Data::new(2026, 12, 2))];
+        assert_eq!(propozycje(&tylko_biezacy, 2026, 12), vec![]);
+        // Równo 1 000 zostaje 1 000 (bez dobijania o 50).
+        let rowno = [wpis(-1000, "Dom", Data::new(2026, 11, 2))];
+        assert_eq!(propozycje(&rowno, 2026, 12), vec![("Dom".into(), 1000)]);
+        // Przełom roku: na styczeń liczy grudzień.
+        assert_eq!(
+            propozycje(&tylko_biezacy, 2027, 1),
+            vec![("Jedzenie".into(), 100)]
+        );
     }
 
     fn tylko(kategoria: &str, kwota_zl: i64) -> Limity {

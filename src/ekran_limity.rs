@@ -2,7 +2,9 @@
 
 use budzet::data::Data;
 use budzet::kategorie::{BEZ_KATEGORII, KATEGORIE};
-use budzet::limity::{Limity, StanKategorii, StanLimitu, policz_limity};
+use std::collections::HashMap;
+
+use budzet::limity::{Limity, StanKategorii, StanLimitu, policz_limity, propozycje_limitow};
 use budzet::podsumowanie::zapis_kwoty_wiersza;
 use budzet::szybki_wpis::Wpis;
 use dioxus::prelude::*;
@@ -56,6 +58,7 @@ pub fn KartaLimitow(
                 zamyka: zamyka(),
                 limity,
                 miesiac,
+                propozycje: propozycje_limitow(&wpisy.read(), miesiac.rok, miesiac.miesiac),
                 on_zapisz: move |kwoty| {
                     on_zapisz.call(kwoty);
                     schowaj(zamyka, move || edycja_otwarta.set(false));
@@ -125,6 +128,8 @@ fn PanelLimitow(
     zamyka: bool,
     limity: ReadSignal<Limity>,
     miesiac: Data,
+    /// Kategoria → proponowana kwota (średnia z ostatnich miesięcy); dotknięcie wpisuje ją do pola.
+    propozycje: HashMap<String, i64>,
     on_zapisz: EventHandler<Vec<(&'static str, i64)>>,
     on_zamknij: EventHandler<()>,
 ) -> Element {
@@ -183,6 +188,21 @@ fn PanelLimitow(
             for (pozycja , (kategoria , tekst)) in pola.read().iter().cloned().enumerate() {
                 label { key: "{kategoria}", class: "limit-edyt",
                     Pastylka { kategoria: kategoria.to_string() }
+                    match propozycje.get(kategoria).copied() {
+                        Some(kwota) => rsx! {
+                            button {
+                                class: "limit-propozycja liczba",
+                                "aria-label": "Wpisz propozycję {kwota} zł: {kategoria}",
+                                onclick: move |zdarzenie| {
+                                    zdarzenie.prevent_default();
+                                    pola.write()[pozycja].1 = kwota.to_string();
+                                    bledne.write().retain(|zla| *zla != kategoria);
+                                },
+                                "propozycja {zapis_kwoty_wiersza(-kwota)}"
+                            }
+                        },
+                        None => rsx! { span {} },
+                    }
                     input {
                         class: if bledne.read().contains(&kategoria) { "limit-pole liczba limit-zle" } else { "limit-pole liczba" },
                         inputmode: "numeric",

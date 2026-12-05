@@ -100,9 +100,53 @@ fn wydatki_miesiaca(wpisy: &[Wpis], rok: i32, miesiac: u32) -> impl Iterator<Ite
     })
 }
 
+/// Średnio wydane dziennie w miesiącu (pełne złote, połówki w górę): w bieżącym miesiącu
+/// przez dni do dziś, w minionym przez wszystkie dni; przyszły miesiąc – `None`.
+pub fn srednia_dzienna(wpisy: &[Wpis], rok: i32, miesiac: u32, dzisiaj: Data) -> Option<i64> {
+    let dni = match (rok, miesiac).cmp(&(dzisiaj.rok, dzisiaj.miesiac)) {
+        std::cmp::Ordering::Greater => return None,
+        std::cmp::Ordering::Equal => dzisiaj.dzien,
+        std::cmp::Ordering::Less => dni_w_miesiacu(rok, miesiac),
+    } as i64;
+    let wydane_zl: i64 = wydatki_miesiaca(wpisy, rok, miesiac)
+        .map(|wpis| -wpis.kwota_zl)
+        .sum();
+    Some((2 * wydane_zl + dni) / (2 * dni))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn srednia_dzienna_biezacego_minionego_i_przyszlego_miesiaca() {
+        let wpisy = [
+            wpis(-1000, "a", "Jedzenie", Data::new(2026, 12, 1)),
+            wpis(-510, "b", "Dom", Data::new(2026, 12, 3)),
+            wpis(2000, "wypłata", "Wpływy", Data::new(2026, 12, 2)),
+            wpis(-3000, "c", "Jedzenie", Data::new(2026, 11, 10)),
+        ];
+        let dzisiaj = Data::new(2026, 12, 5);
+        // 1 510 zł przez 5 dni; wpływ się nie liczy.
+        assert_eq!(srednia_dzienna(&wpisy, 2026, 12, dzisiaj), Some(302));
+        // Listopad: 3 000 zł przez 30 dni.
+        assert_eq!(srednia_dzienna(&wpisy, 2026, 11, dzisiaj), Some(100));
+        assert_eq!(srednia_dzienna(&wpisy, 2027, 1, dzisiaj), None);
+    }
+
+    #[test]
+    fn srednia_dzienna_zaokraglona_polowki_w_gore_i_zero_bez_wydatkow() {
+        let wpisy = [wpis(-5, "a", "Jedzenie", Data::new(2026, 12, 1))];
+        // 5 zł / 2 dni = 2,5 → 3.
+        assert_eq!(
+            srednia_dzienna(&wpisy, 2026, 12, Data::new(2026, 12, 2)),
+            Some(3)
+        );
+        assert_eq!(
+            srednia_dzienna(&[], 2026, 12, Data::new(2026, 12, 2)),
+            Some(0)
+        );
+    }
 
     fn wpis(kwota_zl: i64, nazwa: &str, kategoria: &str, data: Data) -> Wpis {
         Wpis {

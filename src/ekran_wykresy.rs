@@ -5,7 +5,7 @@ use budzet::podsumowanie::{zapis_kwoty, zapis_kwoty_wiersza};
 use budzet::szybki_wpis::Wpis;
 use budzet::wykresy::{
     KalendarzMiesiaca, WydatkiWedlugKategorii, kalendarz_miesiaca, najwieksze_wydatki,
-    wydatki_dnia, wydatki_wedlug_kategorii,
+    srednia_dzienna, wydatki_dnia, wydatki_wedlug_kategorii,
 };
 use dioxus::prelude::*;
 
@@ -59,6 +59,7 @@ pub fn KartaWykresow(
         };
     }
     let kalendarz = kalendarz_miesiaca(&wpisy, miesiac.rok, miesiac.miesiac);
+    let srednia = srednia_dzienna(&wpisy, miesiac.rok, miesiac.miesiac, dzisiaj);
     let najwieksze = najwieksze_wydatki(&wpisy, miesiac.rok, miesiac.miesiac, ILE_NAJWIEKSZYCH);
 
     rsx! {
@@ -68,7 +69,12 @@ pub fn KartaWykresow(
             {wykres_kategorii(wybrany(), &kategorie)}
         }
         div { class: "karta",
-            h3 { "Wydatki dzień po dniu" }
+            h3 { class: "wykr-naglowek-sredniej",
+                span { "Wydatki dzień po dniu" }
+                if let Some(srednia_zl) = srednia {
+                    span { class: "wykr-srednia", "średnio {zapis_kwoty_wiersza(-srednia_zl)} zł/dzień" }
+                }
+            }
             {kalendarz_dni(&kalendarz, miesiac, dzisiaj, on_dzien)}
         }
         div { class: "karta wykr-top",

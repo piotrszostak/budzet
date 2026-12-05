@@ -35,5 +35,4 @@ Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; r
   - Najpierw policzyć na przykładowym wyciągu, skąd biorą się „Bez kategorii” (brak słowa, źle uproszczona nazwa, przelewy do ludzi).
 - Wpisy cykliczne jako „zaplanowane” (decyzja z 2026-11-28). Wzór ekranu do wypytania: lista „nadchodzące / zapłacone” w tym miesiącu z aplikacji Cashew.
 - Ustawienia ⚙ (np. zmiana folderu budżetu, zmiana czcionki – dziś wbudowany Inter; do wypytania: z jakiej listy i czy osobno wielkość liter).
-- **Średnia dzienna wydatków i propozycje limitów** (prośba 2026-12-05, wypytanie zrobione – ustalenia w `docs/decyzje.md` pod 2026-12-05): średnia w nagłówku kalendarza, propozycje w panelu „Edytuj” limitów.
 - Dioxus 0.7.11 po wydaniu.

@@ -180,6 +180,17 @@ scenariusz() {
     ustaw_rozmiar "${KOMPUTER[@]}"
     kliknij 973 588 && zrzut komputer-duble-cofniete
     xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5 && zrzut komputer-duble-zamkniete
+    # Propozycje limitów: listopadowe wydatki z „telefonu” (zmyślone), potem „Edytuj” limitów.
+    {
+        printf 'wpis t2-telefon 2026-11-10 -912 "zakupy" "Jedzenie" @%sT12:00:05.000Z\n' "$DZIS"
+        printf 'wpis t3-telefon 2026-11-12 -64 "kawa" "Kawiarnie" @%sT12:00:06.000Z\n' "$DZIS"
+    } >>"$DANE/Budzet/telefon.txt"
+    sleep 6
+    kliknij 962 476 && zrzut komputer-limity-propozycje
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-limity-propozycje
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    kliknij 470 205 && zrzut komputer-limity-propozycja-wpisana
+    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
     zamknij_program

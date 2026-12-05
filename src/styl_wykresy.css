@@ -69,3 +69,6 @@ button.wykr-dzien:focus-visible { outline: 2px solid var(--akcent); outline-offs
 .wykr-pusto-ik { display: inline-flex; width: 40px; height: 40px; color: var(--szary); margin-top: 8px; }
 .wykr-pusto-ik svg { width: 100%; height: 100%; }
 .wykr-pusto p { margin: 6px 0 0; }
+/* Średnia dzienna po prawej w nagłówku kalendarza. */
+.wykr-naglowek-sredniej { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.wykr-srednia { font-weight: 400; font-variant-numeric: tabular-nums; }
