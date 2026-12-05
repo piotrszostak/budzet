@@ -87,8 +87,8 @@ pub fn PanelDubli(
             }
             match &para {
                 Some((reczny, z_wyciagu)) => rsx! {
-                    StronaDubla { etykieta: "Wpisane ręcznie", zapisany: reczny.clone(), dzisiaj }
-                    StronaDubla { etykieta: "Z banku", zapisany: z_wyciagu.clone(), dzisiaj }
+                    RamkaWpisu { etykieta: "Wpisane ręcznie", zapisany: reczny.clone(), dzisiaj }
+                    RamkaWpisu { etykieta: "Z banku", zapisany: z_wyciagu.clone(), dzisiaj }
                     p { class: "wskazowka",
                         "„Ten sam” zostawi jeden wpis: kwota i data z banku, nazwa, kategoria i komentarz z ręcznego."
                     }
@@ -105,9 +105,10 @@ pub fn PanelDubli(
     }
 }
 
-/// Jedna strona pary: podpis, wiersz jak na liście (nazwa, kategoria, dzień, kwota) i notatka.
+/// Wpis w ramce, bez edycji: podpis (pusty – bez podpisu), wiersz jak na liście (nazwa,
+/// kategoria, dzień, kwota), komentarz i opis z banku. Strona pary dubli i szczegóły wydatku.
 #[component]
-fn StronaDubla(etykieta: &'static str, zapisany: ZapisanyWpis, dzisiaj: Data) -> Element {
+pub fn RamkaWpisu(etykieta: &'static str, zapisany: ZapisanyWpis, dzisiaj: Data) -> Element {
     let z_wyciagu = zapisany.wyciag.is_some();
     let notatka = zapisany.notatka.as_deref();
     let komentarz = notatka.and_then(|notatka| komentarz_z_notatki(notatka, z_wyciagu));
@@ -115,7 +116,9 @@ fn StronaDubla(etykieta: &'static str, zapisany: ZapisanyWpis, dzisiaj: Data) ->
     let wpis = &zapisany.wpis;
     rsx! {
         section { class: "dubel-strona",
-            div { class: "dubel-etykieta", "{etykieta}" }
+            if !etykieta.is_empty() {
+                div { class: "dubel-etykieta", "{etykieta}" }
+            }
             div { class: "wpis",
                 div { class: "opis",
                     div { class: "nazwa", "{wpis.nazwa}" }
@@ -132,6 +135,36 @@ fn StronaDubla(etykieta: &'static str, zapisany: ZapisanyWpis, dzisiaj: Data) ->
             if let Some(opis) = opis_banku {
                 p { class: "notatka dubel-notatka", "{opis}" }
             }
+        }
+    }
+}
+
+/// Szczegóły wydatku dotkniętego w „Największych wydatkach” albo w panelu dnia; bez edycji.
+#[component]
+pub fn PanelSzczegolow(
+    /// Panel właśnie się chowa (animacja).
+    zamyka: bool,
+    zapisany: ZapisanyWpis,
+    dzisiaj: Data,
+    on_zamknij: EventHandler<()>,
+) -> Element {
+    rsx! {
+        div {
+            class: klasa("panel panel-szczegolow", zamyka),
+            role: "dialog",
+            "aria-label": "Szczegóły wydatku",
+            tabindex: "-1",
+            onmounted: move |zdarzenie| async move {
+                let _ = zdarzenie.set_focus(true).await;
+            },
+            onkeydown: move |zdarzenie| {
+                if zdarzenie.key() == Key::Escape {
+                    on_zamknij.call(());
+                }
+            },
+            div { class: "uchwyt" }
+            RamkaWpisu { etykieta: "", zapisany, dzisiaj }
+            button { class: "zapisz-wpis", onclick: move |_| on_zamknij.call(()), "Zamknij" }
         }
     }
 }

@@ -20,3 +20,5 @@
 .dubel-przyciski .zapisz-wpis { margin-top: 0; }
 .dubel-rozne { padding: 13px; border: 1px solid var(--linia); border-radius: 12px; background: none; color: var(--tekst);
   font: inherit; font-weight: 700; cursor: pointer; }
+/* Fokus ustawiany na panelu (dla Escape) – bez obwódki, jak w panelu dnia. */
+.panel-dubli:focus, .panel-szczegolow:focus { outline: none; }

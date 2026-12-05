@@ -52,10 +52,11 @@ button.wykr-dzien:focus-visible { outline: 2px solid var(--akcent); outline-offs
 /* Panel dnia z kalendarza: data i suma w nagłówku, wiersze jak na liście wpisów (na razie bez akcji). */
 .panel-dnia:focus { outline: none; }
 .panel-dnia-gora { display: flex; justify-content: space-between; gap: 12px; }
-.panel-dnia-wpisy { max-height: 55vh; overflow-y: auto; margin-top: 6px; }
-.panel-dnia .wpis { cursor: default; }
+/* Przewijana lista obcinała wiersz rozszerzony o 8 px w bok – zapas na podświetlenie z zaokrąglonymi rogami. */
+.panel-dnia-wpisy { max-height: 55vh; overflow-y: auto; margin: 6px -8px 0; padding-inline: 8px; }
 
 /* Największe wydatki: wiersz jak na liście, pod nim pasek udziału w wydatkach miesiąca. */
+.wykr-top-poz { cursor: pointer; }
 .wykr-top-poz .wpis { padding-bottom: 2px; }
 .wykr-top-pasek { display: flex; align-items: center; gap: 8px; padding-bottom: 6px; font-size: 13px; color: var(--szary); }
 .wykr-top-pasek .wykr-tor { flex: 1; height: 4px; margin: 0; }

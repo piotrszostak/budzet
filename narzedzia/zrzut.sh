@@ -57,8 +57,8 @@ scenariusz() {
     kliknij 187 62 && sleep 0.5
     # Kategoria w panelu nowego wpisu: „paczkomat” → Dom i zapamiętanie.
     kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
-    wpisz "12, paczkomat" && kliknij 140 671 && zrzut telefon-panel-wybor
-    kliknij 280 583 && zatwierdz
+    wpisz "12, paczkomat" && kliknij 140 647 && zrzut telefon-panel-wybor
+    kliknij 280 556 && zatwierdz
     kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
     wpisz "7, paczkomat" && zrzut telefon-kategoria-zapamietana
     xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5
@@ -136,15 +136,26 @@ scenariusz() {
     kliknij 82 162
     przewin 187 500 10 && zrzut telefon-wykres-kalendarz
     ustaw_rozmiar "${KOMPUTER[@]}"
+    # Po przewinięciu na dół położenie kart zależy od liczby tygodni w miesiącu i wydatków:
+    # współrzędne z grudnia 2026 (5 tygodni); w innym miesiącu sprawdź je na zrzucie.
     przewin 830 500 10 && zrzut komputer-wykres
-    kliknij 829 164 && zrzut komputer-wykres-paski
-    kliknij 930 164 && zrzut komputer-wykres-slupki
-    kliknij 728 164
+    kliknij 829 200 && zrzut komputer-wykres-paski
+    kliknij 930 200 && zrzut komputer-wykres-slupki
+    kliknij 728 200
     # Dzisiejszy dzień kalendarza (są w nim wpisy z „telefonu”) otwiera panel z wydatkami dnia;
-    # pole liczone z daty: kolumna od poniedziałku, pola co 44 px od środka pierwszego (697, 524).
+    # pole liczone z daty: kolumna od poniedziałku, pola co 44 px od środka pierwszego (697, 564).
     local pole=$(( $(date -d "$(date +%Y-%m-01)" +%u) - 1 + $(date +%-d) - 1 ))
-    kliknij $((697 + 44 * (pole % 7))) $((524 + 44 * (pole / 7))) && zrzut komputer-panel-dnia
+    kliknij $((697 + 44 * (pole % 7))) $((564 + 44 * (pole / 7))) && zrzut komputer-panel-dnia
+    # Wydatek z panelu dnia: szczegóły bez edycji; Escape wraca do panelu dnia.
+    kliknij 300 580 && zrzut komputer-szczegoly-z-dnia
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-szczegoly-z-dnia
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5 && zrzut komputer-panel-dnia-po-szczegolach
     xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5 && zrzut komputer-panel-dnia-zamkniety
+    # „Największe wydatki”: „biedra” (z komentarzem) otwiera szczegóły bez edycji.
+    przewin 830 500 10 && przewin 830 500 10
+    kliknij 720 385 && zrzut komputer-szczegoly-najwiekszy
+    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5
     # Duble: z „telefonu” przychodzą wpisy z wyciągu podobne do ręcznych („biedra” 39 zł z dziś,
     # „zabka z telefonu” 33 zł). Na końcu scenariusza, bo pasek nad listą przesuwa wiersze.
     local wczoraj

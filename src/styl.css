@@ -90,6 +90,9 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 .wpis .nazwa { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .wpis .kwota { color: var(--tekst); }
 .wpis .kwota.wplyw { color: var(--wplyw); }
+.wpis-dol { display: flex; align-items: center; gap: 8px; max-width: 100%; min-width: 0; }
+.wpis-komentarz { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--szary); }
+.wpis-dol .pastylka { flex-shrink: 0; }
 .wpis .pastylka { font-size: 13px; padding: 0 6px; border-radius: 4px; line-height: 18px; }
 .kwota, .kw { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--wydatek); white-space: nowrap; }
 .wplyw { color: var(--wplyw); }

@@ -1,9 +1,16 @@
-//! Co pokazuje lista wpisów miesiąca: kolejność i filtr kategorii.
+//! Co pokazuje lista wpisów miesiąca: kolejność, filtr kategorii i komentarz w wierszu.
 
 use std::cmp::Reverse;
 
 use crate::kategorie::KATEGORIE;
+use crate::scalanie::ZapisanyWpis;
 use crate::szybki_wpis::Wpis;
+use crate::wczytanie_wyciagu::komentarz_z_notatki;
+
+/// Komentarz wpisany przez użytkownika do pokazania w wierszu listy; opis z banku się nie liczy.
+pub fn komentarz_w_wierszu(zapisany: &ZapisanyWpis) -> Option<&str> {
+    komentarz_z_notatki(zapisany.notatka.as_deref()?, zapisany.wyciag.is_some())
+}
 
 /// Indeksy (w `wpisy`) wpisów miesiąca do pokazania: najnowszy dzień na górze,
 /// w obrębie dnia ostatnio dodany pierwszy; `filtr` zostawia jedną kategorię.
@@ -45,6 +52,32 @@ fn z_miesiaca(wpis: &Wpis, rok: i32, miesiac: u32) -> bool {
 mod tests {
     use super::*;
     use crate::data::Data;
+
+    fn zapisany(notatka: Option<&str>, z_wyciagu: bool) -> ZapisanyWpis {
+        ZapisanyWpis {
+            id: "a1".into(),
+            wpis: wpis("biedra", "Jedzenie", 11, 28),
+            notatka: notatka.map(str::to_string),
+            wyciag: z_wyciagu.then(|| "ing-1".to_string()),
+        }
+    }
+
+    #[test]
+    fn w_wierszu_tylko_komentarz_uzytkownika_bez_opisu_z_banku() {
+        assert_eq!(
+            komentarz_w_wierszu(&zapisany(Some("na weekend"), false)),
+            Some("na weekend")
+        );
+        assert_eq!(
+            komentarz_w_wierszu(&zapisany(Some("BIEDRONKA 1234 · −39,99 zł"), true)),
+            None
+        );
+        assert_eq!(
+            komentarz_w_wierszu(&zapisany(Some("mleko\nBIEDRONKA 1234"), true)),
+            Some("mleko")
+        );
+        assert_eq!(komentarz_w_wierszu(&zapisany(None, false)), None);
+    }
 
     fn wpis(nazwa: &str, kategoria: &str, miesiac: u32, dzien: u32) -> Wpis {
         Wpis {

@@ -6,7 +6,7 @@ use budzet::folder_wyciagow::{nowe_pliki, odloz_wczytany, przygotuj};
 use budzet::kategorie::{KATEGORIE, PamiecKategorii};
 use budzet::kopie::zrob_kopie_dnia;
 use budzet::limity::Limity;
-use budzet::lista::{kategorie_miesiaca, wpisy_listy};
+use budzet::lista::{kategorie_miesiaca, komentarz_w_wierszu, wpisy_listy};
 use budzet::magazyn::{dopisz, wczytaj_folder};
 use budzet::plik_danych::{Czas, Zmiana};
 use budzet::podsumowanie::{podsumuj_miesiac, zapis_kwoty, zapis_kwoty_wiersza};
@@ -22,7 +22,7 @@ use budzet::folder::Folder;
 use dioxus::prelude::*;
 
 use crate::chowanie::{klasa, schowaj};
-use crate::ekran_duble::{PanelDubli, PasekDubli, biezaca_para};
+use crate::ekran_duble::{PanelDubli, PanelSzczegolow, PasekDubli, biezaca_para};
 use crate::ekran_limity::KartaLimitow;
 use crate::ekran_podsumowanie::{KartaPodsumowania, ZostaloWLimitach};
 use crate::ekran_wykresy::{KartaWykresow, PanelDnia};
@@ -133,6 +133,17 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     let mut otwarty_wpis = use_signal(|| None::<String>);
     // Dzień dotknięty w kalendarzu: panel z jego wydatkami.
     let mut otwarty_dzien = use_signal(|| None::<Data>);
+    // Id wydatku dotkniętego w wykresach albo w panelu dnia: szczegóły bez edycji.
+    // Panel dnia czeka pod spodem i wraca po zamknięciu szczegółów.
+    let mut szczegoly = use_signal(|| None::<String>);
+    let pokaz_szczegoly = move |miejsce: usize| {
+        let id = budzet
+            .read()
+            .wpisy()
+            .get(miejsce)
+            .map(|zapisany| zapisany.id.clone());
+        szczegoly.set(id);
+    };
     let zapisany_po_id = move |id: &str| {
         budzet
             .read()
@@ -155,6 +166,11 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
         ))
     });
     let przejrzane_duble = decyzje_dubli.read().len();
+    let panel_nad_lista = panel_otwarty()
+        || otwarty_wpis.read().is_some()
+        || otwarty_dzien.read().is_some()
+        || szczegoly.read().is_some()
+        || przeglad_dubli();
     let mut zdecyduj = move |para: MozliwyDubel, ten_sam: bool| {
         let mut decyzja = None;
         let zapisany = wykonaj(budzet, folder, komunikaty, |budzet, czas| {
@@ -367,6 +383,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                             }
                             WierszWpisu {
                                 wpis: wpis.clone(),
+                                komentarz: komentarz_w_wierszu(&budzet.read().wpisy()[*indeks]).map(str::to_string),
                                 on_otworz: {
                                     let indeks = *indeks;
                                     move |_| otwarty_wpis.set(Some(budzet.read().wpisy()[indeks].id.clone()))
@@ -377,7 +394,13 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 }
                 section {
                     class: "karta-podsumowanie",
-                    KartaWykresow { wpisy, miesiac: ogladany, dzisiaj, on_dzien: move |data| otwarty_dzien.set(Some(data)) }
+                    KartaWykresow {
+                        wpisy,
+                        miesiac: ogladany,
+                        dzisiaj,
+                        on_dzien: move |data| otwarty_dzien.set(Some(data)),
+                        on_wpis: pokaz_szczegoly,
+                    }
                 }
             }
             // Pływający „+” tylko na ekranie Wpisy; znika i pojawia się od razu przy zmianie karty.
@@ -427,8 +450,8 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     },
                 }
             }
-            // Przy przeglądzie dubli pasek zasłaniałby przyciski „Różne” / „Ten sam”; wraca po zamknięciu.
-            if let Some(wynik) = wczytany().filter(|_| !przeglad_dubli()) {
+            // Nad otwartym panelem pasek zasłaniałby jego przyciski (np. „Różne”, „Zamknij”); wraca po zamknięciu.
+            if let Some(wynik) = wczytany().filter(|_| !panel_nad_lista) {
                 div { class: "pasek-wyciagu", role: "status",
                     div { class: "pasek-tekst",
                         strong { {tekst_wczytania(&wynik)} }
@@ -459,7 +482,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 }
             }
             // Nowsze wczytanie (np. z folderu „Wyciągi”) zasłania błąd; pasek jest jeden.
-            if let Some(tresc) = blad_pliku().filter(|_| wczytany.read().is_none()) {
+            if let Some(tresc) = blad_pliku().filter(|_| wczytany.read().is_none() && !panel_nad_lista) {
                 div { class: "pasek-wyciagu", role: "alert",
                     div { class: "pasek-tekst",
                         strong { "{tresc}" }
@@ -521,7 +544,15 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     on_zamknij: move |_| schowaj(zamyka, move || przeglad_dubli.set(false)),
                 }
             }
-            if let Some(data) = otwarty_dzien() {
+            if let Some(zapisany) = szczegoly().and_then(|id| zapisany_po_id(&id)) {
+                div { class: klasa("zaslona", zamyka()), onclick: move |_| schowaj(zamyka, move || szczegoly.set(None)) }
+                PanelSzczegolow {
+                    zamyka: zamyka(),
+                    zapisany,
+                    dzisiaj,
+                    on_zamknij: move |_| schowaj(zamyka, move || szczegoly.set(None)),
+                }
+            } else if let Some(data) = otwarty_dzien() {
                 div { class: klasa("zaslona", zamyka()), onclick: move |_| schowaj(zamyka, move || otwarty_dzien.set(None)) }
                 PanelDnia {
                     zamyka: zamyka(),
@@ -529,6 +560,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     dzisiaj,
                     wpisy,
                     on_zamknij: move |_| schowaj(zamyka, move || otwarty_dzien.set(None)),
+                    on_wpis: pokaz_szczegoly,
                 }
             }
         }
@@ -536,7 +568,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
 }
 
 #[component]
-fn WierszWpisu(wpis: Wpis, on_otworz: EventHandler<()>) -> Element {
+fn WierszWpisu(wpis: Wpis, komentarz: Option<String>, on_otworz: EventHandler<()>) -> Element {
     let klasa_kwoty = if wpis.kwota_zl > 0 {
         "kwota wplyw"
     } else {
@@ -546,8 +578,13 @@ fn WierszWpisu(wpis: Wpis, on_otworz: EventHandler<()>) -> Element {
         div { class: "wpis", onclick: move |_| on_otworz.call(()),
             div { class: "opis",
                 div { class: "nazwa", "{wpis.nazwa}" }
-                // Sama etykieta: kategorię zmienia się w panelu wpisu.
-                Pastylka { kategoria: wpis.kategoria.clone() }
+                div { class: "wpis-dol",
+                    // Sama etykieta: kategorię zmienia się w panelu wpisu.
+                    Pastylka { kategoria: wpis.kategoria.clone() }
+                    if let Some(komentarz) = komentarz {
+                        span { class: "wpis-komentarz", "{komentarz}" }
+                    }
+                }
             }
             div { class: klasa_kwoty, {zapis_kwoty_wiersza(wpis.kwota_zl)} }
         }
@@ -688,6 +725,15 @@ fn PanelWpisu(
         Ok(linia)
     };
     let wynik = wpis_z_kategoria();
+    let zapisz = move || {
+        if let Ok(linia) = wpis_z_kategoria() {
+            let wybrana_dla_nazwy = wybrana
+                .read()
+                .as_ref()
+                .is_some_and(|(nazwa, _)| *nazwa == linia.wpis.nazwa);
+            on_zapisz.call((linia, wybrana_dla_nazwy));
+        }
+    };
 
     rsx! {
         div { class: klasa("panel panel-nowy", zamyka),
@@ -703,15 +749,7 @@ fn PanelWpisu(
                 },
                 oninput: move |zdarzenie| tekst.set(zdarzenie.value()),
                 onkeydown: move |zdarzenie| match zdarzenie.key() {
-                    Key::Enter => {
-                        if let Ok(linia) = wpis_z_kategoria() {
-                            let wybrana_dla_nazwy = wybrana
-                                .read()
-                                .as_ref()
-                                .is_some_and(|(nazwa, _)| *nazwa == linia.wpis.nazwa);
-                            on_zapisz.call((linia, wybrana_dla_nazwy));
-                        }
-                    }
+                    Key::Enter => zapisz(),
                     Key::Escape => on_zamknij.call(()),
                     _ => {}
                 },
@@ -747,6 +785,14 @@ fn PanelWpisu(
                         },
                     }
                 }
+            }
+            // Jak w panelu otwartego wpisu: przycisk nie zabiera fokusu polu (klawiatura zostaje).
+            button {
+                class: "zapisz-wpis",
+                disabled: wynik.is_err(),
+                onmousedown: |zdarzenie| zdarzenie.prevent_default(),
+                onclick: move |_| zapisz(),
+                "Zapisz"
             }
             WczytajWyciag { on_wyciag }
         }

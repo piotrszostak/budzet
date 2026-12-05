@@ -293,3 +293,10 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 
 - **Wpis z pary odrzuconej przyciskiem „Różne” dostaje nową parę tylko z kandydatem o podobnej nazwie.** Powód: na prawdziwych danych na telefonie ręczna „zabka” 33 zł po odrzuceniu pary ze „Steam” 31 zł od razu wracała z kolejnym Steamem, a licznik rósł z „1 z 2” do „2 z 3”. *Odrzucone:* po „Różne” wpis wypada z przeglądu całkiem (prawdziwy dubel o innej nazwie zostałby po cichu), zostawić jak było.
 - Działa w obie strony: odrzucony wpis z banku też wraca tylko z ręcznym wpisem o podobnej nazwie. Decyzja z rana („nazwa rozstrzyga tylko przy kilku kandydatach”) zostaje dla wpisów, które jeszcze nie były w odrzuconej parze. (założenie)
+
+## 2026-12-05 – uwagi do panelu „+”, wykresów i listy
+
+- **Panel „+”: przycisk „Zapisz” pod podglądem, nad „Wczytaj wyciąg z banku”, jak w panelu otwartego wpisu.** Enter dalej zapisuje.
+- **Dotknięcie wydatku w „Największych wydatkach” albo w panelu dnia otwiera szczegóły bez edycji:** ramka jak w przeglądzie dubli (nazwa, kategoria, dzień, kwota, komentarz, opis z banku) i „Zamknij”. Szczegóły z panelu dnia zastępują go, a po zamknięciu panel dnia wraca. Podświetlenie wiersza w panelu dnia ma zaokrąglone rogi jak w „Największych wydatkach” (wcześniej przewijana lista ucinała je na brzegach). *Odrzucone:* dwa panele jeden na drugim.
+- **Na liście wpisów własny komentarz szary, mniejszy, obok kategorii, ucięty wielokropkiem.** Pokazywany tylko komentarz wpisany przez użytkownika (także dopisany do wpisu z banku), nigdy opis z banku.
+- Ciemny pasek „Wczytano…” i komunikat o pliku, który nie jest wyciągiem, chowają się przy każdym otwartym panelu i wracają po jego zamknięciu, bo zasłaniały przyciski paneli (widać to było na zrzutach przy szczegółach). Zamyka to sprawę paska zasłaniającego dół panelu dnia i panelu „+”. (założenie)

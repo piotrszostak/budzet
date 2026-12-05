@@ -42,6 +42,8 @@ pub fn KartaWykresow(
     miesiac: Data,
     dzisiaj: Data,
     on_dzien: EventHandler<Data>,
+    /// Dotknięty wydatek z „Największych wydatków”: jego miejsce w `wpisy`.
+    on_wpis: EventHandler<usize>,
 ) -> Element {
     let wybrany = use_signal(|| Wykres::Pierscien);
     let wpisy = wpisy.read();
@@ -72,7 +74,7 @@ pub fn KartaWykresow(
         div { class: "karta wykr-top",
             h3 { "Największe wydatki" }
             for (numer, wpis) in najwieksze.iter().enumerate() {
-                {najwiekszy(numer, wpis, kategorie.suma_zl)}
+                {najwiekszy(numer, wpis, kategorie.suma_zl, miejsce(&wpisy, wpis), on_wpis)}
             }
         }
     }
@@ -259,6 +261,8 @@ pub fn PanelDnia(
     dzisiaj: Data,
     wpisy: ReadSignal<Vec<Wpis>>,
     on_zamknij: EventHandler<()>,
+    /// Dotknięty wydatek: jego miejsce w `wpisy`.
+    on_wpis: EventHandler<usize>,
 ) -> Element {
     let wpisy = wpisy.read();
     let wydatki = wydatki_dnia(&wpisy, data);
@@ -284,7 +288,10 @@ pub fn PanelDnia(
             }
             div { class: "panel-dnia-wpisy",
                 for (numer, wpis) in wydatki.iter().enumerate() {
-                    div { key: "{numer}", class: "wpis",
+                    div { key: "{numer}", class: "wpis", onclick: {
+                            let miejsce = miejsce(&wpisy, wpis);
+                            move |_| on_wpis.call(miejsce)
+                        },
                         div { class: "opis",
                             div { class: "nazwa", "{wpis.nazwa}" }
                             Pastylka { kategoria: wpis.kategoria.clone() }
@@ -297,10 +304,24 @@ pub fn PanelDnia(
     }
 }
 
-fn najwiekszy(numer: usize, wpis: &Wpis, suma_zl: i64) -> Element {
+/// Miejsce wpisu w `wpisy` (wpis to odwołanie do jednego z nich, nie kopia).
+fn miejsce(wpisy: &[Wpis], wpis: &Wpis) -> usize {
+    wpisy
+        .iter()
+        .position(|inny| std::ptr::eq(inny, wpis))
+        .expect("wpis pochodzi z tej listy")
+}
+
+fn najwiekszy(
+    numer: usize,
+    wpis: &Wpis,
+    suma_zl: i64,
+    miejsce: usize,
+    on_wpis: EventHandler<usize>,
+) -> Element {
     let wydane_zl = -wpis.kwota_zl;
     rsx! {
-        div { key: "{numer}", class: "wykr-top-poz",
+        div { key: "{numer}", class: "wykr-top-poz", onclick: move |_| on_wpis.call(miejsce),
             div { class: "wpis",
                 div { class: "opis",
                     div { class: "nazwa", "{wpis.nazwa}" }
