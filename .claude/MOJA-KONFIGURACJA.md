@@ -38,6 +38,7 @@ Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
 - 2026-11-29: w `CLAUDE.md` (Pułapki) wysyłanie na GitHub: gałąź `github` (commit z drzewem `main`), push `git push origin github:main`, nigdy `main`.
 
 - 2026-11-29: wyjątek `adb *` w `sandbox.excludedCommands` (`.claude/settings.json`, wpisał użytkownik) – Claude steruje telefonem przez USB; w `CLAUDE.md` (część „Telefon”) nazwa aplikacji, folder budżetu na telefonie i `adb` tylko w prostej postaci. Wyłączenie: usuń `"adb *"` z listy.
+- 2026-12-05: zgoda `Edit(narzedzia/zrzut.sh)` w `permissions.allow` (`.claude/settings.json`, wpisał użytkownik) – Claude zmienia scenariusz zrzutów bez pytania. Wyłączenie: usuń wpis z listy.
 
 - 2026-11-29: w `CLAUDE.md` (pułapka o zsh) dopisek: wzorce z `*` w argumentach brać w cudzysłów (post-mortem: `zsh-gwiazdka`).
 
