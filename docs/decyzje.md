@@ -267,3 +267,7 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 - **Pływający „+” na telefonie tylko na ekranie Wpisy**; na Limitach i Podsumowaniu go nie ma. Znika i pojawia się od razu przy zmianie ekranu. (założenie co do braku zanikania)
 - **Nazwa w nagłówku i na ekranie wyboru folderu: „budżet” małą literą z „z” kreślonym (buƶet).** Kreska rysowana stylem na zwykłym „z”, bo w znaku „ƶ” z czcionki zlewa się z ukośną kreską litery. Czytnik ekranu czyta „budżet”. Tytuł okna, nazwa aplikacji w Androidzie i nazwy folderów bez zmian. (założenie)
 - Ikona ekranu startowego jest już wektorowa (rysunek `budzet_znak` w XML od wdrożenia logo, 2026-11-30); bez zmian w kodzie – do sprawdzenia na telefonie, co wyglądało na bitmapę. (założenie)
+
+## 2026-12-05 – magazyn Podmana bez sterownika btrfs
+
+- **`zbuduj` nie wymusza sterownika magazynu obrazów; wybiera go Podman.** Powód: dysk to teraz ext4 i Podman odmawiał („is not on a btrfs filesystem”). Obraz narzędzi trzeba zbudować od nowa. *Odrzucone:* stały sterownik overlay (polecany).

@@ -62,3 +62,7 @@ Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
 - 2026-11-30: w `CLAUDE.md` dwie pułapki: `onscroll` w Dioxusie zacina na telefonie; `touch-action` na każdej przewijanej karcie.
 
 - 2026-12-01: Claude obsługuje gita poza `git push` (karta: „Sprzątanie i scalanie”). Blokada gita puszcza `branch -D`, `stash drop` i `worktree remove --force`; w `sandbox.excludedCommands` (wpisał użytkownik) `git worktree remove *`, `git worktree prune`, `git merge *`, `git config --remove-section *`. Dalej zablokowane: push, kasowanie niezapisanych zmian, przepisywanie historii, czyszczenie reflogu, omijanie bramki. Wyłączenie: cofnij zmianę w `.claude/hooks/blokada-gita.js` (git) i usuń te cztery wpisy z listy.
+
+## Zmiany z edytora
+
+- 2026-12-05: skill sprawdz-izolacje: ze wzoru do budget-project

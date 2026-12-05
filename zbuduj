@@ -7,8 +7,8 @@ cd "$(dirname "$0")"
 OBRAZ=budzet-narzedzia
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}/budzet-narzedzia"
 # Osobny magazyn obrazów projektu: `usun-narzedzia` czyści go w całości,
-# nie ruszając innych obrazów i kontenerów Podmana.
-PODMAN=(podman --root "$CACHE/podman" --runroot "${XDG_RUNTIME_DIR:-/tmp}/budzet-podman" --storage-driver btrfs)
+# nie ruszając innych obrazów i kontenerów Podmana. Sterownik magazynu wybiera Podman (dysk bywa btrfs albo ext4).
+PODMAN=(podman --root "$CACHE/podman" --runroot "${XDG_RUNTIME_DIR:-/tmp}/budzet-podman")
 # Ruch komend z siecią: pasta zapisuje go do pliku, a narzedzia/polaczenia.py robi z niego raport.
 KATALOG_LOGOW="$CACHE/logi"
 PLIK_RUCHU="$KATALOG_LOGOW/ruch.pcap"

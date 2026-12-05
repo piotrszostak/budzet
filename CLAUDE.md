@@ -30,7 +30,7 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - Własne gesty palcem: `touch-action: pan-y` musi być na każdym przewijanym elemencie (karcie), nie tylko na pojemniku – inaczej telefon przerywa dotyk (`pointercancel`) po kilku pikselach.
 - Ostrzeżenie „dx and dioxus versions are incompatible” przy dx 0.7.11 i dioxus 0.7.10 jest nieszkodliwe (dioxus 0.7.11 jeszcze nie wydany).
 
-- Podman tego projektu ma osobny magazyn w `~/.cache/budzet-narzedzia/podman` (sterownik btrfs); systemowego Podmana nie ruszamy.
+- Podman tego projektu ma osobny magazyn w `~/.cache/budzet-narzedzia/podman` (sterownik wybiera Podman; od 2026-12-05 dysk to ext4, wcześniej btrfs); systemowego Podmana nie ruszamy.
 - Po aktualizacji jądra bez restartu brakuje modułu overlay i Podman nie buduje obrazów – rozwiązanie: restart.
 - `./zbuduj testuj` puszcza tylko testy biblioteki (`--lib`); testy w plikach ekranów (`ekran_*.rs`) uruchamia dopiero `./zbuduj sprawdz`. Program testowy biblioteki leży w `target/debug/build/budzet/*/out/budzet-*` (nie w `deps`); test strefy polskiej: `TZ=Europe/Warsaw <program> --ignored czas_lokalny`.
 - `./zbuduj zrzut` pracuje na tymczasowym folderze budżetu i ustawieniach (`XDG_CONFIG_HOME`); prawdziwych ustawień nie rusza. Wynik zapisu: `target/zrzuty/dane-zrzuty.txt`.
