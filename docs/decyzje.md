@@ -271,3 +271,7 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 ## 2026-12-05 – magazyn Podmana bez sterownika btrfs
 
 - **`zbuduj` nie wymusza sterownika magazynu obrazów; wybiera go Podman.** Powód: dysk to teraz ext4 i Podman odmawiał („is not on a btrfs filesystem”). Obraz narzędzi trzeba zbudować od nowa. *Odrzucone:* stały sterownik overlay (polecany).
+
+## 2026-12-05 – bez kropek wskaźnika kart na telefonie
+
+- **Kropki na dole ekranu (która karta jest otwarta) usunięte; ekran pokazują same zakładki u góry.** Powód: kropki wisiały nad przewijaną treścią bez tła i zasłaniały ją (na Limitach wyglądały jak kawałek paska kategorii). *Odrzucone:* własny pasek pod kartami (polecany), zanikające tło pod kropkami.

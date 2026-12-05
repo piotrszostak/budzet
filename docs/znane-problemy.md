@@ -18,6 +18,5 @@ Rzeczy, których testy i zrzuty na komputerze nie pokażą. Potwierdzone usuwamy
 - Edycja wpisu linijką z zapisem: nowa kwota i komentarz po drugim przecinku; po ponownym otwarciu komentarz w linijce, opis z banku bez zmian (2026-12-01 sprawdzone tylko otwarcie okna – zapis zmieniłby prawdziwe dane).
 - Zmiana kategorii wpisu z banku zmienia wszystkie wpisy z tą nazwą z banku, także z poprzednich miesięcy.
 - Przyciemnienie wiersza przy dotknięciu – czy dobrze widoczne palcem (na zrzucie po dotknięciu wiersz zostaje lekko rozjaśniony, dopóki okno jest otwarte).
-- Wskaźnik stron (kropki na dole) leży na treści ekranu: na Limitach na pasku ostatniej widocznej kategorii (wygląda jak kawałek paska), na Podsumowaniu na kalendarzu i liście największych wydatków (2026-12-05).
 - Słupki przy 6 i więcej kategoriach – czy nazwy pod słupkami się mieszczą (2026-12-05 sprawdzone przy 4: mieszczą się).
 - „Podsumowanie” w pasku zakładek mieści się na styk (zaznaczone, pogrubione); przy większej czcionce systemowej może się nie zmieścić.

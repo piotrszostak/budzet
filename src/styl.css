@@ -32,7 +32,7 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 .miesiac { flex: 1; font-weight: 600; font-size: 19px; display: flex; justify-content: space-between; align-items: center; }
 .miesiac button { background: none; border: none; color: var(--szary); font-size: 26px; padding: 4px 12px; }
 
-/* Telefon: trzy karty przesuwane w bok, zakładki u góry i kropki u dołu. */
+/* Telefon: trzy karty przesuwane w bok, zakładki u góry (jedyny wskaźnik karty). */
 .zakladki { display: flex; gap: 4px; margin: 0 12px 8px; padding: 4px; background: var(--karta); border-radius: 12px; }
 .zakladki button { flex: 1; background: none; border: none; border-radius: 9px; padding: 7px 0;
   font: inherit; font-size: 15px; color: var(--szary); transition: background .15s, color .15s; }
@@ -41,10 +41,6 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 .karty::-webkit-scrollbar { display: none; }
 .karty > section { flex: 0 0 100%; overflow-y: auto; touch-action: pan-y; padding: 4px 12px 96px;
   display: flex; flex-direction: column; gap: 12px; }
-.kropki { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; gap: 6px;
-  padding: 8px 0 10px; pointer-events: none; }
-.kropki i { width: 6px; height: 6px; border-radius: 3px; background: var(--linia); transition: width .2s; }
-.kropki i.wl { width: 18px; background: var(--akcent); }
 
 .karta, .lista { background: var(--karta); border-radius: 16px; }
 .karta { padding: 14px 16px; }
@@ -70,7 +66,7 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
   .naglowek { display: grid; grid-template-columns: 1fr minmax(0, 280px) 1fr; padding: 10px 24px;
     background: var(--karta); border-bottom: 1px solid var(--linia); }
   .naglowek .tytul { display: block; }
-  .zakladki, .kropki, .mini { display: none; }
+  .zakladki, .mini { display: none; }
   .karty { display: grid; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto 1fr;
     grid-template-areas: "wpisy limity" "wpisy podsumowanie"; gap: 14px 24px; padding: 16px 24px 24px;
     overflow: auto; align-content: start; max-width: 1240px; width: 100%; margin: 0 auto; }

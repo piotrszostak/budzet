@@ -326,11 +326,6 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     KartaWykresow { wpisy, miesiac: ogladany, dzisiaj, on_dzien: move |data| otwarty_dzien.set(Some(data)) }
                 }
             }
-            div { class: "kropki", "aria-hidden": "true",
-                for numer in 0..NAZWY_KART.len() {
-                    i { key: "{numer}", class: if numer == aktywna_karta() { "wl" } }
-                }
-            }
             // Pływający „+” tylko na ekranie Wpisy; znika i pojawia się od razu przy zmianie karty.
             if aktywna_karta() == KARTA_WPISY {
                 button {
