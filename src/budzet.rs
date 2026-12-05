@@ -2,6 +2,7 @@
 //! które zwracają linijki do dopisania we własnym pliku urządzenia.
 
 use crate::data::Data;
+use crate::duble::{MozliwyDubel, mozliwe_duble};
 use crate::kategorie::PamiecKategorii;
 use crate::limity::Limity;
 use crate::plik_danych::{Czas, WczytanyWyciag, Zmiana};
@@ -308,6 +309,31 @@ impl Budzet {
             miesiac,
             kategoria: kategoria.to_string(),
             kwota_zl: kwota_zl.max(0),
+            czas,
+        }])
+    }
+
+    /// Pary do przejrzenia: ręczny wydatek i wydatek z wyciągu, bez oznaczonych „Różne”.
+    pub fn mozliwe_duble(&self) -> Vec<MozliwyDubel> {
+        mozliwe_duble(&self.dane.wpisy, &self.dane.rozne)
+    }
+
+    /// „Różne”: para nie wraca, także na innych urządzeniach.
+    pub fn oznacz_rozne(&mut self, para: &MozliwyDubel, teraz: Czas) -> Vec<Zmiana> {
+        self.zapisz_rozne(para, false, teraz)
+    }
+
+    /// Cofnięcie „Różne”: para wraca do przejrzenia.
+    pub fn cofnij_rozne(&mut self, para: &MozliwyDubel, teraz: Czas) -> Vec<Zmiana> {
+        self.zapisz_rozne(para, true, teraz)
+    }
+
+    fn zapisz_rozne(&mut self, para: &MozliwyDubel, cofniete: bool, teraz: Czas) -> Vec<Zmiana> {
+        let czas = self.nastepny_czas(teraz);
+        self.zastosuj(vec![Zmiana::Rozne {
+            reczny: para.reczny.clone(),
+            z_wyciagu: para.z_wyciagu.clone(),
+            cofniete,
             czas,
         }])
     }
@@ -799,6 +825,76 @@ mod tests {
                 ..
             }
         ));
+    }
+
+    fn para(reczny: &str, z_wyciagu: &str) -> MozliwyDubel {
+        MozliwyDubel {
+            reczny: reczny.into(),
+            z_wyciagu: z_wyciagu.into(),
+        }
+    }
+
+    /// Telefon z wydatkiem z wyciągu („Biedronka”, 40 zł) i laptop z ręcznym („biedra”, 39 zł).
+    fn biedronka_dwa_razy() -> Budzet {
+        let telefon = PlikUrzadzenia {
+            urzadzenie: "telefon".into(),
+            zmiany: vec![z_wyciagu("b1", "Biedronka", "BIEDRONKA 1234", 1000)],
+        };
+        let mut laptop = Budzet::nowy("laptop", vec![telefon]);
+        let zmiany = laptop.dodaj_wpis(wpis(-39, "biedra", "Jedzenie"), Czas(2000));
+        let Zmiana::Wpis { id, .. } = &zmiany[0] else {
+            panic!("{zmiany:?}");
+        };
+        assert_eq!(laptop.mozliwe_duble(), vec![para(id, "b1")]);
+        laptop
+    }
+
+    #[test]
+    fn reczny_wpis_dopisany_po_wyciagu_daje_mozliwy_dubel() {
+        biedronka_dwa_razy();
+    }
+
+    #[test]
+    fn rozne_chowa_pare_i_trafia_do_pliku_a_cofniecie_ja_przywraca() {
+        let mut laptop = biedronka_dwa_razy();
+        let dubel = laptop.mozliwe_duble()[0].clone();
+        let zmiany = laptop.oznacz_rozne(&dubel, Czas(3000));
+        assert_eq!(laptop.mozliwe_duble(), vec![]);
+        assert_eq!(
+            zmiany,
+            vec![Zmiana::Rozne {
+                reczny: dubel.reczny.clone(),
+                z_wyciagu: "b1".into(),
+                cofniete: false,
+                czas: Czas(3000),
+            }]
+        );
+        let zmiany = laptop.cofnij_rozne(&dubel, Czas(4000));
+        assert_eq!(laptop.mozliwe_duble(), vec![dubel.clone()]);
+        assert!(matches!(
+            &zmiany[..],
+            [Zmiana::Rozne { cofniete: true, .. }]
+        ));
+    }
+
+    #[test]
+    fn rozne_z_innego_urzadzenia_tez_chowa_pare() {
+        let mut laptop = biedronka_dwa_razy();
+        let dubel = laptop.mozliwe_duble()[0].clone();
+        let telefon = PlikUrzadzenia {
+            urzadzenie: "telefon".into(),
+            zmiany: vec![
+                z_wyciagu("b1", "Biedronka", "BIEDRONKA 1234", 1000),
+                Zmiana::Rozne {
+                    reczny: dubel.reczny.clone(),
+                    z_wyciagu: dubel.z_wyciagu.clone(),
+                    cofniete: false,
+                    czas: Czas(5000),
+                },
+            ],
+        };
+        assert!(laptop.odswiez(vec![telefon]));
+        assert_eq!(laptop.mozliwe_duble(), vec![]);
     }
 
     #[test]

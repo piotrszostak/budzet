@@ -6,6 +6,7 @@ pub mod base64;
 pub mod budzet;
 pub mod czas_lokalny;
 pub mod data;
+pub mod duble;
 pub mod folder;
 pub mod folder_wyciagow;
 pub mod foldery;

@@ -5,8 +5,9 @@
 //! urządzenie o dalszej w alfabecie nazwie, żeby wynik był wszędzie taki sam.
 //! Wyciąg o tym samym `id` liczy się raz (opis z późniejszej zmiany, miejsce z pierwszej).
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
+use crate::duble::MozliwyDubel;
 use crate::kategorie::PamiecKategorii;
 use crate::limity::Limity;
 use crate::plik_danych::{Czas, WczytanyWyciag, Zmiana};
@@ -45,6 +46,8 @@ pub struct Dane {
     pub wyciagi: Vec<WczytanyWyciag>,
     /// Surowa nazwa z banku → nazwa poprawiona przez użytkownika.
     pub nazwy_z_banku: HashMap<String, String>,
+    /// Pary możliwych dubli oznaczone „Różne” (bez cofniętych).
+    pub rozne: HashSet<MozliwyDubel>,
 }
 
 pub fn scal(pliki: &[PlikUrzadzenia]) -> Dane {
@@ -123,6 +126,21 @@ pub fn scal(pliki: &[PlikUrzadzenia]) -> Dane {
             Zmiana::NazwaZBanku { surowa, nazwa, .. } => {
                 dane.nazwy_z_banku.insert(surowa.clone(), nazwa.clone());
             }
+            Zmiana::Rozne {
+                reczny,
+                z_wyciagu,
+                cofniete,
+                ..
+            } => {
+                let para = MozliwyDubel {
+                    reczny: reczny.clone(),
+                    z_wyciagu: z_wyciagu.clone(),
+                };
+                match cofniete {
+                    true => dane.rozne.remove(&para),
+                    false => dane.rozne.insert(para),
+                };
+            }
         }
     }
     dane.wpisy = kolejnosc_dodania
@@ -139,7 +157,8 @@ pub fn czas_zmiany(zmiana: &Zmiana) -> Czas {
         | Zmiana::Limit { czas, .. }
         | Zmiana::PoprawkaKategorii { czas, .. }
         | Zmiana::Wyciag { czas, .. }
-        | Zmiana::NazwaZBanku { czas, .. } => *czas,
+        | Zmiana::NazwaZBanku { czas, .. }
+        | Zmiana::Rozne { czas, .. } => *czas,
     }
 }
 

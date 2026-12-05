@@ -19,6 +19,15 @@
 //! nazwa-z-banku "ŻABKA Z1234 K.1 WROCŁAW" "Żabka" @2026-11-28T16:00:01.000Z
 //! ```
 //!
+//! Wersja 3 dokłada pary możliwych dubli oznaczone „Różne” (ręczny wpis, wpis z wyciągu)
+//! i cofnięcie takiego oznaczenia:
+//!
+//! ```text
+//! budzet 3
+//! rozne a7f3 w1 @2026-11-28T16:05:00.000Z
+//! rozne a7f3 w1 cofniete @2026-11-28T16:06:00.000Z
+//! ```
+//!
 //! Każda linijka kończy się czasem zmiany (UTC), po którym przy łączeniu plików
 //! z kilku urządzeń wygrywa późniejsza zmiana. Puste linijki i `#` są pomijane.
 
@@ -27,12 +36,14 @@ use crate::szybki_wpis::Wpis;
 use crate::wyciag::Bank;
 
 /// Najnowsza wersja formatu, którą aplikacja umie czytać i zapisywać.
-pub const WERSJA: u32 = 2;
+pub const WERSJA: u32 = 3;
 
 /// Wersja zapisywana w nowym pliku, dopóki nie ma w nim linijek z nowszej wersji.
 pub const WERSJA_PODSTAWOWA: u32 = 1;
 
 const ZNACZNIK_WYCIAGU: &str = "wyciag=";
+
+const ZNACZNIK_COFNIECIA: &str = "cofniete";
 
 const BANKI: [Bank; 2] = [Bank::Ing, Bank::Revolut];
 
@@ -78,6 +89,13 @@ pub enum Zmiana {
     NazwaZBanku {
         surowa: String,
         nazwa: String,
+        czas: Czas,
+    },
+    /// Para możliwych dubli oznaczona „Różne” albo cofnięcie tego (wersja 3).
+    Rozne {
+        reczny: String,
+        z_wyciagu: String,
+        cofniete: bool,
         czas: Czas,
     },
 }
@@ -141,6 +159,7 @@ pub fn wymagana_wersja(zmiany: &[Zmiana]) -> u32 {
             }
             | Zmiana::Wyciag { .. }
             | Zmiana::NazwaZBanku { .. } => 2,
+            Zmiana::Rozne { .. } => 3,
             Zmiana::Wpis { wyciag: None, .. }
             | Zmiana::Usuniecie { .. }
             | Zmiana::Limit { .. }
@@ -217,6 +236,18 @@ pub fn linijka(zmiana: &Zmiana) -> String {
             w_cudzyslowie(nazwa),
             czas.tekst()
         ),
+        Zmiana::Rozne {
+            reczny,
+            z_wyciagu,
+            cofniete,
+            czas,
+        } => {
+            let cofniecie = match cofniete {
+                true => format!(" {ZNACZNIK_COFNIECIA}"),
+                false => String::new(),
+            };
+            format!("rozne {reczny} {z_wyciagu}{cofniecie} @{}", czas.tekst())
+        }
     }
 }
 
@@ -336,6 +367,25 @@ fn odczytaj_linijke(tresc: &str) -> Option<Zmiana> {
                     plik,
                     liczba_wpisow: liczba_wpisow.parse().ok()?,
                 },
+                czas,
+            }
+        }
+        "rozne" => {
+            let reczny = slowo(pola.next()?)?;
+            let z_wyciagu = slowo(pola.next()?)?;
+            let cofniete = match pola.next() {
+                None => false,
+                Some(pole) => {
+                    if slowo(pole)? != ZNACZNIK_COFNIECIA {
+                        return None;
+                    }
+                    true
+                }
+            };
+            Zmiana::Rozne {
+                reczny,
+                z_wyciagu,
+                cofniete,
                 czas,
             }
         }
@@ -839,6 +889,88 @@ nazwa-z-banku "ŻABKA Z1234" "Żabka" "za dużo" @2026-11-28T14:03:05.120Z
     }
 
     #[test]
+    fn linijki_roznych_i_cofniecia_roznych() {
+        let rozne = Zmiana::Rozne {
+            reczny: "a7f3".into(),
+            z_wyciagu: "w1".into(),
+            cofniete: false,
+            czas: CZAS,
+        };
+        let cofniete = Zmiana::Rozne {
+            reczny: "a7f3".into(),
+            z_wyciagu: "w1".into(),
+            cofniete: true,
+            czas: CZAS,
+        };
+        assert_eq!(linijka(&rozne), "rozne a7f3 w1 @2026-11-28T14:03:05.120Z");
+        assert_eq!(
+            linijka(&cofniete),
+            "rozne a7f3 w1 cofniete @2026-11-28T14:03:05.120Z"
+        );
+        assert_eq!(wymagana_wersja(std::slice::from_ref(&rozne)), 3);
+        let plik = format!("budzet 3\n{}\n{}\n", linijka(&rozne), linijka(&cofniete));
+        assert_eq!(odczytaj(&plik).unwrap().zmiany, vec![rozne, cofniete]);
+    }
+
+    #[test]
+    fn bledne_linijki_roznych() {
+        let plik = r#"budzet 3
+rozne a7f3 @2026-11-28T14:03:05.120Z
+rozne a7f3 w1 tak @2026-11-28T14:03:05.120Z
+rozne a7f3 w1 cofniete za-duzo @2026-11-28T14:03:05.120Z
+rozne "a7f3" w1 @2026-11-28T14:03:05.120Z
+"#;
+        let odczyt = odczytaj(plik).unwrap();
+        assert!(odczyt.zmiany.is_empty(), "{:?}", odczyt.zmiany);
+        assert_eq!(
+            odczyt.bledne.iter().map(|b| b.numer).collect::<Vec<_>>(),
+            vec![2, 3, 4, 5]
+        );
+    }
+
+    #[test]
+    fn rozne_w_pliku_wersji_2_sa_bledne() {
+        let plik = "budzet 2\nrozne a7f3 w1 @2026-11-28T14:03:05.120Z\n";
+        let odczyt = odczytaj(plik).unwrap();
+        assert!(odczyt.zmiany.is_empty());
+        assert_eq!(odczyt.bledne.len(), 1);
+    }
+
+    /// Stały przykład pliku w wersji 3: ten tekst musi się zawsze wczytywać tak samo.
+    const PRZYKLAD_WERSJI_3: &str = r#"budzet 3
+# wersja 3: pary dubli oznaczone „Różne”
+wpis a7f3 2026-11-28 -39 "biedra" "Jedzenie" @2026-11-28T14:03:05.120Z
+wpis w1 2026-11-27 -40 "Żabka" "Jedzenie" wyciag=ing-2026-11 @2026-11-28T16:00:00.000Z
+rozne a7f3 w1 @2026-11-28T16:05:00.000Z
+rozne a7f3 w1 cofniete @2026-11-28T16:06:00.000Z
+"#;
+
+    #[test]
+    fn staly_przyklad_wersji_3() {
+        let odczyt = odczytaj(PRZYKLAD_WERSJI_3).unwrap();
+        assert!(odczyt.bledne.is_empty(), "{:?}", odczyt.bledne);
+        assert_eq!(odczyt.zmiany.len(), 4);
+        assert_eq!(
+            odczyt.zmiany[2],
+            Zmiana::Rozne {
+                reczny: "a7f3".into(),
+                z_wyciagu: "w1".into(),
+                cofniete: false,
+                czas: Czas::z_tekstu("2026-11-28T16:05:00.000Z").unwrap(),
+            }
+        );
+        assert_eq!(
+            odczyt.zmiany[3],
+            Zmiana::Rozne {
+                reczny: "a7f3".into(),
+                z_wyciagu: "w1".into(),
+                cofniete: true,
+                czas: Czas::z_tekstu("2026-11-28T16:06:00.000Z").unwrap(),
+            }
+        );
+    }
+
+    #[test]
     fn wersja_z_naglowka() {
         assert_eq!(wersja_naglowka("budzet 1\nwpis …"), Some(1));
         assert_eq!(wersja_naglowka(" budzet 2 \r\n"), Some(2));
@@ -964,7 +1096,8 @@ kategoria "biedra" "Jedzenie" @2026-11-28T14:06:00.000Z
             odczytaj("wpis a1 2026-11-28 -39 \"b\" \"Jedzenie\" @2026-11-28T14:03:05.120Z\n"),
             Err(BladPliku::BrakNaglowka)
         );
-        assert_eq!(odczytaj("budzet 3\n"), Err(BladPliku::NowszaWersja(3)));
+        assert_eq!(odczytaj("budzet 4\n"), Err(BladPliku::NowszaWersja(4)));
+        assert_eq!(odczytaj("budzet 3\n"), Ok(OdczytanyPlik::default()));
         assert_eq!(odczytaj("budzet 2\n"), Ok(OdczytanyPlik::default()));
         assert_eq!(odczytaj("budzet 1\n"), Ok(OdczytanyPlik::default()));
     }

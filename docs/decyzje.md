@@ -275,3 +275,9 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 ## 2026-12-05 – bez kropek wskaźnika kart na telefonie
 
 - **Kropki na dole ekranu (która karta jest otwarta) usunięte; ekran pokazują same zakładki u góry.** Powód: kropki wisiały nad przewijaną treścią bez tła i zasłaniały ją (na Limitach wyglądały jak kawałek paska kategorii). *Odrzucone:* własny pasek pod kartami (polecany), zanikające tło pod kropkami.
+
+## 2026-12-05 – duble: wykrywanie par i „Różne” w pliku (krok 3 planu)
+
+- **Nazwa rozstrzyga tylko przy kilku kandydatach** (ręczne „biedra” 40 zł łączy się z „Biedronka” 41 zł, a nie z „Orlen” 40 zł). Przy jednym kandydacie para powstaje mimo innej nazwy. Fałszywą parę odrzuca się przyciskiem „Różne”. *Odrzucone:* niepasująca nazwa wyklucza parę (ogólne nazwy, np. „zakupy”, traciłyby parę), sama data i kwota.
+- Nazwy są podobne, gdy któreś słowa mają te same pierwsze litery, co najmniej 3 (bez wielkości liter i polskich znaków). Porównywana jest też surowa nazwa z banku. Gdy nazwa nie rozstrzyga, wygrywa bliższa data, potem bliższa kwota. Para to tylko dwa wydatki (wpływy nie). Każdy wpis jest w najwyżej jednej parze. Po „Różne” ręczny wpis może trafić do innego kandydata. (założenie)
+- Plik budżetu w wersji 3: linijka `rozne <ręczny> <z wyciągu>`, a dla „Cofnij” ta sama linijka ze słowem `cofniete`. Nagłówek `budzet 3` dostaje dopiero plik, w którym jest taka linijka. Pliki w wersjach 1 i 2 wczytują się dalej (stałe przykłady w testach). Aplikacja sprzed tej zmiany nie przeczyta pliku z nagłówkiem 3, więc oba urządzenia trzeba zaktualizować, zanim ktoś oznaczy „Różne”. (założenie)
