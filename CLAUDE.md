@@ -31,6 +31,7 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - Ostrzeżenie „dx and dioxus versions are incompatible” przy dx 0.7.11 i dioxus 0.7.10 jest nieszkodliwe (dioxus 0.7.11 jeszcze nie wydany).
 
 - Podman tego projektu ma osobny magazyn w `~/.cache/budzet-narzedzia/podman` (sterownik wybiera Podman; od 2026-12-05 dysk to ext4, wcześniej btrfs); systemowego Podmana nie ruszamy.
+- Po przenosinach na nowy dysk albo system (2026-12-05): brak `podman` i `adb` w systemie (`sudo pacman -S podman android-tools`, robi użytkownik), stary magazyn z innym sterownikiem („graph driver … from database”) usuwa `podman unshare rm -rf ~/.cache/budzet-narzedzia/podman`, potem z siecią po kolei: `./zbuduj odbuduj-narzedzia`, `pobierz`, `android-pobierz-sdk`, `android-pobierz` (Gradle dociąga build-tools 34). Telefon na nowym komputerze: kabel z danymi, tryb „Przesyłanie plików” i ponowna zgoda na debugowanie USB.
 - Po aktualizacji jądra bez restartu brakuje modułu overlay i Podman nie buduje obrazów – rozwiązanie: restart.
 - `./zbuduj testuj` puszcza tylko testy biblioteki (`--lib`); testy w plikach ekranów (`ekran_*.rs`) uruchamia dopiero `./zbuduj sprawdz`. Program testowy biblioteki leży w `target/debug/build/budzet/*/out/budzet-*` (nie w `deps`); test strefy polskiej: `TZ=Europe/Warsaw <program> --ignored czas_lokalny`.
 - `./zbuduj zrzut` pracuje na tymczasowym folderze budżetu i ustawieniach (`XDG_CONFIG_HOME`); prawdziwych ustawień nie rusza. Wynik zapisu: `target/zrzuty/dane-zrzuty.txt`.
