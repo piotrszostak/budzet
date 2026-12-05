@@ -14,6 +14,8 @@ Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; r
 2b. Bez objaśnień wykresów; panel „+”: przykład „kwota, nazwa, komentarz”, trzecia część = komentarz – zrobione.
 2c. Ekrany Limity · Wpisy · Podsumowanie, pasek z pastylkami, karty bez ramek – zrobione 2026-11-30.
 3. Duble (krok 6 wyciągów): wykrywanie par i „Różne” zapisane w pliku.
+   - Do karty przed budową (pomysł z Actual Budget, 2026-12-01): porównywanie nazw. Dziś para to tylko data ±2 dni i kwota ±2 zł, więc dwa wydatki po ok. 40 zł w różnych sklepach dają fałszywą parę. Wybór: nazwa tylko rozstrzyga, gdy kandydatów jest kilku („biedra” wygrywa z „Orlen” przy „Biedronka”), albo niepasująca nazwa wyklucza parę. Ryzyko drugiego: ręczne nazwy bywają ogólne („zakupy”) i para by przepadła.
+   - Testy brzegowe przed kodem (wzór z Beancount): dokładnie 2 dni i 3 dni różnicy, kwota różna o 2 zł i o 3 zł, przełom miesiąca, dwa identyczne wydatki jednego dnia (każdy ręczny w najwyżej jednej parze), wpływ kontra wydatek (nie para), para „Różne” nie wraca, dwa wpisy z wyciągów (nie para), dwa ręczne (nie para).
 4. Duble: pasek „N możliwe duble – przejrzyj”, panel po jednej parze, „Ten sam / Różne”, „Cofnij”.
 5. „Usuń” w panelu wpisu, od razu z „Cofnij”; usunięty wpis z banku nie wraca z nachodzącego wyciągu.
 6. Zaznaczanie jak w poczcie: przytrzymanie / kratki; pasek „✕ N zaznaczone · Usuń · Kategoria · Ten sam”.
@@ -26,8 +28,12 @@ Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; r
 
 ## Później
 
-- Sieciówki w słowach kategorii (≈80% wpisów z ING to „Bez kategorii”) – podpowiedziane, bez odpowiedzi.
-- Wpisy cykliczne jako „zaplanowane” (decyzja z 2026-11-28).
-- Ustawienia ⚙ (np. zmiana folderu budżetu).
+- **Sieciówki** (≈80% wpisów z ING to „Bez kategorii”) – do wypytania. Już działa: nazwa z banku jest upraszczana przed zgadywaniem („BIEDRONKA 1234 WROCŁAW” → „Biedronka”), a poprawka kategorii jest pamiętana dla uproszczonej nazwy, więc kolejna Biedronka z innym numerem dostaje ją sama. Do wyboru (pomysły z hledger, Actual, smart_importer, 2026-12-01):
+  - więcej gotowych słów – lista sieciówek (sklepy, stacje, apteki, drogerie); najtańsze, działa od pierwszego wyciągu;
+  - zmiana kategorii trafia też do wcześniejszych wpisów z tą samą uproszczoną nazwą (dziś – z tą samą surową nazwą z banku, decyzja z 2026-12-01), np. wszystkie Żabki naraz;
+  - podpowiedź z podobnej nazwy w historii (np. pierwsze słowo jak w poprawionej nazwie) – dopiero, gdy dwa pierwsze nie wystarczą.
+  - Najpierw policzyć na przykładowym wyciągu, skąd biorą się „Bez kategorii” (brak słowa, źle uproszczona nazwa, przelewy do ludzi).
+- Wpisy cykliczne jako „zaplanowane” (decyzja z 2026-11-28). Wzór ekranu do wypytania: lista „nadchodzące / zapłacone” w tym miesiącu z aplikacji Cashew.
+- Ustawienia ⚙ (np. zmiana folderu budżetu, zmiana czcionki – dziś wbudowany Inter; do wypytania: z jakiej listy i czy osobno wielkość liter).
 - Ciemny pasek przykrywa dół otwartego panelu „+”, gdy plik przyjdzie przy otwartym panelu.
 - Dioxus 0.7.11 po wydaniu.
