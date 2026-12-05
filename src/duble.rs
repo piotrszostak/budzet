@@ -3,7 +3,8 @@
 //! Para to ręczny wydatek i wydatek z wyciągu, gdy daty różnią się najwyżej o 2 dni,
 //! a kwoty najwyżej o 2 zł. Każdy wpis jest w najwyżej jednej parze. Gdy pasuje kilku
 //! kandydatów, wygrywa podobna nazwa („biedra” → „Biedronka”), potem bliższa data
-//! i kwota. Pary oznaczone przez użytkownika jako „Różne” nie wracają.
+//! i kwota. Pary oznaczone przez użytkownika jako „Różne” nie wracają, a ich wpisy dostają
+//! nową parę tylko z kandydatem o podobnej nazwie.
 
 use std::collections::HashSet;
 
@@ -36,6 +37,9 @@ pub fn mozliwe_duble(wpisy: &[ZapisanyWpis], rozne: &HashSet<MozliwyDubel>) -> V
     };
     let reczne = wydatki(false);
     let z_banku = wydatki(true);
+    let odrzucone_reczne: HashSet<&str> = rozne.iter().map(|para| para.reczny.as_str()).collect();
+    let odrzucone_z_banku: HashSet<&str> =
+        rozne.iter().map(|para| para.z_wyciagu.as_str()).collect();
 
     // (podobieństwo nazw malejąco, różnica dni, różnica kwot, miejsca na liście)
     let mut kandydaci = Vec::new();
@@ -54,6 +58,13 @@ pub fn mozliwe_duble(wpisy: &[ZapisanyWpis], rozne: &HashSet<MozliwyDubel>) -> V
                 continue;
             }
             let podobienstwo = podobienstwo_nazw(reczny, bankowy);
+            // Wpis z odrzuconej pary wraca tylko z kandydatem o podobnej nazwie.
+            if podobienstwo == 0
+                && (odrzucone_reczne.contains(reczny.id.as_str())
+                    || odrzucone_z_banku.contains(bankowy.id.as_str()))
+            {
+                continue;
+            }
             kandydaci.push((
                 std::cmp::Reverse(podobienstwo),
                 dni,
@@ -248,6 +259,37 @@ mod tests {
         ];
         let rozne = HashSet::from([para("r1", "b1")]);
         assert_eq!(mozliwe_duble(&wpisy, &rozne), vec![para("r1", "b2")]);
+    }
+
+    #[test]
+    fn po_rozne_reczny_nie_wraca_z_kandydatem_o_innej_nazwie() {
+        // „zabka” odrzucona ze Steam nie dostaje kolejnego Steama, tylko Żabkę.
+        let wpisy = [
+            reczny("r1", -33, "zabka", dzien(28)),
+            z_wyciagu("b1", -31, "Steam", dzien(26)),
+            z_wyciagu("b2", -34, "Steam", dzien(27)),
+        ];
+        let rozne = HashSet::from([para("r1", "b1")]);
+        assert_eq!(mozliwe_duble(&wpisy, &rozne), vec![]);
+
+        let z_zabka = [
+            wpisy[0].clone(),
+            wpisy[1].clone(),
+            wpisy[2].clone(),
+            z_wyciagu("b3", -32, "Żabka", dzien(29)),
+        ];
+        assert_eq!(mozliwe_duble(&z_zabka, &rozne), vec![para("r1", "b3")]);
+    }
+
+    #[test]
+    fn po_rozne_wpis_z_banku_nie_wraca_z_recznym_o_innej_nazwie() {
+        let wpisy = [
+            reczny("r1", -33, "zabka", dzien(28)),
+            reczny("r2", -32, "kino", dzien(27)),
+            z_wyciagu("b1", -31, "Steam", dzien(26)),
+        ];
+        let rozne = HashSet::from([para("r1", "b1")]);
+        assert_eq!(mozliwe_duble(&wpisy, &rozne), vec![]);
     }
 
     #[test]

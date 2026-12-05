@@ -21,4 +21,3 @@ Rzeczy, których testy i zrzuty na komputerze nie pokażą. Potwierdzone usuwamy
 - Słupki przy 6 i więcej kategoriach – czy nazwy pod słupkami się mieszczą (2026-12-05 sprawdzone przy 4: mieszczą się).
 - „Podsumowanie” w pasku zakładek mieści się na styk (zaznaczone, pogrubione); przy większej czcionce systemowej może się nie zmieścić.
 - Przegląd dubli: „Ten sam” na telefonie (2026-12-05 sprawdzone pasek, panel bez przewijania, „Różne” z „Cofnij” i „Wstecz” chowające panel; „Ten sam” pominięte, bo połączyłoby prawdziwe wpisy).
-- Przegląd dubli: po „Różne” ręczny wpis dostaje następnego kandydata z banku, więc licznik rośnie („1 z 2” → „2 z 3”), a ta sama ręczna pozycja wraca z inną parą (2026-12-05 na prawdziwych danych: „zabka” 33 zł najpierw ze Steam 31 zł, potem z innym wpisem). Do decyzji, czy tak ma zostać.

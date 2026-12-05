@@ -288,3 +288,8 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 - Panel przeglądu: „Możliwy dubel 1 z 2”, dwie ramki („Wpisane ręcznie”, „Z banku”: nazwa, kategoria, dzień, kwota, komentarz i opis z banku), przyciski „Różne” i „Ten sam”. Po ostatniej parze widać „Wszystko przejrzane” z „Cofnij” i „Zamknij”. „Cofnij” cofa po kolei wszystkie decyzje tego przeglądu, nie tylko ostatnią, i wraca do cofniętej pary. (założenie)
 - „Ten sam”: zostaje wpis z wyciągu z kwotą i datą z banku, a nazwą, kategorią i komentarzem z ręcznego wpisu. Gdy ręczny wpis nie ma komentarza, zostaje komentarz wpisu z banku. Ręczny wpis znika. Nazwa z ręcznego wpisu trafia tylko do tego wpisu i nie jest zapamiętywana dla przyszłych wyciągów (ręczne nazwy bywają ogólne). Cofnięcie przywraca oba wpisy dokładnie takie, jak były. (założenie)
 - Ciemny pasek „Wczytano…” chowa się na czas przeglądu dubli, bo zasłaniał przyciski „Różne” i „Ten sam” (widać to było na zrzutach). Po zamknięciu panelu wraca. (założenie)
+
+## 2026-12-05 – po „Różne” nowa para tylko z podobną nazwą
+
+- **Wpis z pary odrzuconej przyciskiem „Różne” dostaje nową parę tylko z kandydatem o podobnej nazwie.** Powód: na prawdziwych danych na telefonie ręczna „zabka” 33 zł po odrzuceniu pary ze „Steam” 31 zł od razu wracała z kolejnym Steamem, a licznik rósł z „1 z 2” do „2 z 3”. *Odrzucone:* po „Różne” wpis wypada z przeglądu całkiem (prawdziwy dubel o innej nazwie zostałby po cichu), zostawić jak było.
+- Działa w obie strony: odrzucony wpis z banku też wraca tylko z ręcznym wpisem o podobnej nazwie. Decyzja z rana („nazwa rozstrzyga tylko przy kilku kandydatach”) zostaje dla wpisów, które jeszcze nie były w odrzuconej parze. (założenie)
