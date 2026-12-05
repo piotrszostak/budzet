@@ -22,3 +22,5 @@ Rzeczy, których testy i zrzuty na komputerze nie pokażą. Potwierdzone usuwamy
 - „Podsumowanie” w pasku zakładek mieści się na styk (zaznaczone, pogrubione); przy większej czcionce systemowej może się nie zmieścić.
 - Przegląd dubli: „Ten sam” na telefonie (2026-12-05 sprawdzone pasek, panel bez przewijania, „Różne” z „Cofnij” i „Wstecz” chowające panel; „Ten sam” pominięte, bo połączyłoby prawdziwe wpisy).
 - Panel „+”: przycisk „Zapisz” nad „Wczytaj wyciąg z banku” z otwartą klawiaturą – czy jest widoczny i zapisuje (2026-12-05 sprawdzone tylko na zrzutach; na telefonie dotknięcie „+” zablokował filtr uprawnień Claude'a). Szczegóły z „Największych wydatków” i komentarze na liście sprawdzone na telefonie tego dnia.
+- Karty zatrzymane w pół drogi (z lewej brzeg ekranu Wpisy) po dotknięciu zakładki „Podsumowanie” i zaraz potem przesunięciu w pionie (2026-12-05, przez `adb shell input`; drugie dotknięcie zakładki je wyrównało). Sprawdzić palcem, czy zdarza się też przy zwykłym używaniu.
+- Średnia dzienna w kalendarzu i propozycje limitów w „Edytuj” sprawdzone na telefonie 2026-12-05 (bez zapisu limitów).
