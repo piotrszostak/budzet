@@ -145,6 +145,30 @@ scenariusz() {
     local pole=$(( $(date -d "$(date +%Y-%m-01)" +%u) - 1 + $(date +%-d) - 1 ))
     kliknij $((697 + 44 * (pole % 7))) $((524 + 44 * (pole / 7))) && zrzut komputer-panel-dnia
     xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5 && zrzut komputer-panel-dnia-zamkniety
+    # Duble: z „telefonu” przychodzą wpisy z wyciągu podobne do ręcznych („biedra” 39 zł z dziś,
+    # „zabka z telefonu” 33 zł). Na końcu scenariusza, bo pasek nad listą przesuwa wiersze.
+    local wczoraj
+    wczoraj=$(date -d yesterday +%F)
+    {
+        printf 'wpis ing-3 %s -40 "Biedronka" "Zakupy" "BIEDRONKA 1234 TESTOWO · −39,99 zł" wyciag=ing-x @%sT12:00:03.000Z\n' "$wczoraj" "$DZIS"
+        printf 'wpis ing-4 %s -34 "Żabka" "Jedzenie" "ŻABKA Z0000 TESTOWO · −33,50 zł" wyciag=ing-x @%sT12:00:04.000Z\n' "$DZIS" "$DZIS"
+    } >>"$DANE/Budzet/telefon.txt"
+    sleep 6
+    xdotool mousemove --window "$OKNO" 300 400 click --repeat 10 4 && sleep 0.5
+    zrzut komputer-duble-pasek
+    ustaw_rozmiar "${TELEFON[@]}" && kliknij 187 62 && sleep 0.5 && zrzut telefon-duble-pasek
+    # Panel przeglądu klikany w rozmiarze komputera (pułapka z panelem nad kartami w CLAUDE.md).
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    kliknij 300 152 && zrzut komputer-duble-panel
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-duble-panel
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    # „Ten sam” (żabka), „Różne” (biedra), potem „Cofnij” ostatniej decyzji.
+    kliknij 762 649 && zrzut komputer-duble-ten-sam
+    kliknij 260 649 && zrzut komputer-duble-przejrzane
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-duble-przejrzane
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    kliknij 973 588 && zrzut komputer-duble-cofniete
+    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5 && zrzut komputer-duble-zamkniete
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
     zamknij_program

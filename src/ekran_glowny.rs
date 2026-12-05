@@ -1,6 +1,7 @@
-use budzet::budzet::Budzet;
+use budzet::budzet::{Budzet, DecyzjaDubla};
 use budzet::czas_lokalny::teraz;
 use budzet::data::Data;
+use budzet::duble::MozliwyDubel;
 use budzet::folder_wyciagow::{nowe_pliki, odloz_wczytany, przygotuj};
 use budzet::kategorie::{KATEGORIE, PamiecKategorii};
 use budzet::kopie::zrob_kopie_dnia;
@@ -21,6 +22,7 @@ use budzet::folder::Folder;
 use dioxus::prelude::*;
 
 use crate::chowanie::{klasa, schowaj};
+use crate::ekran_duble::{PanelDubli, PasekDubli, biezaca_para};
 use crate::ekran_limity::KartaLimitow;
 use crate::ekran_podsumowanie::{KartaPodsumowania, ZostaloWLimitach};
 use crate::ekran_wykresy::{KartaWykresow, PanelDnia};
@@ -138,6 +140,48 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
             .iter()
             .find(|zapisany| zapisany.id == id)
             .cloned()
+    };
+    // Przegląd dubli: decyzje tego przeglądu (do „Cofnij” i licznika „1 z 3”) i para,
+    // do której wróciło „Cofnij”.
+    let duble = use_memo(move || budzet.read().mozliwe_duble());
+    let mut przeglad_dubli = use_signal(|| false);
+    let mut decyzje_dubli = use_signal(Vec::<(MozliwyDubel, DecyzjaDubla)>::new);
+    let mut cofnieta_para = use_signal(|| None::<MozliwyDubel>);
+    let biezacy_dubel = biezaca_para(&duble.read(), cofnieta_para.read().as_ref());
+    let para_dubli = biezacy_dubel.as_ref().and_then(|para| {
+        Some((
+            zapisany_po_id(&para.reczny)?,
+            zapisany_po_id(&para.z_wyciagu)?,
+        ))
+    });
+    let przejrzane_duble = decyzje_dubli.read().len();
+    let mut zdecyduj = move |para: MozliwyDubel, ten_sam: bool| {
+        let mut decyzja = None;
+        let zapisany = wykonaj(budzet, folder, komunikaty, |budzet, czas| {
+            let wynik = match ten_sam {
+                true => budzet.ten_sam(&para, czas),
+                false => Some(budzet.rozne(&para, czas)),
+            };
+            let (zmiany, zrobiona) = wynik.unzip();
+            decyzja = zrobiona;
+            zmiany.unwrap_or_default()
+        });
+        if let (true, Some(decyzja)) = (zapisany, decyzja) {
+            decyzje_dubli.write().push((para, decyzja));
+            cofnieta_para.set(None);
+        }
+    };
+    let mut cofnij_dubel = move || {
+        let Some((para, decyzja)) = decyzje_dubli.write().pop() else {
+            return;
+        };
+        if wykonaj(budzet, folder, komunikaty, |budzet, czas| {
+            budzet.cofnij_decyzje(&decyzja, czas)
+        }) {
+            cofnieta_para.set(Some(para));
+        } else {
+            decyzje_dubli.write().push((para, decyzja));
+        }
     };
     // Na telefonie karty przesuwa się w bok; na komputerze stoją obok siebie i zakładki są ukryte.
     let mut aktywna_karta = use_signal(|| 0_usize);
@@ -286,6 +330,16 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                                 kbd { "N" }
                             }
                         }
+                        if !duble.read().is_empty() {
+                            PasekDubli {
+                                liczba: duble.read().len(),
+                                on_przejrzyj: move |_| {
+                                    decyzje_dubli.write().clear();
+                                    cofnieta_para.set(None);
+                                    przeglad_dubli.set(true);
+                                },
+                            }
+                        }
                         if kategorie_filtra.len() > 1 {
                             div { class: "filtr",
                                 for kategoria in kategorie_filtra.iter().cloned() {
@@ -373,7 +427,8 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     },
                 }
             }
-            if let Some(wynik) = wczytany() {
+            // Przy przeglądzie dubli pasek zasłaniałby przyciski „Różne” / „Ten sam”; wraca po zamknięciu.
+            if let Some(wynik) = wczytany().filter(|_| !przeglad_dubli()) {
                 div { class: "pasek-wyciagu", role: "status",
                     div { class: "pasek-tekst",
                         strong { {tekst_wczytania(&wynik)} }
@@ -443,6 +498,27 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                         }
                     },
                     on_zamknij: move |_| schowaj(zamyka, move || otwarty_wpis.set(None)),
+                }
+            }
+            if przeglad_dubli() {
+                div { class: klasa("zaslona", zamyka()), onclick: move |_| schowaj(zamyka, move || przeglad_dubli.set(false)) }
+                PanelDubli {
+                    zamyka: zamyka(),
+                    para: para_dubli,
+                    numer: przejrzane_duble + 1,
+                    razem: przejrzane_duble + duble.read().len(),
+                    mozna_cofnac: przejrzane_duble > 0,
+                    dzisiaj,
+                    on_ten_sam: {
+                        let para = biezacy_dubel.clone();
+                        move |_| if let Some(para) = para.clone() { zdecyduj(para, true) }
+                    },
+                    on_rozne: {
+                        let para = biezacy_dubel.clone();
+                        move |_| if let Some(para) = para.clone() { zdecyduj(para, false) }
+                    },
+                    on_cofnij: move |_| cofnij_dubel(),
+                    on_zamknij: move |_| schowaj(zamyka, move || przeglad_dubli.set(false)),
                 }
             }
             if let Some(data) = otwarty_dzien() {
@@ -821,7 +897,7 @@ fn tekst_pominietych(wynik: &WynikWczytania) -> Option<String> {
 }
 
 /// Polska odmiana po liczbie: 1 transakcję, 2–4 transakcje, 5 transakcji (12–14 też „5”).
-fn odmiana(
+pub(crate) fn odmiana(
     n: usize,
     jeden: &'static str,
     kilka: &'static str,
@@ -1115,7 +1191,7 @@ fn wykonaj(
     }
 }
 
-fn etykieta_dnia(data: Data, dzisiaj: Data) -> String {
+pub(crate) fn etykieta_dnia(data: Data, dzisiaj: Data) -> String {
     if data == dzisiaj {
         format!("dziś {:02}.{:02}", data.dzien, data.miesiac)
     } else {

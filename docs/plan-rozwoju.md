@@ -16,7 +16,7 @@ Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; r
 3. Duble (krok 6 wyciągów): wykrywanie par i „Różne” zapisane w pliku – zrobione 2026-12-05 (logika i plik; ekran w punkcie 4).
    - Do karty przed budową (pomysł z Actual Budget, 2026-12-01): porównywanie nazw. Dziś para to tylko data ±2 dni i kwota ±2 zł, więc dwa wydatki po ok. 40 zł w różnych sklepach dają fałszywą parę. Wybór: nazwa tylko rozstrzyga, gdy kandydatów jest kilku („biedra” wygrywa z „Orlen” przy „Biedronka”), albo niepasująca nazwa wyklucza parę. Ryzyko drugiego: ręczne nazwy bywają ogólne („zakupy”) i para by przepadła.
    - Testy brzegowe przed kodem (wzór z Beancount): dokładnie 2 dni i 3 dni różnicy, kwota różna o 2 zł i o 3 zł, przełom miesiąca, dwa identyczne wydatki jednego dnia (każdy ręczny w najwyżej jednej parze), wpływ kontra wydatek (nie para), para „Różne” nie wraca, dwa wpisy z wyciągów (nie para), dwa ręczne (nie para).
-4. Duble: pasek „N możliwe duble – przejrzyj”, panel po jednej parze, „Ten sam / Różne”, „Cofnij”.
+4. Duble: pasek „N możliwe duble – przejrzyj”, panel po jednej parze, „Ten sam / Różne”, „Cofnij” – zrobione 2026-12-05.
 5. „Usuń” w panelu wpisu, od razu z „Cofnij”; usunięty wpis z banku nie wraca z nachodzącego wyciągu.
 6. Zaznaczanie jak w poczcie: przytrzymanie / kratki; pasek „✕ N zaznaczone · Usuń · Kategoria · Ten sam”.
 

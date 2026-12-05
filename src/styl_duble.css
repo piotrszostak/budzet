@@ -1,0 +1,22 @@
+/* Przegląd możliwych dubli: pasek nad listą wpisów i panel z jedną parą. */
+.pasek-dubli { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 12px;
+  padding: 8px 12px; border: 0; border-radius: 10px; background: var(--zolty-t); color: var(--zolty-x);
+  font: inherit; font-size: 15px; text-align: start; cursor: pointer; }
+.pasek-dubli > span:first-child { flex: 1; }
+.pasek-dubli-akcja { font-weight: 600; white-space: nowrap; }
+
+.panel-dubli { max-height: 85%; overflow-y: auto; }
+.dubel-gora { display: flex; align-items: center; gap: 8px; }
+.dubel-licznik { color: var(--szary); font-weight: 400; font-size: 15px; }
+.dubel-cofnij { margin-inline-start: auto; min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--akcent);
+  font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+.dubel-strona { margin-top: 10px; padding: 8px 12px; border: 1px solid var(--linia); border-radius: 12px; }
+.dubel-etykieta { font-size: 12px; font-weight: 600; color: var(--szary); text-transform: uppercase; letter-spacing: .03em; }
+.dubel-strona .wpis { cursor: default; margin: 0; padding-inline: 0; }
+.dubel-strona .wpis:active { background: none; }
+.dubel-szczegoly { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--szary); }
+.dubel-notatka { margin-top: 4px; font-size: 13px; }
+.dubel-przyciski { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.dubel-przyciski .zapisz-wpis { margin-top: 0; }
+.dubel-rozne { padding: 13px; border: 1px solid var(--linia); border-radius: 12px; background: none; color: var(--tekst);
+  font: inherit; font-weight: 700; cursor: pointer; }

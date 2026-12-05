@@ -8,7 +8,18 @@ use crate::limity::Limity;
 use crate::plik_danych::{Czas, WczytanyWyciag, Zmiana};
 use crate::scalanie::{Dane, PlikUrzadzenia, ZapisanyWpis, czas_zmiany, scal};
 use crate::szybki_wpis::Wpis;
-use crate::wczytanie_wyciagu::{notatka_z_komentarzem, surowa_nazwa};
+use crate::wczytanie_wyciagu::{komentarz_z_notatki, notatka_z_komentarzem, surowa_nazwa};
+
+/// Decyzja z przeglądu dubli z tym, co trzeba, żeby ją cofnąć.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum DecyzjaDubla {
+    /// Oba wpisy sprzed połączenia.
+    TenSam {
+        reczny: Box<ZapisanyWpis>,
+        z_wyciagu: Box<ZapisanyWpis>,
+    },
+    Rozne(MozliwyDubel),
+}
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct Budzet {
@@ -311,6 +322,80 @@ impl Budzet {
             kwota_zl: kwota_zl.max(0),
             czas,
         }])
+    }
+
+    /// „Ten sam”: zostaje wpis z wyciągu z kwotą i datą z banku, a nazwą, kategorią i komentarzem
+    /// z ręcznego wpisu (bez komentarza – zostaje komentarz wpisu z banku); ręczny znika.
+    /// `None`, gdy któregoś wpisu już nie ma.
+    pub fn ten_sam(
+        &mut self,
+        para: &MozliwyDubel,
+        teraz: Czas,
+    ) -> Option<(Vec<Zmiana>, DecyzjaDubla)> {
+        let znajdz = |id: &str| {
+            self.dane
+                .wpisy
+                .iter()
+                .find(|zapisany| zapisany.id == id)
+                .cloned()
+        };
+        let reczny = znajdz(&para.reczny)?;
+        let z_wyciagu = znajdz(&para.z_wyciagu)?;
+        let komentarz = reczny
+            .notatka
+            .as_deref()
+            .or_else(|| komentarz_z_notatki(z_wyciagu.notatka.as_deref()?, true));
+        let polaczony = Zmiana::Wpis {
+            id: z_wyciagu.id.clone(),
+            wpis: Wpis {
+                nazwa: reczny.wpis.nazwa.clone(),
+                kategoria: reczny.wpis.kategoria.clone(),
+                ..z_wyciagu.wpis.clone()
+            },
+            notatka: notatka_z_komentarzem(z_wyciagu.notatka.as_deref(), true, komentarz),
+            wyciag: z_wyciagu.wyciag.clone(),
+            czas: self.nastepny_czas(teraz),
+        };
+        let usuniecie = Zmiana::Usuniecie {
+            id: reczny.id.clone(),
+            czas: self.nastepny_czas(teraz),
+        };
+        let zmiany = self.zastosuj(vec![polaczony, usuniecie]);
+        Some((
+            zmiany,
+            DecyzjaDubla::TenSam {
+                reczny: Box::new(reczny),
+                z_wyciagu: Box::new(z_wyciagu),
+            },
+        ))
+    }
+
+    /// „Różne” z decyzją do cofnięcia.
+    pub fn rozne(&mut self, para: &MozliwyDubel, teraz: Czas) -> (Vec<Zmiana>, DecyzjaDubla) {
+        (
+            self.oznacz_rozne(para, teraz),
+            DecyzjaDubla::Rozne(para.clone()),
+        )
+    }
+
+    /// Cofnięcie decyzji: „Ten sam” przywraca oba wpisy, „Różne” – parę do przejrzenia.
+    pub fn cofnij_decyzje(&mut self, decyzja: &DecyzjaDubla, teraz: Czas) -> Vec<Zmiana> {
+        match decyzja {
+            DecyzjaDubla::Rozne(para) => self.cofnij_rozne(para, teraz),
+            DecyzjaDubla::TenSam { reczny, z_wyciagu } => {
+                let zmiany = [z_wyciagu, reczny]
+                    .into_iter()
+                    .map(|zapisany| Zmiana::Wpis {
+                        id: zapisany.id.clone(),
+                        wpis: zapisany.wpis.clone(),
+                        notatka: zapisany.notatka.clone(),
+                        wyciag: zapisany.wyciag.clone(),
+                        czas: self.nastepny_czas(teraz),
+                    })
+                    .collect();
+                self.zastosuj(zmiany)
+            }
+        }
     }
 
     /// Pary do przejrzenia: ręczny wydatek i wydatek z wyciągu, bez oznaczonych „Różne”.
@@ -894,6 +979,124 @@ mod tests {
             ],
         };
         assert!(laptop.odswiez(vec![telefon]));
+        assert_eq!(laptop.mozliwe_duble(), vec![]);
+    }
+
+    /// Laptop z ręcznym „biedra” 39 zł (28 lis, komentarz) i telefon z „Biedronka” 40 zł z banku
+    /// (27 lis, kategoria Zakupy).
+    fn para_do_polaczenia() -> (Budzet, MozliwyDubel) {
+        let telefon = PlikUrzadzenia {
+            urzadzenie: "telefon".into(),
+            zmiany: vec![Zmiana::Wpis {
+                id: "b1".into(),
+                wpis: Wpis {
+                    kwota_zl: -40,
+                    nazwa: "Biedronka".into(),
+                    kategoria: "Zakupy".into(),
+                    data: Data::new(2026, 11, 27),
+                },
+                notatka: Some("BIEDRONKA 1234 39,99 PLN".into()),
+                wyciag: Some("ing-1".into()),
+                czas: Czas(1000),
+            }],
+        };
+        let mut laptop = Budzet::nowy("laptop", vec![telefon]);
+        laptop.dodaj_wpis_z_notatka(
+            wpis(-39, "biedra", "Jedzenie"),
+            Some("na weekend".into()),
+            Czas(2000),
+        );
+        let dubel = laptop.mozliwe_duble()[0].clone();
+        (laptop, dubel)
+    }
+
+    #[test]
+    fn ten_sam_zostawia_kwote_i_date_z_banku_a_nazwe_kategorie_i_komentarz_z_recznego() {
+        let (mut laptop, dubel) = para_do_polaczenia();
+        let (zmiany, _) = laptop.ten_sam(&dubel, Czas(3000)).unwrap();
+        assert_eq!(zmiany.len(), 2);
+        assert_eq!(laptop.wpisy().len(), 1);
+        let zostal = &laptop.wpisy()[0];
+        assert_eq!(zostal.id, "b1");
+        assert_eq!(
+            zostal.wpis,
+            Wpis {
+                kwota_zl: -40,
+                nazwa: "biedra".into(),
+                kategoria: "Jedzenie".into(),
+                data: Data::new(2026, 11, 27),
+            }
+        );
+        assert_eq!(
+            zostal.notatka.as_deref(),
+            Some("na weekend\nBIEDRONKA 1234 39,99 PLN")
+        );
+        assert_eq!(zostal.wyciag.as_deref(), Some("ing-1"));
+        assert_eq!(laptop.mozliwe_duble(), vec![]);
+        // Nazwa z ręcznego wpisu nie jest zapamiętywana dla przyszłych wyciągów.
+        assert!(
+            !zmiany
+                .iter()
+                .any(|z| matches!(z, Zmiana::NazwaZBanku { .. }))
+        );
+    }
+
+    #[test]
+    fn ten_sam_bez_komentarza_recznego_zostawia_komentarz_wpisu_z_banku() {
+        let telefon = PlikUrzadzenia {
+            urzadzenie: "telefon".into(),
+            zmiany: vec![z_wyciagu("b1", "Biedronka", "mleko\nBIEDRONKA 1234", 1000)],
+        };
+        let mut laptop = Budzet::nowy("laptop", vec![telefon]);
+        laptop.dodaj_wpis(wpis(-40, "biedra", "Jedzenie"), Czas(2000));
+        let dubel = laptop.mozliwe_duble()[0].clone();
+        laptop.ten_sam(&dubel, Czas(3000)).unwrap();
+        assert_eq!(
+            laptop.wpisy()[0].notatka.as_deref(),
+            Some("mleko\nBIEDRONKA 1234")
+        );
+    }
+
+    #[test]
+    fn cofniecie_ten_sam_przywraca_oba_wpisy_jak_byly() {
+        let (mut laptop, dubel) = para_do_polaczenia();
+        let przed = laptop.wpisy().to_vec();
+        let (_, decyzja) = laptop.ten_sam(&dubel, Czas(3000)).unwrap();
+        let zmiany = laptop.cofnij_decyzje(&decyzja, Czas(4000));
+        assert!(!zmiany.is_empty());
+        assert_eq!(laptop.wpisy(), &przed[..]);
+        assert_eq!(laptop.mozliwe_duble(), vec![dubel]);
+    }
+
+    #[test]
+    fn cofniecie_roznych_przez_decyzje() {
+        let (mut laptop, dubel) = para_do_polaczenia();
+        let (_, decyzja) = laptop.rozne(&dubel, Czas(3000));
+        assert_eq!(laptop.mozliwe_duble(), vec![]);
+        laptop.cofnij_decyzje(&decyzja, Czas(4000));
+        assert_eq!(laptop.mozliwe_duble(), vec![dubel]);
+    }
+
+    #[test]
+    fn ten_sam_dla_nieistniejacej_pary_nic_nie_robi() {
+        let (mut laptop, _) = para_do_polaczenia();
+        assert_eq!(laptop.ten_sam(&para("nie-ma", "b1"), Czas(3000)), None);
+        assert_eq!(laptop.wpisy().len(), 2);
+    }
+
+    #[test]
+    fn ten_sam_z_innego_urzadzenia_tez_laczy() {
+        let (mut laptop, dubel) = para_do_polaczenia();
+        let (mut zmiany, _) = laptop.clone().ten_sam(&dubel, Czas(3000)).unwrap();
+        let telefon = &mut laptop
+            .pliki
+            .iter()
+            .find(|plik| plik.urzadzenie == "telefon")
+            .unwrap()
+            .clone();
+        telefon.zmiany.append(&mut zmiany);
+        assert!(laptop.odswiez(vec![telefon.clone()]));
+        assert_eq!(laptop.wpisy().len(), 1);
         assert_eq!(laptop.mozliwe_duble(), vec![]);
     }
 
