@@ -21,3 +21,4 @@ Rzeczy, których testy i zrzuty na komputerze nie pokażą. Potwierdzone usuwamy
 - Słupki przy 6 i więcej kategoriach – czy nazwy pod słupkami się mieszczą (2026-12-05 sprawdzone przy 4: mieszczą się).
 - „Podsumowanie” w pasku zakładek mieści się na styk (zaznaczone, pogrubione); przy większej czcionce systemowej może się nie zmieścić.
 - Przegląd dubli: „Ten sam” na telefonie (2026-12-05 sprawdzone pasek, panel bez przewijania, „Różne” z „Cofnij” i „Wstecz” chowające panel; „Ten sam” pominięte, bo połączyłoby prawdziwe wpisy).
+- Panel „+”: przycisk „Zapisz” nad „Wczytaj wyciąg z banku” z otwartą klawiaturą – czy jest widoczny i zapisuje (2026-12-05 sprawdzone tylko na zrzutach; na telefonie dotknięcie „+” zablokował filtr uprawnień Claude'a). Szczegóły z „Największych wydatków” i komentarze na liście sprawdzone na telefonie tego dnia.
