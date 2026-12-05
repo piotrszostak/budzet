@@ -42,3 +42,5 @@ key.properties
 /.claude/routines
 /.claude/scheduled_tasks.json
 /.claude/workflows
+# Kopia zapasowa ogólnych skilli (są w ~/.claude/skills) – tylko na dysku, nie w gicie.
+/.claude/skille-wylaczone/
