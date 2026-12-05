@@ -300,3 +300,11 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 - **Dotknięcie wydatku w „Największych wydatkach” albo w panelu dnia otwiera szczegóły bez edycji:** ramka jak w przeglądzie dubli (nazwa, kategoria, dzień, kwota, komentarz, opis z banku) i „Zamknij”. Szczegóły z panelu dnia zastępują go, a po zamknięciu panel dnia wraca. Podświetlenie wiersza w panelu dnia ma zaokrąglone rogi jak w „Największych wydatkach” (wcześniej przewijana lista ucinała je na brzegach). *Odrzucone:* dwa panele jeden na drugim.
 - **Na liście wpisów własny komentarz szary, mniejszy, obok kategorii, ucięty wielokropkiem.** Pokazywany tylko komentarz wpisany przez użytkownika (także dopisany do wpisu z banku), nigdy opis z banku.
 - Ciemny pasek „Wczytano…” i komunikat o pliku, który nie jest wyciągiem, chowają się przy każdym otwartym panelu i wracają po jego zamknięciu, bo zasłaniały przyciski paneli (widać to było na zrzutach przy szczegółach). Zamyka to sprawę paska zasłaniającego dół panelu dnia i panelu „+”. (założenie)
+
+## 2026-12-05 – wypytanie o średnią dzienną i propozycje limitów
+
+- **Średnia dzienna wydatków w nagłówku karty „Wydatki dzień po dniu” (zakładka Podsumowanie): „średnio 302 zł/dzień”.** *Odrzucone:* w środku pierścienia (znika przy paskach i słupkach), osobna karta na górze (więcej przewijania).
+- **Średnia z oglądanego miesiąca: wydatki podzielone przez dni do dziś; miniony miesiąc – przez wszystkie jego dni; przyszły – bez średniej.** *Odrzucone:* ostatnie 3 pełne miesiące, obie liczby naraz.
+- **Propozycja limitu kategorii: średnia wydatków z 3 ostatnich pełnych miesięcy przed oglądanym, zaokrąglona w górę do 50 zł.** *Odrzucone:* ostatni pełny miesiąc, średnia minus 10%.
+- **Propozycje w panelu „Edytuj” limitów: szary dopisek „propozycja 950” przy kategorii; dotknięcie wpisuje kwotę do pola, zapis jak zwykle.** *Odrzucone:* karta z „Ustaw wszystkie”, propozycja tylko przy przekroczonych.
+- Średnia tylko z wydatków (bez wpływów), w pełnych złotych. Przy krótszej historii propozycja z tylu pełnych miesięcy, ile jest; bez pełnego miesiąca albo bez wydatków w kategorii – bez propozycji. Nic nie zmienia się samo; format pliku bez zmian. (założenie, potwierdzone streszczeniem)
