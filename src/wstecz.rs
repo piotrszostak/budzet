@@ -2,11 +2,11 @@
 //!
 //! Aktywność z szablonu dx (`WryActivity` z wry) na „Wstecz” cofa historię WebView,
 //! jeśli jest dokąd (`canGoBack` → `goBack`), a dopiero inaczej zamyka aplikację.
-//! Dlatego przy pojawieniu się zasłony panelu dokładamy wpis historii (`pushState`);
-//! „Wstecz” go zdejmuje (`popstate`), a my klikamy zasłonę – panel chowa się tak samo
-//! jak po dotknięciu zasłony (animacja z `chowanie.rs`). Gdy panel zniknie inaczej
-//! (zasłona, zapis, Escape), zdejmujemy wpis sami (`history.back`), ignorując ten jeden
-//! `popstate`. Panele rozpoznajemy po klasie `zaslona`, więc nowy panel z zasłoną
+//! Dlatego przy pojawieniu się zasłony panelu dokładamy wpis historii (`pushState`), po jednym
+//! na każdą otwartą warstwę; „Wstecz” zdejmuje jeden (`popstate`), a my klikamy najwyższą
+//! zasłonę – panel chowa się tak samo jak po dotknięciu zasłony (animacja z `chowanie.rs`).
+//! Gdy warstwa zniknie inaczej (zasłona, zapis, Escape), zdejmujemy nadmiarowe wpisy sami
+//! (`history.go`), ignorując ten `popstate`. Panele rozpoznajemy po klasie `zaslona`, więc nowy panel z zasłoną
 //! dostaje „Wstecz” bez zmian tutaj. Tak samo tryb zaznaczania wpisów: „Wstecz” klika „✕”
 //! w górnym pasku (po zamknięciu paneli nad nim).
 
@@ -15,26 +15,35 @@ use dioxus::prelude::*;
 const SKRYPT: &str = r#"
     if (window.__budzetWstecz) return true;
     window.__budzetWstecz = true;
-    let wpisWHistorii = false;
-    let ignorujPowrot = false;
+    // Jeden wpis historii na każdą otwartą warstwę (panel z zasłoną, tryb zaznaczania).
+    // Wpisy dokładamy od razu przy otwieraniu (dotknięcie): wpis dodany później, bez dotknięcia
+    // (np. po zamknięciu panelu nad zaznaczaniem), WebView pomija przy cofaniu i „Wstecz”
+    // zamykało aplikację.
+    let wpisy = 0;
+    let ignorujPowroty = 0;
     // Chowający się panel (klasa „zamyka”) już się nie liczy jako otwarty.
+    const warstwy = () => document.querySelectorAll('.zaslona:not(.zamyka)').length
+        + (document.querySelector('.zaznaczenie-zakoncz') ? 1 : 0);
     const sprawdz = () => {
-        const otwarty = document.querySelector('.zaslona:not(.zamyka), .zaznaczenie-zakoncz') !== null;
-        if (otwarty && !wpisWHistorii) {
+        const otwarte = warstwy();
+        while (wpisy < otwarte) {
             history.pushState({ panel: true }, '');
-            wpisWHistorii = true;
-        } else if (!otwarty && wpisWHistorii) {
-            wpisWHistorii = false;
-            ignorujPowrot = true;
-            history.back();
+            wpisy++;
+        }
+        if (wpisy > otwarte && ignorujPowroty === 0) {
+            const ile = wpisy - otwarte;
+            wpisy = otwarte;
+            ignorujPowroty = 1;
+            history.go(-ile);
         }
     };
     window.addEventListener('popstate', () => {
-        if (ignorujPowrot) {
-            ignorujPowrot = false;
+        if (ignorujPowroty > 0) {
+            ignorujPowroty--;
+            sprawdz();
             return;
         }
-        wpisWHistorii = false;
+        wpisy = Math.max(0, wpisy - 1);
         const zaslony = document.querySelectorAll('.zaslona:not(.zamyka)');
         const zakoncz = document.querySelector('.zaznaczenie-zakoncz');
         if (zaslony.length > 0) zaslony[zaslony.length - 1].click();

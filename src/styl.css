@@ -196,14 +196,14 @@ button.pastylka { border: none; font: inherit; font-size: 15px; cursor: pointer;
   cursor: pointer;
 }
 .folder:last-child { border-bottom: 0; }
-.folder:hover { background: var(--hover); }
+@media (hover: hover) { .folder:hover { background: var(--hover); } }
 .folder.wyzej { color: var(--szary); }
 
 /* Wczytanie wyciągu z banku: przycisk w panelu „+” i pasek z wynikiem. */
 .przycisk-wyciagu { display: block; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--linia); border-radius: 10px;
   text-align: center; font-size: 17px; color: var(--akcent); cursor: pointer;
   width: 100%; box-sizing: border-box; background: none; font-family: inherit; }
-.przycisk-wyciagu:hover { background: var(--hover); }
+@media (hover: hover) { .przycisk-wyciagu:hover { background: var(--hover); } }
 .przycisk-wyciagu input { display: none; }
 .pasek-wyciagu { position: absolute; left: 16px; right: 88px; bottom: 16px; display: flex; align-items: center; gap: 8px;
   padding: 10px 12px; border-radius: 12px; background: var(--tekst); color: var(--tlo); box-shadow: 0 4px 12px rgb(0 0 0 / .25); z-index: 1; }
@@ -218,6 +218,7 @@ button.pastylka { border: none; font: inherit; font-size: 15px; cursor: pointer;
   transition: background .2s; }
 /* Zamiast niebieskiego prostokąta przeglądarki: wiersz na chwilę lekko ciemnieje. */
 .wpis:active { background: var(--chip); transition: none; }
+/* Tło po najechaniu tylko przy myszy (`hover: hover`): na ekranie dotykowym zostawało po dotknięciu. */
 /* Zaznaczanie jak w poczcie: przytrzymanie wpisu bez zaznaczania tekstu i menu systemu. */
 .wpis { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .kratka { display: none; flex: none; width: 24px; height: 24px; align-items: center; justify-content: center; padding: 0;
@@ -230,7 +231,7 @@ button.pastylka { border: none; font: inherit; font-size: 15px; cursor: pointer;
 .zaznaczenie-liczba { flex: 1; white-space: nowrap; }
 .zaznaczenie-slowo { display: none; }
 .zaznaczenie button { background: none; border: none; font: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
-.zaznaczenie button:hover { background: var(--hover); }
+@media (hover: hover) { .zaznaczenie button:hover { background: var(--hover); } }
 .zaznaczenie-zakoncz { color: var(--szary); font-size: 22px; }
 .zaznaczenie-usun { color: var(--wydatek); }
 .zaznaczenie-akcja { color: var(--akcent); }
@@ -263,4 +264,4 @@ button.pastylka { border: none; font: inherit; font-size: 15px; cursor: pointer;
 .przyciski-wpisu .zapisz-wpis { flex: 1; margin-top: 0; }
 .usun-wpis { padding: 13px 18px; border: 1px solid var(--linia); border-radius: 12px; background: none;
   color: var(--wydatek); font: inherit; font-weight: 600; cursor: pointer; }
-.usun-wpis:hover { background: var(--hover); }
+@media (hover: hover) { .usun-wpis:hover { background: var(--hover); } }
