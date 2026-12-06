@@ -5,6 +5,7 @@
 //! i dokładna kwota w notatce. Id wpisu wynika z samej transakcji, więc ta sama transakcja
 //! wczytana na dwóch urządzeniach albo z dwóch nachodzących plików jest jednym wpisem.
 
+use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 
 use crate::budzet::Budzet;
@@ -50,6 +51,8 @@ const FORMY_PRAWNE_UCINAJACE: &[&str] = &[
 ];
 /// Formy prawne, po których bywa jeszcze nazwa sklepu („JMP S.A. BIEDRONKA”).
 const FORMY_PRAWNE_POMIJANE: &[&str] = &["sa", "s.a.", "s.a", "sc", "s.c.", "s.c"];
+/// Pierwsze słowo po gwiazdce, które mówi o usłudze, a nie o sprzedawcy („UBER *TRIP”).
+const USLUGI_PO_GWIAZDCE: &[&str] = &["trip", "eats"];
 /// Początek adresu – reszta to ulica, kod i miasto.
 const ADRESY: &[&str] = &["ul.", "ul", "al.", "os.", "pl."];
 /// Słowa bez znaczenia na końcu nazwy („LIDL SKLEP 123” → „Lidl”).
@@ -127,7 +130,10 @@ pub fn uprosc_nazwe(surowa: &str) -> String {
     let tekst = bez_posrednika_platnosci(tekst);
 
     let mut slowa: Vec<&str> = Vec::new();
+    // Słowo z cyfrą pominięte tuż przed bieżącym – nazwą, gdy dalej stoi forma prawna („P4 SP. Z O.O.”).
+    let mut pominiete_z_cyfra: Option<&str> = None;
     for slowo in tekst.split_whitespace() {
+        let poprzednie_z_cyfra = pominiete_z_cyfra.take();
         let male = slowo.to_lowercase();
         let male = bez_polskich_liter(&male);
         if ["-", "|", "/"].contains(&male.as_str()) {
@@ -149,13 +155,20 @@ pub fn uprosc_nazwe(surowa: &str) -> String {
         if slowo.chars().any(|znak| znak.is_ascii_digit()) {
             // Numer sklepu, kod, data albo kwota: dalej już tylko miejsce.
             if slowa.is_empty() {
+                if slowo.chars().any(char::is_alphabetic) {
+                    pominiete_z_cyfra = Some(slowo);
+                }
                 continue;
             }
             break;
         }
-        if FORMY_PRAWNE_UCINAJACE.contains(&male.as_str())
-            || (!slowa.is_empty() && MIASTA.contains(&male.as_str()))
-        {
+        if FORMY_PRAWNE_UCINAJACE.contains(&male.as_str()) {
+            if let (true, Some(nazwa)) = (slowa.is_empty(), poprzednie_z_cyfra) {
+                slowa.push(nazwa);
+            }
+            break;
+        }
+        if !slowa.is_empty() && MIASTA.contains(&male.as_str()) {
             break;
         }
         if FORMY_PRAWNE_POMIJANE.contains(&male.as_str()) || czy_skrot_z_kropkami(slowo) {
@@ -229,16 +242,23 @@ fn bez_przedrostka(tekst: &str) -> &str {
 }
 
 /// „PAYPAL *NETFLIX” → „NETFLIX”: jedno słowo przed gwiazdką to pośrednik płatności.
-fn bez_posrednika_platnosci(tekst: &str) -> &str {
+fn bez_posrednika_platnosci(tekst: &str) -> Cow<'_, str> {
     match tekst.split_once('*') {
         Some((przed, po))
             if !przed.trim().is_empty()
                 && przed.split_whitespace().count() == 1
                 && po.chars().any(char::is_alphabetic) =>
         {
-            po.trim_start_matches('*').trim()
+            let po = po.trim_start_matches('*').trim();
+            let pierwsze = po.split_whitespace().next().unwrap_or_default();
+            if USLUGI_PO_GWIAZDCE.contains(&pierwsze.to_lowercase().as_str()) {
+                // „UBER *TRIP”: po gwiazdce rodzaj usługi, sprzedawcą jest firma przed nią.
+                Cow::Owned(format!("{} {po}", przed.trim()))
+            } else {
+                Cow::Borrowed(po)
+            }
         }
-        _ => tekst,
+        _ => Cow::Borrowed(tekst),
     }
 }
 
@@ -681,6 +701,14 @@ mod tests {
             ("BOLT.EU/O/2611271234 Tallinn EE", "Bolt"),
             ("PAYPAL *NETFLIX 35314369001 LU", "Netflix"),
             ("SUMUP *KAWIARNIA ZIARNO WROCLAW", "Kawiarnia Ziarno"),
+            ("GOOGLE *YOUTUBE PREMIUM", "Youtube Premium"),
+            // Po gwiazdce rodzaj usługi, nie sprzedawca: firma zostaje.
+            ("UBER *TRIP", "Uber Trip"),
+            ("UBER *EATS", "Uber Eats"),
+            // Nazwa z cyfrą tuż przed formą prawną to cała nazwa.
+            ("P4 SP. Z O.O.", "P4"),
+            ("P4 SP. Z O.O. WARSZAWA", "P4"),
+            ("123 SP. Z O.O.", ""),
             (
                 "JAN TESTOWY UL. ZMYŚLONA 1/2 00-001 GDZIEKOLWIEK",
                 "Jan Testowy",
