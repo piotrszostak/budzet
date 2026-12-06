@@ -78,10 +78,19 @@ const GOTOWE_SLOWA: &[(&str, &str)] = &[
     ("wolt", "Kawiarnie"),
     ("uber eats", "Kawiarnie"),
     ("bolt food", "Kawiarnie"),
-    // Dom: budowlane, wyposażenie, elektronika, drogerie, zakupy w sieci, rachunki
+    // Dom: rachunki (też z tytułu przelewu), budowlane, wyposażenie, elektronika, drogerie,
+    // zakupy w sieci
     ("czynsz", "Dom"),
     ("ikea", "Dom"),
     ("prad", "Dom"),
+    ("gaz", "Dom"),
+    ("energia", "Dom"),
+    ("internet", "Dom"),
+    ("tauron", "Dom"),
+    ("pge", "Dom"),
+    ("enea", "Dom"),
+    ("energa", "Dom"),
+    ("pgnig", "Dom"),
     ("castorama", "Dom"),
     ("leroy merlin", "Dom"),
     ("obi", "Dom"),
@@ -123,6 +132,8 @@ const GOTOWE_SLOWA: &[(&str, &str)] = &[
     ("playstation", "Rozrywka"),
     // Wpływy
     ("wyplata", "Wypłata"),
+    ("wynagrodzenie", "Wypłata"),
+    ("pensja", "Wypłata"),
 ];
 
 /// Kategoria nazwy wpisu, np. „biedra” → „Jedzenie”; nieznana nazwa → „Bez kategorii”.
@@ -160,9 +171,18 @@ pub struct PamiecKategorii {
 impl PamiecKategorii {
     /// Najpierw zapamiętana poprawka dla tej nazwy, potem gotowe słowa.
     pub fn zgadnij(&self, nazwa: &str) -> String {
+        self.zgadnij_z_tytulem(nazwa, "")
+    }
+
+    /// Jak `zgadnij`, ale gdy nazwa nie ma ani poprawki, ani gotowego słowa, gotowe słowa
+    /// z tytułu przelewu („Czynsz listopad” → „Dom”). Poprawka na „Bez kategorii” zostaje.
+    pub fn zgadnij_z_tytulem(&self, nazwa: &str, tytul: &str) -> String {
         let kategoria = match self.poprawki.get(&klucz_nazwy(nazwa)) {
             Some(kategoria) => kategoria.as_str(),
-            None => zgadnij_kategorie(nazwa),
+            None => match zgadnij_kategorie(nazwa) {
+                BEZ_KATEGORII => zgadnij_kategorie(tytul),
+                z_nazwy => z_nazwy,
+            },
         };
         self.zestaw.docelowa(kategoria)
     }
@@ -347,5 +367,74 @@ mod tests {
     #[test]
     fn nieznana_nazwa_to_bez_kategorii() {
         assert_eq!(zgadnij_kategorie("paczkomat zwrot?"), "Bez kategorii");
+    }
+
+    // --- tytuł przelewu ---
+
+    #[test]
+    fn nazwa_bez_kategorii_zgadywana_z_tytulu() {
+        let pamiec = PamiecKategorii::default();
+        for (tytul, kategoria) in [
+            ("Czynsz listopad", "Dom"),
+            ("Wynagrodzenie za październik", "Wypłata"),
+            ("Wynagrodzenie netto za listopad", "Wypłata"),
+            ("Pensja 11/2026", "Wypłata"),
+            ("Opłata za gaz, faktura 123/2026", "Dom"),
+            ("Energia elektryczna 10.2026", "Dom"),
+            ("Abonament internet grudzień", "Dom"),
+            (
+                "Płatność BLIK 25.11.2026 Nr transakcji 11111111111 www.zabka.pl",
+                "Jedzenie",
+            ),
+        ] {
+            assert_eq!(
+                pamiec.zgadnij_z_tytulem("Jan Kowalski", tytul),
+                kategoria,
+                "{tytul}"
+            );
+        }
+    }
+
+    #[test]
+    fn tytul_karty_i_blik_bez_strony_nie_daje_kategorii() {
+        let pamiec = PamiecKategorii::default();
+        for tytul in [
+            "Płatność kartą 26.11.2026 Nr karty 4246xx1234",
+            "Płatność BLIK 25.11.2026 Nr transakcji 11111111111",
+            "Przelew na telefon BLIK",
+            "Card Payment",
+            "Kap.odsetek od lokat",
+            "",
+        ] {
+            assert_eq!(
+                pamiec.zgadnij_z_tytulem("Firma Krzak", tytul),
+                "Bez kategorii",
+                "{tytul}"
+            );
+        }
+    }
+
+    #[test]
+    fn kategoria_z_nazwy_wygrywa_z_tytulem() {
+        let pamiec = PamiecKategorii::default();
+        assert_eq!(
+            pamiec.zgadnij_z_tytulem("Orlen", "Czynsz listopad"),
+            "Transport"
+        );
+    }
+
+    #[test]
+    fn poprawka_dla_nazwy_wygrywa_z_tytulem_takze_bez_kategorii() {
+        let mut pamiec = PamiecKategorii::default();
+        pamiec.zapamietaj("Jan Kowalski", "Rozrywka");
+        assert_eq!(
+            pamiec.zgadnij_z_tytulem("Jan Kowalski", "Czynsz listopad"),
+            "Rozrywka"
+        );
+        pamiec.zapamietaj("Jan Kowalski", "Bez kategorii");
+        assert_eq!(
+            pamiec.zgadnij_z_tytulem("Jan Kowalski", "Czynsz listopad"),
+            "Bez kategorii"
+        );
     }
 }
