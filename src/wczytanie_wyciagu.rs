@@ -830,7 +830,7 @@ mod tests {
             .collect();
         assert_eq!(
             kategorie,
-            vec!["Wypłata", "Dom", "Bez kategorii", "Kawiarnie", "Transport"]
+            vec!["Wypłata", "Dom", "Bez kategorii", "Jedzenie", "Transport"]
         );
     }
 
