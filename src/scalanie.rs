@@ -12,6 +12,7 @@ use crate::kategorie::PamiecKategorii;
 use crate::limity::Limity;
 use crate::plik_danych::{Czas, WczytanyWyciag, Zmiana};
 use crate::szybki_wpis::Wpis;
+use crate::zestaw_kategorii::Kategorie;
 
 /// Zmiany odczytane z pliku jednego urządzenia.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -51,6 +52,7 @@ pub struct Dane {
     /// Wpisy z wyciągów usunięte pojedynczo – nie wracają z kolejnych wyciągów.
     /// Usunięte przez cofnięcie całego wyciągu tu nie trafiają: wrócą z ponownym wczytaniem.
     pub usuniete_z_wyciagow: HashSet<String>,
+    pub kategorie: Kategorie,
 }
 
 pub fn scal(pliki: &[PlikUrzadzenia]) -> Dane {
@@ -157,8 +159,19 @@ pub fn scal(pliki: &[PlikUrzadzenia]) -> Dane {
                     false => dane.rozne.insert(para),
                 };
             }
+            Zmiana::OpisKategorii { opis, .. } => dane.kategorie.opisz(opis.clone()),
+            Zmiana::UsunietaKategoria { id, cel, .. } => dane.kategorie.usun(id, cel),
+            Zmiana::KolejnoscKategorii { ids, .. } => dane.kategorie.ustaw_kolejnosc(ids.clone()),
         }
     }
+    // Usunięte kategorie: wpisy w kategorii docelowej, limity znikają, zgadywanie omija.
+    for zapisany in aktualne.values_mut().flatten() {
+        zapisany.wpis.kategoria = dane.kategorie.docelowa(&zapisany.wpis.kategoria);
+    }
+    dane.limity
+        .ustawione
+        .retain(|(_, _, kategoria), _| !dane.kategorie.czy_usunieta(kategoria));
+    dane.pamiec.ustaw_zestaw(dane.kategorie.clone());
     dane.usuniete_z_wyciagow = aktualne
         .iter()
         .filter(|(_, stan)| stan.is_none())
@@ -183,7 +196,10 @@ pub fn czas_zmiany(zmiana: &Zmiana) -> Czas {
         | Zmiana::PoprawkaKategorii { czas, .. }
         | Zmiana::Wyciag { czas, .. }
         | Zmiana::NazwaZBanku { czas, .. }
-        | Zmiana::Rozne { czas, .. } => *czas,
+        | Zmiana::Rozne { czas, .. }
+        | Zmiana::OpisKategorii { czas, .. }
+        | Zmiana::UsunietaKategoria { czas, .. }
+        | Zmiana::KolejnoscKategorii { czas, .. } => *czas,
     }
 }
 
@@ -522,5 +538,152 @@ mod tests {
             ],
         )]);
         assert_eq!(zmieniony.wpisy[0].wyciag, None);
+    }
+
+    fn opis(id: &str, nazwa: &str, czas: i64) -> Zmiana {
+        Zmiana::OpisKategorii {
+            opis: crate::zestaw_kategorii::OpisKategorii {
+                id: id.into(),
+                nazwa: nazwa.into(),
+                ikona: "paw-print".into(),
+                kolor: "turkus".into(),
+            },
+            czas: Czas(czas),
+        }
+    }
+
+    fn usunieta(id: &str, cel: &str, czas: i64) -> Zmiana {
+        Zmiana::UsunietaKategoria {
+            id: id.into(),
+            cel: cel.into(),
+            czas: Czas(czas),
+        }
+    }
+
+    fn kategorie_wpisow(dane: &Dane) -> Vec<&str> {
+        dane.wpisy
+            .iter()
+            .map(|zapisany| zapisany.wpis.kategoria.as_str())
+            .collect()
+    }
+
+    #[test]
+    fn wpisy_usunietej_kategorii_przechodza_do_celu_takze_dopisane_pozniej_gdzie_indziej() {
+        let dane = scal(&[
+            plik(
+                "laptop",
+                vec![
+                    wpis("l1", -39, "biedra", 100),
+                    usunieta("Jedzenie", "Dom", 200),
+                ],
+            ),
+            plik("telefon", vec![wpis("t1", -12, "lidl", 300)]),
+        ]);
+        assert_eq!(kategorie_wpisow(&dane), ["Dom", "Dom"]);
+        assert!(dane.kategorie.czy_usunieta("Jedzenie"));
+    }
+
+    #[test]
+    fn nowszy_opis_przywraca_kategorie_i_jej_wpisy() {
+        let dane = scal(&[
+            plik(
+                "laptop",
+                vec![
+                    wpis("l1", -39, "biedra", 100),
+                    usunieta("Jedzenie", "Dom", 200),
+                ],
+            ),
+            plik("telefon", vec![opis("Jedzenie", "Jedzenie", 300)]),
+        ]);
+        assert_eq!(kategorie_wpisow(&dane), ["Jedzenie"]);
+    }
+
+    #[test]
+    fn starszy_opis_nie_przywraca_usunietej() {
+        let dane = scal(&[
+            plik(
+                "laptop",
+                vec![
+                    wpis("l1", -39, "biedra", 100),
+                    usunieta("Jedzenie", "Dom", 300),
+                ],
+            ),
+            plik("telefon", vec![opis("Jedzenie", "Żarcie", 200)]),
+        ]);
+        assert_eq!(kategorie_wpisow(&dane), ["Dom"]);
+    }
+
+    #[test]
+    fn najnowszy_opis_kategorii_wygrywa() {
+        let dane = scal(&[
+            plik("laptop", vec![opis("Zwierzęta", "Zwierzaki", 300)]),
+            plik("telefon", vec![opis("Zwierzęta", "Zwierzęta", 200)]),
+        ]);
+        assert_eq!(dane.kategorie.opis("Zwierzęta").nazwa, "Zwierzaki");
+    }
+
+    #[test]
+    fn limit_usunietej_kategorii_znika_a_po_przywroceniu_wraca() {
+        let usunieta_teraz = scal(&[plik(
+            "laptop",
+            vec![
+                limit(11, "Kawiarnie", 100, 100),
+                usunieta("Kawiarnie", "Jedzenie", 200),
+            ],
+        )]);
+        assert_eq!(
+            usunieta_teraz
+                .limity
+                .na_miesiac(2026, 11)
+                .kwota("Kawiarnie"),
+            None
+        );
+        assert_eq!(
+            usunieta_teraz.limity.na_miesiac(2026, 11).kwota("Jedzenie"),
+            None
+        );
+        let przywrocona = scal(&[plik(
+            "laptop",
+            vec![
+                limit(11, "Kawiarnie", 100, 100),
+                usunieta("Kawiarnie", "Jedzenie", 200),
+                opis("Kawiarnie", "Kawiarnie", 300),
+            ],
+        )]);
+        assert_eq!(
+            przywrocona.limity.na_miesiac(2026, 11).kwota("Kawiarnie"),
+            Some(100)
+        );
+    }
+
+    #[test]
+    fn zgadywanie_omija_usunieta_kategorie() {
+        let dane = scal(&[plik(
+            "laptop",
+            vec![
+                Zmiana::PoprawkaKategorii {
+                    nazwa: "U Zdzicha".into(),
+                    kategoria: "Kawiarnie".into(),
+                    czas: Czas(100),
+                },
+                usunieta("Kawiarnie", "Jedzenie", 200),
+            ],
+        )]);
+        assert_eq!(dane.pamiec.zgadnij("u zdzicha"), "Jedzenie");
+        // gotowe słowo „kawa” też trafia do celu
+        assert_eq!(dane.pamiec.zgadnij("kawa"), "Jedzenie");
+    }
+
+    #[test]
+    fn najnowsza_kolejnosc_kategorii_wygrywa() {
+        let kolejnosc = |ids: &[&str], czas: i64| Zmiana::KolejnoscKategorii {
+            ids: ids.iter().map(|id| id.to_string()).collect(),
+            czas: Czas(czas),
+        };
+        let dane = scal(&[
+            plik("laptop", vec![kolejnosc(&["Dom"], 300)]),
+            plik("telefon", vec![kolejnosc(&["Zdrowie"], 200)]),
+        ]);
+        assert_eq!(dane.kategorie.lista()[0].nazwa, "Dom");
     }
 }

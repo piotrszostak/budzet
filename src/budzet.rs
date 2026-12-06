@@ -9,6 +9,7 @@ use crate::plik_danych::{Czas, WczytanyWyciag, Zmiana};
 use crate::scalanie::{Dane, PlikUrzadzenia, ZapisanyWpis, czas_zmiany, scal};
 use crate::szybki_wpis::Wpis;
 use crate::wczytanie_wyciagu::{komentarz_z_notatki, notatka_z_komentarzem, surowa_nazwa};
+use crate::zestaw_kategorii::{BladNazwy, Kategorie, OpisKategorii};
 
 /// Decyzja z przeglądu dubli z tym, co trzeba, żeby ją cofnąć.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -112,6 +113,94 @@ impl Budzet {
     /// Wczytane wyciągi, każdy raz; wycofany ma `liczba_wpisow` 0.
     pub fn wyciagi(&self) -> &[WczytanyWyciag] {
         &self.dane.wyciagi
+    }
+
+    pub fn kategorie(&self) -> &Kategorie {
+        &self.dane.kategorie
+    }
+
+    /// Nowa kategoria; zwraca zmiany i jej id.
+    pub fn dodaj_kategorie(
+        &mut self,
+        nazwa: &str,
+        ikona: &str,
+        kolor: &str,
+        teraz: Czas,
+    ) -> Result<(Vec<Zmiana>, String), BladNazwy> {
+        let nazwa = self.dane.kategorie.sprawdz_nazwe(nazwa, None)?;
+        let id = self.dane.kategorie.nowe_id(&nazwa);
+        let opis = OpisKategorii {
+            id: id.clone(),
+            nazwa,
+            ikona: ikona.to_string(),
+            kolor: kolor.to_string(),
+        };
+        Ok((self.zapisz_opis(opis, teraz), id))
+    }
+
+    /// Nowa nazwa, ikona i kolor kategorii; wpisy, limity i poprawki idą za nią same.
+    pub fn opisz_kategorie(
+        &mut self,
+        id: &str,
+        nazwa: &str,
+        ikona: &str,
+        kolor: &str,
+        teraz: Czas,
+    ) -> Result<Vec<Zmiana>, BladNazwy> {
+        let nazwa = self.dane.kategorie.sprawdz_nazwe(nazwa, Some(id))?;
+        let opis = OpisKategorii {
+            id: id.to_string(),
+            nazwa,
+            ikona: ikona.to_string(),
+            kolor: kolor.to_string(),
+        };
+        Ok(self.zapisz_opis(opis, teraz))
+    }
+
+    fn zapisz_opis(&mut self, opis: OpisKategorii, teraz: Czas) -> Vec<Zmiana> {
+        let czas = self.nastepny_czas(teraz);
+        self.zastosuj(vec![Zmiana::OpisKategorii { opis, czas }])
+    }
+
+    pub fn liczba_wpisow_kategorii(&self, id: &str) -> usize {
+        self.dane
+            .wpisy
+            .iter()
+            .filter(|zapisany| zapisany.wpis.kategoria == id)
+            .count()
+    }
+
+    /// Usuwa kategorię; jej wpisy przechodzą do `cel`, limit znika. Zwraca też opis
+    /// do „Cofnij”. `None` dla „Bez kategorii”, usuniętej albo przeniesienia do usuniętej.
+    pub fn usun_kategorie(
+        &mut self,
+        id: &str,
+        cel: &str,
+        teraz: Czas,
+    ) -> Option<(Vec<Zmiana>, OpisKategorii)> {
+        let kategorie = &self.dane.kategorie;
+        let istnieje = |id: &str| kategorie.lista().iter().any(|opis| opis.id == id);
+        if id == crate::kategorie::BEZ_KATEGORII || id == cel || !istnieje(id) || !istnieje(cel) {
+            return None;
+        }
+        let opis = kategorie.opis(id);
+        let czas = self.nastepny_czas(teraz);
+        let zmiany = self.zastosuj(vec![Zmiana::UsunietaKategoria {
+            id: id.to_string(),
+            cel: cel.to_string(),
+            czas,
+        }]);
+        Some((zmiany, opis))
+    }
+
+    /// „Cofnij” usunięcia: kategoria wraca z wpisami i limitem.
+    pub fn przywroc_kategorie(&mut self, opis: &OpisKategorii, teraz: Czas) -> Vec<Zmiana> {
+        self.zapisz_opis(opis.clone(), teraz)
+    }
+
+    pub fn ustaw_kolejnosc_kategorii(&mut self, ids: Vec<String>, teraz: Czas) -> Vec<Zmiana> {
+        let czas = self.nastepny_czas(teraz);
+        self.zastosuj(vec![Zmiana::KolejnoscKategorii { ids, czas }])
     }
 
     pub(crate) fn dane(&self) -> &Dane {
@@ -1305,5 +1394,164 @@ mod tests {
     fn odswiezenie_bez_zmian_w_folderze_nic_nie_zmienia() {
         let mut budzet = Budzet::nowy("pc", vec![plik("telefon", "t1", "zabka", 150)]);
         assert!(!budzet.odswiez(vec![plik("telefon", "t1", "zabka", 150)]));
+    }
+
+    fn nazwy_kategorii(budzet: &Budzet) -> Vec<String> {
+        budzet
+            .kategorie()
+            .lista()
+            .into_iter()
+            .map(|opis| opis.nazwa)
+            .collect()
+    }
+
+    #[test]
+    fn nowa_kategoria_trafia_do_pliku_i_listy() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        let (zmiany, id) = budzet
+            .dodaj_kategorie(" Zwierzęta ", "paw-print", "turkus", Czas(1000))
+            .unwrap();
+        assert_eq!(id, "Zwierzęta");
+        assert_eq!(
+            zmiany,
+            vec![Zmiana::OpisKategorii {
+                opis: OpisKategorii {
+                    id: "Zwierzęta".into(),
+                    nazwa: "Zwierzęta".into(),
+                    ikona: "paw-print".into(),
+                    kolor: "turkus".into(),
+                },
+                czas: Czas(1000),
+            }]
+        );
+        assert_eq!(nazwy_kategorii(&budzet)[7], "Zwierzęta");
+    }
+
+    #[test]
+    fn nowa_kategoria_z_zajeta_albo_pusta_nazwa_nic_nie_zapisuje() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        assert_eq!(
+            budzet.dodaj_kategorie("dom", "house", "braz", Czas(1000)),
+            Err(BladNazwy::Zajeta)
+        );
+        assert_eq!(
+            budzet.dodaj_kategorie(" ", "house", "braz", Czas(1000)),
+            Err(BladNazwy::Pusta)
+        );
+        assert_eq!(nazwy_kategorii(&budzet).len(), 8);
+    }
+
+    #[test]
+    fn zmiana_nazwy_kategorii_widoczna_przy_dawnych_wpisach() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        budzet.dodaj_wpis(wpis(-12, "kawa", "Kawiarnie"), Czas(1000));
+        let zmiany = budzet
+            .opisz_kategorie(
+                "Kawiarnie",
+                "Kawa i ciastko",
+                "coffee",
+                "turkus",
+                Czas(2000),
+            )
+            .unwrap();
+        assert_eq!(zmiany.len(), 1);
+        // wpis dalej ma id kategorii, a nazwa do pokazania jest nowa
+        assert_eq!(nazwy(&budzet), [("kawa", "Kawiarnie")]);
+        let opis = budzet.kategorie().opis("Kawiarnie");
+        assert_eq!(
+            (opis.nazwa.as_str(), opis.kolor.as_str()),
+            ("Kawa i ciastko", "turkus")
+        );
+    }
+
+    #[test]
+    fn zmiana_nazwy_na_zajeta_nic_nie_zapisuje() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        assert_eq!(
+            budzet.opisz_kategorie("Kawiarnie", "Jedzenie", "coffee", "pomar", Czas(2000)),
+            Err(BladNazwy::Zajeta)
+        );
+        // ta sama nazwa przy zmianie samego koloru jest w porządku
+        assert!(
+            budzet
+                .opisz_kategorie("Kawiarnie", "Kawiarnie", "coffee", "turkus", Czas(2000))
+                .is_ok()
+        );
+    }
+
+    #[test]
+    fn usuniecie_kategorii_przenosi_wpisy_a_cofniecie_je_przywraca() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        budzet.dodaj_wpis(wpis(-12, "kawa", "Kawiarnie"), Czas(1000));
+        budzet.dodaj_wpis(wpis(-39, "biedra", "Jedzenie"), Czas(1001));
+        budzet.ustaw_limit(2026, 11, "Kawiarnie", 100, Czas(1002));
+        assert_eq!(budzet.liczba_wpisow_kategorii("Kawiarnie"), 1);
+
+        let (zmiany, usunieta) = budzet
+            .usun_kategorie("Kawiarnie", "Jedzenie", Czas(2000))
+            .unwrap();
+        assert_eq!(
+            zmiany,
+            vec![Zmiana::UsunietaKategoria {
+                id: "Kawiarnie".into(),
+                cel: "Jedzenie".into(),
+                czas: Czas(2000),
+            }]
+        );
+        assert_eq!(
+            nazwy(&budzet),
+            [("kawa", "Jedzenie"), ("biedra", "Jedzenie")]
+        );
+        assert!(!nazwy_kategorii(&budzet).contains(&"Kawiarnie".to_string()));
+        assert_eq!(budzet.limity_na(2026, 11).kwota("Kawiarnie"), None);
+
+        budzet.przywroc_kategorie(&usunieta, Czas(3000));
+        assert_eq!(
+            nazwy(&budzet),
+            [("kawa", "Kawiarnie"), ("biedra", "Jedzenie")]
+        );
+        assert_eq!(nazwy_kategorii(&budzet)[3], "Kawiarnie");
+        assert_eq!(budzet.limity_na(2026, 11).kwota("Kawiarnie"), Some(100));
+    }
+
+    #[test]
+    fn nie_da_sie_usunac_bez_kategorii_ani_przeniesc_do_samej_siebie() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        assert!(
+            budzet
+                .usun_kategorie("Bez kategorii", "Dom", Czas(1))
+                .is_none()
+        );
+        assert!(budzet.usun_kategorie("Dom", "Dom", Czas(1)).is_none());
+        budzet.usun_kategorie("Kawiarnie", "Dom", Czas(2)).unwrap();
+        assert!(budzet.usun_kategorie("Kawiarnie", "Dom", Czas(3)).is_none());
+        assert!(budzet.usun_kategorie("Dom", "Kawiarnie", Czas(4)).is_none());
+    }
+
+    #[test]
+    fn nowe_wpisy_ze_slowa_usunietej_kategorii_trafiaja_do_celu() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        budzet
+            .usun_kategorie("Kawiarnie", "Jedzenie", Czas(1))
+            .unwrap();
+        assert_eq!(budzet.pamiec().zgadnij("kawa"), "Jedzenie");
+    }
+
+    #[test]
+    fn kolejnosc_kategorii_zapisana() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        let zmiany =
+            budzet.ustaw_kolejnosc_kategorii(vec!["Dom".into(), "Jedzenie".into()], Czas(5));
+        assert_eq!(
+            zmiany,
+            vec![Zmiana::KolejnoscKategorii {
+                ids: vec!["Dom".into(), "Jedzenie".into()],
+                czas: Czas(5),
+            }]
+        );
+        assert_eq!(
+            nazwy_kategorii(&budzet)[..3],
+            ["Dom", "Jedzenie", "Transport"]
+        );
     }
 }

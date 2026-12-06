@@ -28,15 +28,28 @@
 //! rozne a7f3 w1 cofniete @2026-11-28T16:06:00.000Z
 //! ```
 //!
+//! Wersja 4 dokłada własne kategorie: opis (id, nazwa, ikona, kolor), usunięcie
+//! z kategorią, do której przechodzą wpisy, i kolejność. Wpisy, limity i poprawki
+//! trzymają id kategorii – dla gotowej to jej pierwotna nazwa:
+//!
+//! ```text
+//! budzet 4
+//! kategoria-opis "Zwierzęta" "Zwierzęta" paw-print turkus @2026-11-28T14:00:00.000Z
+//! kategoria-opis "Kawiarnie" "Kawa" coffee pomar @2026-11-28T14:01:00.000Z
+//! kategoria-usunieta "Rozrywka" "Bez kategorii" @2026-11-28T14:02:00.000Z
+//! kolejnosc-kategorii "Zwierzęta" "Jedzenie" @2026-11-28T14:04:00.000Z
+//! ```
+//!
 //! Każda linijka kończy się czasem zmiany (UTC), po którym przy łączeniu plików
 //! z kilku urządzeń wygrywa późniejsza zmiana. Puste linijki i `#` są pomijane.
 
 use crate::data::{Data, dni_w_miesiacu};
 use crate::szybki_wpis::Wpis;
 use crate::wyciag::Bank;
+use crate::zestaw_kategorii::OpisKategorii;
 
 /// Najnowsza wersja formatu, którą aplikacja umie czytać i zapisywać.
-pub const WERSJA: u32 = 3;
+pub const WERSJA: u32 = 4;
 
 /// Wersja zapisywana w nowym pliku, dopóki nie ma w nim linijek z nowszej wersji.
 pub const WERSJA_PODSTAWOWA: u32 = 1;
@@ -96,6 +109,22 @@ pub enum Zmiana {
         reczny: String,
         z_wyciagu: String,
         cofniete: bool,
+        czas: Czas,
+    },
+    /// Nowa albo zmieniona kategoria; przywraca usuniętą (wersja 4).
+    OpisKategorii {
+        opis: OpisKategorii,
+        czas: Czas,
+    },
+    /// Usunięta kategoria; jej wpisy przechodzą do `cel` (wersja 4).
+    UsunietaKategoria {
+        id: String,
+        cel: String,
+        czas: Czas,
+    },
+    /// Kolejność kategorii ustawiona przez użytkownika (wersja 4).
+    KolejnoscKategorii {
+        ids: Vec<String>,
         czas: Czas,
     },
 }
@@ -160,6 +189,9 @@ pub fn wymagana_wersja(zmiany: &[Zmiana]) -> u32 {
             | Zmiana::Wyciag { .. }
             | Zmiana::NazwaZBanku { .. } => 2,
             Zmiana::Rozne { .. } => 3,
+            Zmiana::OpisKategorii { .. }
+            | Zmiana::UsunietaKategoria { .. }
+            | Zmiana::KolejnoscKategorii { .. } => 4,
             Zmiana::Wpis { wyciag: None, .. }
             | Zmiana::Usuniecie { .. }
             | Zmiana::Limit { .. }
@@ -247,6 +279,28 @@ pub fn linijka(zmiana: &Zmiana) -> String {
                 false => String::new(),
             };
             format!("rozne {reczny} {z_wyciagu}{cofniecie} @{}", czas.tekst())
+        }
+        Zmiana::OpisKategorii { opis, czas } => format!(
+            "kategoria-opis {} {} {} {} @{}",
+            w_cudzyslowie(&opis.id),
+            w_cudzyslowie(&opis.nazwa),
+            opis.ikona,
+            opis.kolor,
+            czas.tekst()
+        ),
+        Zmiana::UsunietaKategoria { id, cel, czas } => format!(
+            "kategoria-usunieta {} {} @{}",
+            w_cudzyslowie(id),
+            w_cudzyslowie(cel),
+            czas.tekst()
+        ),
+        Zmiana::KolejnoscKategorii { ids, czas } => {
+            let mut tekst = "kolejnosc-kategorii".to_string();
+            for id in ids {
+                tekst.push(' ');
+                tekst.push_str(&w_cudzyslowie(id));
+            }
+            format!("{tekst} @{}", czas.tekst())
         }
     }
 }
@@ -389,6 +443,24 @@ fn odczytaj_linijke(tresc: &str) -> Option<Zmiana> {
                 czas,
             }
         }
+        "kategoria-opis" => Zmiana::OpisKategorii {
+            opis: OpisKategorii {
+                id: niepusty_tekst(pola.next()?)?,
+                nazwa: niepusty_tekst(pola.next()?)?,
+                ikona: nazwa_wygladu(pola.next()?)?,
+                kolor: nazwa_wygladu(pola.next()?)?,
+            },
+            czas,
+        },
+        "kategoria-usunieta" => Zmiana::UsunietaKategoria {
+            id: niepusty_tekst(pola.next()?)?,
+            cel: niepusty_tekst(pola.next()?)?,
+            czas,
+        },
+        "kolejnosc-kategorii" => Zmiana::KolejnoscKategorii {
+            ids: pola.by_ref().map(niepusty_tekst).collect::<Option<_>>()?,
+            czas,
+        },
         "nazwa-z-banku" => Zmiana::NazwaZBanku {
             surowa: tekst(pola.next()?)?,
             nazwa: tekst(pola.next()?)?,
@@ -406,6 +478,20 @@ fn odczytaj_linijke(tresc: &str) -> Option<Zmiana> {
 fn znacznik_wyciagu(pole: Pole) -> Option<String> {
     let id = slowo(pole)?.strip_prefix(ZNACZNIK_WYCIAGU)?.to_string();
     (!id.is_empty()).then_some(id)
+}
+
+fn niepusty_tekst(pole: Pole) -> Option<String> {
+    tekst(pole).filter(|tekst| !tekst.is_empty())
+}
+
+/// Nazwa ikony albo koloru: małe litery, cyfry i myślniki, np. „paw-print”.
+fn nazwa_wygladu(pole: Pole) -> Option<String> {
+    slowo(pole).filter(|slowo| {
+        !slowo.is_empty()
+            && slowo
+                .bytes()
+                .all(|znak| znak.is_ascii_lowercase() || znak.is_ascii_digit() || znak == b'-')
+    })
 }
 
 fn slowo(pole: Pole) -> Option<String> {
@@ -1096,7 +1182,8 @@ kategoria "biedra" "Jedzenie" @2026-11-28T14:06:00.000Z
             odczytaj("wpis a1 2026-11-28 -39 \"b\" \"Jedzenie\" @2026-11-28T14:03:05.120Z\n"),
             Err(BladPliku::BrakNaglowka)
         );
-        assert_eq!(odczytaj("budzet 4\n"), Err(BladPliku::NowszaWersja(4)));
+        assert_eq!(odczytaj("budzet 5\n"), Err(BladPliku::NowszaWersja(5)));
+        assert_eq!(odczytaj("budzet 4\n"), Ok(OdczytanyPlik::default()));
         assert_eq!(odczytaj("budzet 3\n"), Ok(OdczytanyPlik::default()));
         assert_eq!(odczytaj("budzet 2\n"), Ok(OdczytanyPlik::default()));
         assert_eq!(odczytaj("budzet 1\n"), Ok(OdczytanyPlik::default()));
@@ -1114,6 +1201,129 @@ kategoria "biedra" "Jedzenie" @2026-11-28T14:06:00.000Z
         assert_eq!(
             odczyt.bledne.iter().map(|b| b.numer).collect::<Vec<_>>(),
             vec![2, 3, 4, 5]
+        );
+    }
+
+    fn opis_zwierzat() -> OpisKategorii {
+        OpisKategorii {
+            id: "Zwierzęta".into(),
+            nazwa: "Zwierzaki \"moje\"".into(),
+            ikona: "paw-print".into(),
+            kolor: "turkus".into(),
+        }
+    }
+
+    #[test]
+    fn linijki_kategorii_wersji_4() {
+        let opis = Zmiana::OpisKategorii {
+            opis: opis_zwierzat(),
+            czas: CZAS,
+        };
+        let usunieta = Zmiana::UsunietaKategoria {
+            id: "Kawiarnie".into(),
+            cel: "Jedzenie".into(),
+            czas: CZAS,
+        };
+        let kolejnosc = Zmiana::KolejnoscKategorii {
+            ids: vec!["Zwierzęta".into(), "Dom".into()],
+            czas: CZAS,
+        };
+        assert_eq!(
+            linijka(&opis),
+            r#"kategoria-opis "Zwierzęta" "Zwierzaki \"moje\"" paw-print turkus @2026-11-28T14:03:05.120Z"#
+        );
+        assert_eq!(
+            linijka(&usunieta),
+            r#"kategoria-usunieta "Kawiarnie" "Jedzenie" @2026-11-28T14:03:05.120Z"#
+        );
+        assert_eq!(
+            linijka(&kolejnosc),
+            r#"kolejnosc-kategorii "Zwierzęta" "Dom" @2026-11-28T14:03:05.120Z"#
+        );
+        for zmiana in [&opis, &usunieta, &kolejnosc] {
+            assert_eq!(wymagana_wersja(std::slice::from_ref(zmiana)), 4);
+        }
+        let plik = format!(
+            "budzet 4\n{}\n{}\n{}\n",
+            linijka(&opis),
+            linijka(&usunieta),
+            linijka(&kolejnosc)
+        );
+        assert_eq!(
+            odczytaj(&plik).unwrap().zmiany,
+            vec![opis, usunieta, kolejnosc]
+        );
+    }
+
+    #[test]
+    fn bledne_linijki_kategorii() {
+        let plik = r#"budzet 4
+kategoria-opis "Zwierzęta" "Zwierzęta" paw-print @2026-11-28T14:03:05.120Z
+kategoria-opis "Zwierzęta" "Zwierzęta" "paw-print" turkus @2026-11-28T14:03:05.120Z
+kategoria-opis "Zwierzęta" "Zwierzęta" paw-print turkus nadmiar @2026-11-28T14:03:05.120Z
+kategoria-opis "" "Zwierzęta" paw-print turkus @2026-11-28T14:03:05.120Z
+kategoria-usunieta "Kawiarnie" @2026-11-28T14:03:05.120Z
+kategoria-usunieta Kawiarnie "Jedzenie" @2026-11-28T14:03:05.120Z
+kolejnosc-kategorii Dom @2026-11-28T14:03:05.120Z
+"#;
+        let odczyt = odczytaj(plik).unwrap();
+        assert!(odczyt.zmiany.is_empty(), "{:?}", odczyt.zmiany);
+        assert_eq!(
+            odczyt.bledne.iter().map(|b| b.numer).collect::<Vec<_>>(),
+            vec![2, 3, 4, 5, 6, 7, 8]
+        );
+    }
+
+    #[test]
+    fn kategorie_w_pliku_wersji_3_sa_bledne() {
+        let plik =
+            "budzet 3\nkategoria-usunieta \"Kawiarnie\" \"Jedzenie\" @2026-11-28T14:03:05.120Z\n";
+        let odczyt = odczytaj(plik).unwrap();
+        assert!(odczyt.zmiany.is_empty());
+        assert_eq!(odczyt.bledne.len(), 1);
+    }
+
+    /// Stały przykład pliku w wersji 4: ten tekst musi się zawsze wczytywać tak samo.
+    const PRZYKLAD_WERSJI_4: &str = r#"budzet 4
+# wersja 4: własne kategorie
+wpis a7f3 2026-11-28 -39 "karma" "Zwierzęta" @2026-11-28T14:03:05.120Z
+kategoria-opis "Zwierzęta" "Zwierzęta" paw-print turkus @2026-11-28T14:00:00.000Z
+kategoria-opis "Kawiarnie" "Kawa" coffee pomar @2026-11-28T14:01:00.000Z
+kategoria-usunieta "Rozrywka" "Bez kategorii" @2026-11-28T14:02:00.000Z
+kolejnosc-kategorii "Zwierzęta" "Jedzenie" @2026-11-28T14:04:00.000Z
+"#;
+
+    #[test]
+    fn staly_przyklad_wersji_4() {
+        let odczyt = odczytaj(PRZYKLAD_WERSJI_4).unwrap();
+        assert!(odczyt.bledne.is_empty(), "{:?}", odczyt.bledne);
+        assert_eq!(odczyt.zmiany.len(), 5);
+        assert_eq!(
+            odczyt.zmiany[2],
+            Zmiana::OpisKategorii {
+                opis: OpisKategorii {
+                    id: "Kawiarnie".into(),
+                    nazwa: "Kawa".into(),
+                    ikona: "coffee".into(),
+                    kolor: "pomar".into(),
+                },
+                czas: Czas::z_tekstu("2026-11-28T14:01:00.000Z").unwrap(),
+            }
+        );
+        assert_eq!(
+            odczyt.zmiany[3],
+            Zmiana::UsunietaKategoria {
+                id: "Rozrywka".into(),
+                cel: "Bez kategorii".into(),
+                czas: Czas::z_tekstu("2026-11-28T14:02:00.000Z").unwrap(),
+            }
+        );
+        assert_eq!(
+            odczyt.zmiany[4],
+            Zmiana::KolejnoscKategorii {
+                ids: vec!["Zwierzęta".into(), "Jedzenie".into()],
+                czas: Czas::z_tekstu("2026-11-28T14:04:00.000Z").unwrap(),
+            }
         );
     }
 }

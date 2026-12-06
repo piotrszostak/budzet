@@ -2,6 +2,8 @@
 
 use std::collections::HashMap;
 
+use crate::zestaw_kategorii::Kategorie;
+
 pub const BEZ_KATEGORII: &str = "Bez kategorii";
 
 /// Gotowy zestaw w kolejności pokazywanej przy wyborze kategorii.
@@ -56,15 +58,22 @@ pub fn zgadnij_kategorie(nazwa: &str) -> &'static str {
 pub struct PamiecKategorii {
     /// Klucz: nazwa bez wielkich liter, polskich znaków i spacji na brzegach.
     poprawki: HashMap<String, String>,
+    /// Zestaw kategorii, żeby zgadywanie omijało usunięte (wpisy idą do ich celu).
+    zestaw: Kategorie,
 }
 
 impl PamiecKategorii {
     /// Najpierw zapamiętana poprawka dla tej nazwy, potem gotowe słowa.
     pub fn zgadnij(&self, nazwa: &str) -> String {
-        match self.poprawki.get(&klucz_nazwy(nazwa)) {
-            Some(kategoria) => kategoria.clone(),
-            None => zgadnij_kategorie(nazwa).to_string(),
-        }
+        let kategoria = match self.poprawki.get(&klucz_nazwy(nazwa)) {
+            Some(kategoria) => kategoria.as_str(),
+            None => zgadnij_kategorie(nazwa),
+        };
+        self.zestaw.docelowa(kategoria)
+    }
+
+    pub fn ustaw_zestaw(&mut self, zestaw: Kategorie) {
+        self.zestaw = zestaw;
     }
 
     pub fn zapamietaj(&mut self, nazwa: &str, kategoria: &str) {
