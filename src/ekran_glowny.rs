@@ -799,6 +799,9 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                             zamyka: zamyka_kategorie(),
                             on_otworz: move |id: String| okno_kategorii.set(Some(OknoKategorii::Lista(Some(NadLista::Jedna(id))))),
                             on_nowa: move |_| okno_kategorii.set(Some(OknoKategorii::Lista(Some(NadLista::Nowa)))),
+                            on_kolejnosc: move |ids: Vec<String>| {
+                                wykonaj(budzet, folder, komunikaty, move |budzet, czas| budzet.ustaw_kolejnosc_kategorii(ids, czas));
+                            },
                             on_zamknij: move |_| schowaj(zamyka_kategorie, move || okno_kategorii.set(None)),
                         }
                         if let Some(nad) = nad {

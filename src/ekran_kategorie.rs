@@ -222,17 +222,103 @@ pub fn PanelKategorii(
     }
 }
 
-/// „Edytuj kategorie”: kategorie w kolejności wyboru; dotknięcie otwiera panel kategorii.
-/// „Bez kategorii” stoi na końcu bez zmian.
+/// Przeciąganie wierszy listy kategorii za uchwyt ≡ (palec i mysz). Ruch liczy skrypt
+/// (zdarzenia ruchu nie idą do Rusta – na telefonie by zacinało); po puszczeniu wysyła
+/// nową kolejność id, a przesunięcia znikają, gdy lista przerysuje się w nowej kolejności.
+const PRZECIAGANIE: &str = r#"
+    const wiersze = () => [...document.querySelectorAll('.kat-lista [data-id]')];
+    let stan = null;
+    const wyczysc = (lista) => {
+        const pojemnik = document.querySelector('.kat-lista');
+        if (pojemnik) pojemnik.classList.add('bez-animacji');
+        for (const w of lista) w.style.transform = '';
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (pojemnik) pojemnik.classList.remove('bez-animacji');
+        }));
+    };
+    // Przesunięcia zostają, aż lista przerysuje się w nowej kolejności (najdłużej 0,5 s).
+    const czekaj = (ids, lista, od) => {
+        const teraz = JSON.stringify(wiersze().map((w) => w.dataset.id));
+        if (teraz === JSON.stringify(ids) || performance.now() - od > 500) wyczysc(lista);
+        else requestAnimationFrame(() => czekaj(ids, lista, od));
+    };
+    const nadol = (e) => {
+        const uchwyt = e.target.closest('.kat-uchwyt');
+        if (!uchwyt) return;
+        const wiersz = uchwyt.closest('[data-id]');
+        const lista = wiersze();
+        const start = lista.indexOf(wiersz);
+        if (start < 0) return;
+        e.preventDefault();
+        uchwyt.setPointerCapture(e.pointerId);
+        stan = { wiersz, lista, start, cel: start, y: e.clientY, id: e.pointerId,
+            wysokosc: wiersz.getBoundingClientRect().height };
+        wiersz.classList.add('przeciagany');
+    };
+    const ruch = (e) => {
+        if (!stan || e.pointerId !== stan.id) return;
+        e.preventDefault();
+        const { lista, start, wysokosc, wiersz } = stan;
+        const dy = e.clientY - stan.y;
+        const cel = Math.max(0, Math.min(lista.length - 1, start + Math.round(dy / wysokosc)));
+        wiersz.style.transform = `translateY(${dy}px)`;
+        if (cel === stan.cel) return;
+        stan.cel = cel;
+        lista.forEach((w, i) => {
+            if (w === wiersz) return;
+            let o = 0;
+            if (start < cel && i > start && i <= cel) o = -wysokosc;
+            if (start > cel && i < start && i >= cel) o = wysokosc;
+            w.style.transform = o ? `translateY(${o}px)` : '';
+        });
+    };
+    const koniec = (e) => {
+        if (!stan || e.pointerId !== stan.id) return;
+        const { lista, start, cel, wiersz } = stan;
+        stan = null;
+        wiersz.classList.remove('przeciagany');
+        if (cel === start) {
+            wyczysc(lista);
+            return;
+        }
+        const ids = lista.map((w) => w.dataset.id);
+        const [id] = ids.splice(start, 1);
+        ids.splice(cel, 0, id);
+        dioxus.send(ids);
+        czekaj(ids, lista, performance.now());
+    };
+    if (window.__budzetPrzeciaganieSprzatnij) window.__budzetPrzeciaganieSprzatnij();
+    const opcje = { capture: true, passive: false };
+    const nasluchy = [['pointerdown', nadol], ['pointermove', ruch], ['pointerup', koniec],
+        ['pointercancel', koniec]];
+    for (const [nazwa, f] of nasluchy) window.addEventListener(nazwa, f, opcje);
+    window.__budzetPrzeciaganieSprzatnij = () => {
+        for (const [nazwa, f] of nasluchy) window.removeEventListener(nazwa, f, opcje);
+    };
+    await new Promise(() => {});
+"#;
+
+/// „Edytuj kategorie”: kategorie w kolejności wyboru; dotknięcie otwiera panel kategorii,
+/// uchwyt ≡ zmienia kolejność. „Bez kategorii” stoi na końcu bez zmian.
 #[component]
 pub fn PanelListyKategorii(
     /// Panel właśnie się chowa (animacja).
     zamyka: bool,
     on_otworz: EventHandler<String>,
     on_nowa: EventHandler<()>,
+    /// Nowa kolejność id kategorii (bez „Bez kategorii”) po przeciągnięciu.
+    on_kolejnosc: EventHandler<Vec<String>>,
     on_zamknij: EventHandler<()>,
 ) -> Element {
     let zestaw = use_context::<ZestawKategorii>();
+    use_hook(move || {
+        let mut skrypt = document::eval(PRZECIAGANIE);
+        spawn(async move {
+            while let Ok(ids) = skrypt.recv::<Vec<String>>().await {
+                on_kolejnosc.call(ids);
+            }
+        });
+    });
     let lista = zestaw.read().lista();
     rsx! {
         div {
@@ -253,22 +339,27 @@ pub fn PanelListyKategorii(
             div { class: "kat-lista",
                 for opis in lista {
                     if opis.id == BEZ_KATEGORII {
-                        div { key: "{opis.id}", class: "kat-wiersz kat-stala",
-                            span { class: "kat-kolko", style: zmienne_koloru(&opis.kolor),
-                                span { class: "ik", "aria-hidden": "true", dangerous_inner_html: ikona_svg(&opis.ikona) }
+                        div { key: "{opis.id}", class: "kat-ramka",
+                            span { class: "kat-uchwyt-miejsce" }
+                            div { class: "kat-wiersz kat-stala",
+                                span { class: "kat-kolko", style: zmienne_koloru(&opis.kolor),
+                                    span { class: "ik", "aria-hidden": "true", dangerous_inner_html: ikona_svg(&opis.ikona) }
+                                }
+                                span { class: "kat-nazwa", "{opis.nazwa}" }
                             }
-                            span { class: "kat-nazwa", "{opis.nazwa}" }
                         }
                     } else {
-                        button {
-                            key: "{opis.id}",
-                            class: "kat-wiersz",
-                            onclick: move |_| on_otworz.call(opis.id.clone()),
-                            span { class: "kat-kolko", style: zmienne_koloru(&opis.kolor),
-                                span { class: "ik", "aria-hidden": "true", dangerous_inner_html: ikona_svg(&opis.ikona) }
+                        div { key: "{opis.id}", class: "kat-ramka", "data-id": "{opis.id}",
+                            span { class: "kat-uchwyt", title: "Przeciągnij, żeby zmienić kolejność", "aria-hidden": "true", "≡" }
+                            button {
+                                class: "kat-wiersz",
+                                onclick: move |_| on_otworz.call(opis.id.clone()),
+                                span { class: "kat-kolko", style: zmienne_koloru(&opis.kolor),
+                                    span { class: "ik", "aria-hidden": "true", dangerous_inner_html: ikona_svg(&opis.ikona) }
+                                }
+                                span { class: "kat-nazwa", "{opis.nazwa}" }
+                                span { class: "kat-strzalka", "aria-hidden": "true", "›" }
                             }
-                            span { class: "kat-nazwa", "{opis.nazwa}" }
-                            span { class: "kat-strzalka", "aria-hidden": "true", "›" }
                         }
                     }
                 }

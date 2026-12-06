@@ -247,6 +247,14 @@ scenariusz() {
     kliknij 70 567 && kliknij 233 762 && sleep 0.5
     kliknij 187 150 && sleep 0.5 && zrzut telefon-kategoria-usunieta
     kliknij 211 755 && zrzut telefon-kategoria-przywrocona
+    # Przeciąganie uchwytem ≡ (x≈26): „Zwierzęta” (y≈646) na górę listy (y≈283).
+    kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
+    wpisz "6, xyz" && kliknij 140 647 && kliknij 92 647 && sleep 0.5
+    xdotool mousemove --window "$OKNO" 26 646 mousedown 1 && sleep 0.2
+    xdotool mousemove --window "$OKNO" 26 560 && sleep 0.1
+    xdotool mousemove --window "$OKNO" 26 420 && sleep 0.3 && zrzut telefon-kategorie-przeciaganie
+    xdotool mousemove --window "$OKNO" 26 290 mouseup 1 && sleep 0.8 && zrzut telefon-kategorie-po-przeciagnieciu
+    ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-kategorie-po-przeciagnieciu
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
     zamknij_program

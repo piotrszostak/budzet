@@ -21,6 +21,15 @@
 
 /* „Edytuj kategorie”: wiersze z kółkiem ikony, nazwą i strzałką. */
 .kat-lista { display: flex; flex-direction: column; margin: 6px -8px 0; }
+/* Wiersz z uchwytem ≡ do przeciągania; uchwyt nie przewija listy (touch-action: none). */
+.kat-ramka { display: flex; align-items: center; transition: transform .15s ease; border-radius: 10px; }
+.kat-ramka > .kat-wiersz { flex: 1; min-width: 0; }
+.kat-uchwyt, .kat-uchwyt-miejsce { flex: none; width: 36px; align-self: stretch; display: grid; place-items: center; }
+.kat-uchwyt { color: var(--szary); font-size: 22px; cursor: grab; touch-action: none; user-select: none; }
+.kat-ramka.przeciagany { transition: none; position: relative; z-index: 1; background: var(--karta);
+  box-shadow: 0 4px 14px rgb(0 0 0 / .25); }
+.kat-ramka.przeciagany .kat-uchwyt { cursor: grabbing; }
+.kat-lista.bez-animacji .kat-ramka { transition: none; }
 .kat-wiersz { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border: none; border-radius: 10px;
   background: none; color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
 @media (hover: hover) { button.kat-wiersz:hover { background: var(--hover); } }
