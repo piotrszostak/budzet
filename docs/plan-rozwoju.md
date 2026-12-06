@@ -25,11 +25,7 @@ Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; r
 
 ## Później
 
-- **Sieciówki** (≈80% wpisów z ING to „Bez kategorii”) – do wypytania. Już działa: nazwa z banku jest upraszczana przed zgadywaniem („BIEDRONKA 1234 WROCŁAW” → „Biedronka”), a poprawka kategorii jest pamiętana dla uproszczonej nazwy, więc kolejna Biedronka z innym numerem dostaje ją sama. Do wyboru (pomysły z hledger, Actual, smart_importer, 2026-12-01):
-  - więcej gotowych słów – lista sieciówek (sklepy, stacje, apteki, drogerie); najtańsze, działa od pierwszego wyciągu;
-  - zmiana kategorii trafia też do wcześniejszych wpisów z tą samą uproszczoną nazwą (dziś – z tą samą surową nazwą z banku, decyzja z 2026-12-01), np. wszystkie Żabki naraz;
-  - podpowiedź z podobnej nazwy w historii (np. pierwsze słowo jak w poprawionej nazwie) – dopiero, gdy dwa pierwsze nie wystarczą.
-  - Najpierw policzyć na przykładowym wyciągu, skąd biorą się „Bez kategorii” (brak słowa, źle uproszczona nazwa, przelewy do ludzi).
+- **Sieciówki – resztki** (zrobione 2026-12-06: lista sieciówek, tytuł przelewu, zmiana wstecz; „Bez kategorii” na zmyślonym ING 86% → 32%, szczegóły w `docs/decyzje.md`). Zostało: nazwy „P4 SP. Z O.O.” (pusta → „ING”) i „UBER *TRIP” (→ „Trip”) w upraszczaniu; ogólne słowa lokali (kawiarnia, pizzeria, restauracja, bar, piekarnia); przelewy do ludzi; podpowiedź z podobnej nazwy – dopiero, gdy to nie wystarczy. Sprawdzić na prawdziwym wyciągu (`pomiar_kategorii`).
 - Wpisy cykliczne jako „zaplanowane” (decyzja z 2026-11-28). Wzór ekranu do wypytania: lista „nadchodzące / zapłacone” w tym miesiącu z aplikacji Cashew.
 - Ustawienia ⚙ (np. zmiana folderu budżetu, zmiana czcionki – dziś wbudowany Inter; do wypytania: z jakiej listy i czy osobno wielkość liter).
 - Dioxus 0.7.11 po wydaniu.
