@@ -44,6 +44,12 @@ const GOTOWE_SLOWA: &[(&str, &str)] = &[
     ("delikatesy centrum", "Jedzenie"),
     ("topaz", "Jedzenie"),
     ("frisco", "Jedzenie"),
+    // Jedzenie z dostawą („pyszne” samo, bo „Pyszne.pl” upraszcza się do „Pyszne”)
+    ("pyszne", "Jedzenie"),
+    ("glovo", "Jedzenie"),
+    ("wolt", "Jedzenie"),
+    ("uber eats", "Jedzenie"),
+    ("bolt food", "Jedzenie"),
     // Stacje i przejazdy („circle” samo, bo uproszczona nazwa gubi „K.” na końcu)
     ("orlen", "Transport"),
     ("bp", "Transport"),
@@ -63,7 +69,8 @@ const GOTOWE_SLOWA: &[(&str, &str)] = &[
     ("koleo", "Transport"),
     ("mpk", "Transport"),
     ("ztm", "Transport"),
-    // Kawiarnie, jedzenie na mieście i na wynos
+    ("polisa oc", "Transport"),
+    // Kawiarnie i jedzenie na mieście
     ("kawa", "Kawiarnie"),
     ("starbucks", "Kawiarnie"),
     ("costa coffee", "Kawiarnie"),
@@ -73,11 +80,6 @@ const GOTOWE_SLOWA: &[(&str, &str)] = &[
     ("pizza hut", "Kawiarnie"),
     ("burger king", "Kawiarnie"),
     ("subway", "Kawiarnie"),
-    ("pyszne pl", "Kawiarnie"),
-    ("glovo", "Kawiarnie"),
-    ("wolt", "Kawiarnie"),
-    ("uber eats", "Kawiarnie"),
-    ("bolt food", "Kawiarnie"),
     // Dom: rachunki (też z tytułu przelewu), budowlane, wyposażenie, elektronika, drogerie,
     // zakupy w sieci
     ("czynsz", "Dom"),
@@ -105,6 +107,7 @@ const GOTOWE_SLOWA: &[(&str, &str)] = &[
     ("allegro", "Dom"),
     ("amazon", "Dom"),
     ("temu", "Dom"),
+    ("zalando", "Dom"),
     // Zdrowie
     ("apteka", "Zdrowie"),
     ("doz", "Zdrowie"),
@@ -129,11 +132,14 @@ const GOTOWE_SLOWA: &[(&str, &str)] = &[
     ("cinema city", "Rozrywka"),
     ("helios", "Rozrywka"),
     ("steam", "Rozrywka"),
+    ("steamgames", "Rozrywka"),
     ("playstation", "Rozrywka"),
+    ("apple", "Rozrywka"),
     // Wpływy
     ("wyplata", "Wypłata"),
     ("wynagrodzenie", "Wypłata"),
     ("pensja", "Wypłata"),
+    ("premia", "Wypłata"),
 ];
 
 /// Kategoria nazwy wpisu, np. „biedra” → „Jedzenie”; nieznana nazwa → „Bez kategorii”.
@@ -312,10 +318,22 @@ mod tests {
             ("KFC", "Kawiarnie"),
             ("Pizza Hut", "Kawiarnie"),
             ("Costa Coffee", "Kawiarnie"),
-            ("Uber Eats", "Kawiarnie"),
-            ("Bolt Food", "Kawiarnie"),
-            ("Pyszne.pl", "Kawiarnie"),
+            ("Uber Eats", "Jedzenie"),
+            ("Bolt Food", "Jedzenie"),
+            ("Pyszne.pl", "Jedzenie"),
+            ("Pyszne", "Jedzenie"),
+            ("Glovo", "Jedzenie"),
+            ("Carrefour Express", "Jedzenie"),
+            ("BP-SZCZEPIN", "Transport"),
+            ("Koleo", "Transport"),
             ("Leroy Merlin", "Dom"),
+            ("Media Expert", "Dom"),
+            ("Zalando", "Dom"),
+            ("Allegro", "Dom"),
+            ("Disney Plus", "Rozrywka"),
+            ("Steamgames", "Rozrywka"),
+            ("Apple", "Rozrywka"),
+            ("Empik", "Rozrywka"),
             ("Castorama", "Dom"),
             ("Rossmann", "Dom"),
             ("Hebe", "Dom"),
@@ -334,9 +352,10 @@ mod tests {
 
     #[test]
     fn dluzsze_dopasowanie_wygrywa_z_krotszym_w_tym_samym_miejscu() {
-        // „uber” to Transport, ale „uber eats” to jedzenie na wynos.
+        // „uber” to Transport, ale „uber eats” to jedzenie z dostawą.
         assert_eq!(zgadnij_kategorie("Uber"), "Transport");
-        assert_eq!(zgadnij_kategorie("Uber Eats"), "Kawiarnie");
+        assert_eq!(zgadnij_kategorie("Uber Trip"), "Transport");
+        assert_eq!(zgadnij_kategorie("Uber Eats"), "Jedzenie");
         assert_eq!(zgadnij_kategorie("Bolt"), "Transport");
     }
 
@@ -379,6 +398,13 @@ mod tests {
             ("Wynagrodzenie za październik", "Wypłata"),
             ("Wynagrodzenie netto za listopad", "Wypłata"),
             ("Pensja 11/2026", "Wypłata"),
+            ("Wynagrodzenie za listopad", "Wypłata"),
+            ("Premia kwartalna", "Wypłata"),
+            ("Czynsz grudzień lok. 2", "Dom"),
+            ("Faktura 12/2026 energia elektryczna", "Dom"),
+            ("Opłata za gaz", "Dom"),
+            ("FV 123/11/2026 internet", "Dom"),
+            ("Polisa OC WX12345 rata 2", "Transport"),
             ("Opłata za gaz, faktura 123/2026", "Dom"),
             ("Energia elektryczna 10.2026", "Dom"),
             ("Abonament internet grudzień", "Dom"),
@@ -402,6 +428,8 @@ mod tests {
             "Płatność kartą 26.11.2026 Nr karty 4246xx1234",
             "Płatność BLIK 25.11.2026 Nr transakcji 11111111111",
             "Przelew na telefon BLIK",
+            "Abonament 11.2026",
+            "Opłata za przedszkole",
             "Card Payment",
             "Kap.odsetek od lokat",
             "",
