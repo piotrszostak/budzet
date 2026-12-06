@@ -28,6 +28,8 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - Nowy plik w folderze SAF zakładaj z typem z rozszerzenia (`MimeTypeMap`): przy „text/plain” Android dokleja własną końcówkę („Lista.csv” → „Lista.csv.txt”).
 - Moduł `android/` (biblioteka Gradle): kroki wymagające pobrania z sieci (np. `extract…Annotations` → lint-gradle) wyłączaj w `android/build.gradle.kts`. Klasy z modułu ładuj przez `getAppClass` aktywności, nie `find_class` (wątek Rusta ich nie widzi).
 - Dioxus: `onscroll` (i inne częste zdarzenia) przechodzi do Rusta przy każdym zdarzeniu, także przy przewijaniu elementów w środku – na telefonie zacina. Częste rzeczy licz w skrypcie (`document::eval`) i wysyłaj `dioxus.send` tylko przy zmianie.
+- Android WebView pomija przy „Wstecz” wpis historii (`pushState`) dodany bez dotknięcia ekranu – wtedy „Wstecz” zamyka aplikację. Wpisy dokładaj przy otwieraniu warstwy (`src/wstecz.rs`: jeden na warstwę), nie po zamknięciu wyższej.
+- `:hover` na ekranie dotykowym zostaje po dotknięciu – tło po najechaniu tylko w `@media (hover: hover)`.
 - Własne gesty palcem: `touch-action: pan-y` musi być na każdym przewijanym elemencie (karcie), nie tylko na pojemniku – inaczej telefon przerywa dotyk (`pointercancel`) po kilku pikselach.
 - Ostrzeżenie „dx and dioxus versions are incompatible” przy dx 0.7.11 i dioxus 0.7.10 jest nieszkodliwe (dioxus 0.7.11 jeszcze nie wydany).
 
@@ -35,6 +37,7 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - Po przenosinach na nowy dysk albo system (2026-12-05): brak `podman` i `adb` w systemie (`sudo pacman -S podman android-tools`, robi użytkownik), stary magazyn z innym sterownikiem („graph driver … from database”) usuwa `podman unshare rm -rf ~/.cache/budzet-narzedzia/podman`, potem z siecią po kolei: `./zbuduj odbuduj-narzedzia`, `pobierz`, `android-pobierz-sdk`, `android-pobierz` (Gradle dociąga build-tools 34). Telefon na nowym komputerze: kabel z danymi, tryb „Przesyłanie plików” i ponowna zgoda na debugowanie USB.
 - Po aktualizacji jądra bez restartu brakuje modułu overlay i Podman nie buduje obrazów – rozwiązanie: restart.
 - `./zbuduj testuj` puszcza tylko testy biblioteki (`--lib`); testy w plikach ekranów (`ekran_*.rs`) uruchamia dopiero `./zbuduj sprawdz`. Program testowy biblioteki leży w `target/debug/build/budzet/*/out/budzet-*` (nie w `deps`); test strefy polskiej: `TZ=Europe/Warsaw <program> --ignored czas_lokalny`.
+- `./zbuduj zrzut`: nowy przycisk w górnym pasku zaznaczania przesuwa pozostałe – współrzędne kliknięć w pasku (komentarz w `zrzut.sh`) sprawdź na zrzucie. Zmyślone zmiany z „telefonu” mają czas sprzed godziny; stała godzina w przyszłości przykrywa zmiany z aplikacji (scalanie bierze nowszą).
 - `./zbuduj zrzut` pracuje na tymczasowym folderze budżetu i ustawieniach (`XDG_CONFIG_HOME`); prawdziwych ustawień nie rusza. Wynik zapisu: `target/zrzuty/dane-zrzuty.txt`.
 - Plik zaindeksowany przez użytkownika (np. `.claude/settings.json`) wszedłby do zwykłego commita – commituj z listą plików: `git commit -m "…" -- <pliki>` (nowe pliki najpierw `git add`).
 - Bramka odrzuca commit, gdy na dysku są niezapisane zmiany w innych plikach (np. subagenta pracującego w tym samym katalogu): odłóż je `git stash push -- <pliki>`, commituj, `git stash pop`.
@@ -59,7 +62,7 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - Po `adb install` sprawdź ekran (`adb shell uiautomator dump /sdcard/Download/okno.xml`, potem `adb pull` i `adb shell rm`): gdy Google (Play Protect) pyta o wysłanie aplikacji do sprawdzenia albo o zgodę na cokolwiek – zawsze „Nie wysyłaj” / „Don't send” / odmowa (`adb shell input tap X Y` w środek przycisku). Nigdy „Wyślij”, „Zezwól”. Ustawień weryfikacji na telefonie nie zmieniamy.
 - `adb exec-out screencap` przy wygaszonym ekranie daje czarny obraz; telefonu nie budzimy ani nie odblokowujemy – prosimy użytkownika. Czy ekran włączony: `adb shell dumpsys power` → `mWakefulness=Awake`.
 - `adb` działa tylko przez wyjątek `adb *` w `sandbox.excludedCommands`, więc w prostej postaci: bez `$(…)`, `&&`, potoków i przekierowań (inaczej idzie w sandboxie, widzi pustą listę urządzeń albo wisi na „waiting for device”). Wynik jednej komendy wstawiasz do następnej ręcznie.
-- Aplikacja na telefonie: `com.example.Budzet` (np. `adb shell pidof com.example.Budzet`, potem `adb logcat -d --pid=<numer>`). Folder budżetu: `/sdcard/sync/budzet` (folder Syncthinga), wyciągi w `Wyciągi/` i `Wyciągi/Wczytane/`.
+- Aplikacja na telefonie: `com.example.Budzet` (np. `adb shell pidof com.example.Budzet`, potem `adb logcat -d --pid=<numer>`). Folder budżetu: dawniej `/sdcard/sync/budzet` – od 2026-12-06 go nie ma (po przenosinach), nowej ścieżki nie szukaj w prywatnych folderach, zapytaj użytkownika; wyciągi w `Wyciągi/` i `Wyciągi/Wczytane/`.
 - Prawdziwych wyciągów nie kopiujesz też na telefonie (klasyfikator blokuje); udostępnienie do próby robi użytkownik ręcznie, a Ty czytasz folder i dziennik.
 
 # Jak ze mną pracować
