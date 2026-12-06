@@ -12,7 +12,9 @@ use budzet::plik_danych::{Czas, Zmiana};
 use budzet::podsumowanie::{podsumuj_miesiac, zapis_kwoty, zapis_kwoty_wiersza};
 use budzet::scalanie::ZapisanyWpis;
 use budzet::szybki_wpis::{BladWpisu, Linia, Wpis, linijka_wpisu, rozbierz_linie};
-use budzet::wczytanie_wyciagu::{WynikWczytania, komentarz_z_notatki, opis_z_banku, surowa_nazwa};
+use budzet::wczytanie_wyciagu::{
+    WynikWczytania, komentarz_z_notatki, opis_z_banku, surowa_nazwa, uprosc_nazwe,
+};
 use budzet::wyciag::{BladWyciagu, OdczytanyWyciag};
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -615,6 +617,9 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                                 DoCofniecia::Usuniete(usuniete) => budzet.przywroc_wpisy(usuniete, czas),
                                 DoCofniecia::Polaczone(decyzja) => budzet.cofnij_decyzje(decyzja, czas),
                                 DoCofniecia::Kategoria(opis) => budzet.przywroc_kategorie(opis, czas),
+                                DoCofniecia::ZmianaKategorii(zmienione) => {
+                                    budzet.cofnij_zmiane_kategorii(zmienione, czas)
+                                }
                             }) {
                                 usuniety.set(None);
                             }
@@ -693,9 +698,20 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                         let id = zapisany.id.clone();
                         move |kategoria: String| {
                             let id = id.clone();
-                            wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
-                                budzet.zmien_kategorie(&id, &kategoria, czas)
-                            });
+                            let mut do_cofniecia = None;
+                            if wykonaj(budzet, folder, komunikaty, |budzet, czas| {
+                                let (zmiany, zmienione) =
+                                    budzet.zmien_kategorie_z_cofnieciem(&id, &kategoria, czas);
+                                do_cofniecia = zmienione;
+                                zmiany
+                            }) && let Some(zmienione) =
+                                do_cofniecia.filter(|zmienione| zmienione.objela_inne_wpisy())
+                            {
+                                // Pasek „Zmieniono N wpisów · Cofnij” pokaże się po zamknięciu panelu wpisu.
+                                wczytany.set(None);
+                                blad_pliku.set(None);
+                                usuniety.set(Some(DoCofniecia::ZmianaKategorii(zmienione)));
+                            }
                         }
                     },
                     on_usun: {
@@ -963,7 +979,10 @@ fn PanelOtwartegoWpisu(
         .map(opis_z_banku);
     let wskazowka = match surowa {
         Some(surowa) => format!(
-            "Nazwa i kategoria trafią do wszystkich wpisów „{surowa}”, także wcześniejszych; kwota, data i komentarz – tylko do tego."
+            "Kategoria trafi do wszystkich wpisów z banku „{}”, nazwa – do wpisów „{surowa}”, także wcześniejszych; kwota, data i komentarz – tylko do tego.",
+            Some(uprosc_nazwe(surowa))
+                .filter(|uproszczona| !uproszczona.is_empty())
+                .unwrap_or_else(|| surowa.to_string())
         ),
         None => "Kwota, nazwa, komentarz – jak przy nowym wpisie.".to_string(),
     };
