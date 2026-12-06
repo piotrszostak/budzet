@@ -29,6 +29,78 @@ pub enum BladNazwy {
     ZaDluga,
 }
 
+/// Kolory do wyboru, z `styl.css` (`--zielony-t` tło, `--zielony-x` tekst, `--zielony-p` pasek).
+pub const KOLORY: [&str; 12] = [
+    "zielony",
+    "niebieski",
+    "braz",
+    "pomar",
+    "fiolet",
+    "roz",
+    "zolty",
+    "szary",
+    "turkus",
+    "czerwony",
+    "granat",
+    "oliwka",
+];
+
+/// Ikony do wyboru (Phosphor 2.1.1, licencja MIT w `ikony/LICENSE`): nazwa i SVG.
+pub const IKONY: [(&str, &str); 40] = [
+    ("shopping-cart", include_str!("ikony/shopping-cart.svg")),
+    ("car", include_str!("ikony/car.svg")),
+    ("house", include_str!("ikony/house.svg")),
+    ("coffee", include_str!("ikony/coffee.svg")),
+    ("ticket", include_str!("ikony/ticket.svg")),
+    ("heartbeat", include_str!("ikony/heartbeat.svg")),
+    ("money", include_str!("ikony/money.svg")),
+    ("question", include_str!("ikony/question.svg")),
+    ("fork-knife", include_str!("ikony/fork-knife.svg")),
+    ("pizza", include_str!("ikony/pizza.svg")),
+    ("t-shirt", include_str!("ikony/t-shirt.svg")),
+    ("baby", include_str!("ikony/baby.svg")),
+    ("paw-print", include_str!("ikony/paw-print.svg")),
+    ("gift", include_str!("ikony/gift.svg")),
+    ("barbell", include_str!("ikony/barbell.svg")),
+    ("bicycle", include_str!("ikony/bicycle.svg")),
+    ("bus", include_str!("ikony/bus.svg")),
+    ("gas-pump", include_str!("ikony/gas-pump.svg")),
+    ("airplane", include_str!("ikony/airplane.svg")),
+    (
+        "suitcase-rolling",
+        include_str!("ikony/suitcase-rolling.svg"),
+    ),
+    ("book-open", include_str!("ikony/book-open.svg")),
+    ("graduation-cap", include_str!("ikony/graduation-cap.svg")),
+    ("pill", include_str!("ikony/pill.svg")),
+    ("first-aid", include_str!("ikony/first-aid.svg")),
+    ("device-mobile", include_str!("ikony/device-mobile.svg")),
+    ("wifi-high", include_str!("ikony/wifi-high.svg")),
+    ("lightning", include_str!("ikony/lightning.svg")),
+    ("drop", include_str!("ikony/drop.svg")),
+    ("wrench", include_str!("ikony/wrench.svg")),
+    ("plant", include_str!("ikony/plant.svg")),
+    ("scissors", include_str!("ikony/scissors.svg")),
+    ("game-controller", include_str!("ikony/game-controller.svg")),
+    ("film-slate", include_str!("ikony/film-slate.svg")),
+    ("music-notes", include_str!("ikony/music-notes.svg")),
+    ("piggy-bank", include_str!("ikony/piggy-bank.svg")),
+    ("credit-card", include_str!("ikony/credit-card.svg")),
+    ("receipt", include_str!("ikony/receipt.svg")),
+    ("briefcase", include_str!("ikony/briefcase.svg")),
+    ("hand-heart", include_str!("ikony/hand-heart.svg")),
+    ("umbrella", include_str!("ikony/umbrella.svg")),
+];
+
+/// SVG ikony o tej nazwie; nieznana (np. z nowszej wersji) – znak zapytania.
+pub fn ikona_svg(nazwa: &str) -> &'static str {
+    IKONY
+        .iter()
+        .find(|(ikona, _)| *ikona == nazwa)
+        .map(|(_, svg)| *svg)
+        .unwrap_or(include_str!("ikony/question.svg"))
+}
+
 /// Ikona i kolor gotowych kategorii.
 const WYGLAD_GOTOWYCH: [(&str, &str, &str); 8] = [
     ("Jedzenie", "shopping-cart", "zielony"),
@@ -205,6 +277,25 @@ mod tests {
             .into_iter()
             .map(|opis| opis.nazwa)
             .collect()
+    }
+
+    #[test]
+    fn gotowe_kategorie_maja_ikony_i_kolory_z_wyboru() {
+        for (_, ikona, kolor) in WYGLAD_GOTOWYCH {
+            assert!(IKONY.iter().any(|(nazwa, _)| *nazwa == ikona), "{ikona}");
+            assert!(KOLORY.contains(&kolor), "{kolor}");
+        }
+        let mut nazwy: Vec<&str> = IKONY.iter().map(|(nazwa, _)| *nazwa).collect();
+        nazwy.sort();
+        nazwy.dedup();
+        assert_eq!(nazwy.len(), IKONY.len());
+    }
+
+    #[test]
+    fn svg_ikony_i_nieznana_jako_znak_zapytania() {
+        assert!(ikona_svg("paw-print").starts_with("<svg"));
+        assert_eq!(ikona_svg("nie-ma-takiej"), ikona_svg("question"));
+        assert_ne!(ikona_svg("paw-print"), ikona_svg("question"));
     }
 
     #[test]
