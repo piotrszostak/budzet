@@ -17,3 +17,28 @@
 .kat-ikona .ik svg { width: 100%; height: 100%; }
 .kat-ikona[aria-pressed="true"] { background: var(--k-t); color: var(--k-x); outline: 2px solid var(--k-p); outline-offset: -2px; }
 @media (hover: hover) { .kat-ikona:hover { background: var(--hover); } .kat-ikona[aria-pressed="true"]:hover { background: var(--k-t); } }
+.wybor-kat .kat-edytuj { background: none; color: var(--szary); }
+
+/* „Edytuj kategorie”: wiersze z kółkiem ikony, nazwą i strzałką. */
+.kat-lista { display: flex; flex-direction: column; margin: 6px -8px 0; }
+.kat-wiersz { display: flex; align-items: center; gap: 12px; padding: 10px 8px; border: none; border-radius: 10px;
+  background: none; color: var(--tekst); font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { button.kat-wiersz:hover { background: var(--hover); } }
+.kat-stala { cursor: default; color: var(--szary); }
+.kat-kolko { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+  background: var(--k-t); color: var(--k-x); }
+.kat-kolko .ik { display: inline-flex; width: 18px; height: 18px; }
+.kat-kolko .ik svg { width: 100%; height: 100%; }
+.kat-nazwa { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kat-strzalka { color: var(--szary); font-size: 22px; line-height: 1; }
+.kat-dodaj { display: block; width: 100%; margin-top: 12px; padding: 12px; border: 1px dashed var(--akcent); border-radius: 12px;
+  background: none; color: var(--akcent); font: inherit; font-weight: 600; cursor: pointer; }
+
+/* Usuwanie: dokąd przenieść wpisy – wybrana pastylka z obwódką. */
+.kat-ile { margin: 6px 0 0; color: var(--szary); font-size: 15px; }
+.kat-cel .pastylka { opacity: .55; }
+.kat-cel .pastylka.wl { opacity: 1; box-shadow: 0 0 0 2px var(--k-p); }
+.kat-cel .pastylka.bez.wl { box-shadow: 0 0 0 2px var(--szary); }
+.przyciski-wpisu .kat-wroc { color: var(--tekst); }
+.zapisz-wpis.kat-usun { background: var(--wydatek); color: var(--karta); }
+.panel-kategorii:focus { outline: none; }

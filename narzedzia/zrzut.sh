@@ -212,7 +212,8 @@ scenariusz() {
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-kategoria-pasek
     ustaw_rozmiar "${KOMPUTER[@]}"
     kliknij 838 29 && zrzut komputer-kategoria-panel
-    kliknij 287 630 && zrzut komputer-kategoria-zmieniona
+    # „Dom” w pierwszym rzędzie wyboru (pod nim rząd „+ Nowa kategoria · Edytuj kategorie”).
+    kliknij 287 584 && zrzut komputer-kategoria-zmieniona
     # „Ten sam” z zaznaczenia: ręczny „biedra” + „Biedronka” z banku, pasek „Połączono … · Cofnij”.
     kliknij 52 338 && kliknij 52 591 && zrzut komputer-ten-sam-zaznaczone
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-ten-sam-zaznaczone
@@ -227,8 +228,25 @@ scenariusz() {
     kliknij 88 647 && sleep 0.5 && zrzut telefon-kategoria-nowa
     wpisz "Zwierzęta" && zrzut telefon-kategoria-nowa-nazwa
     zatwierdz && sleep 0.5 && zrzut telefon-kategoria-nowa-wybrana
-    zatwierdz && zrzut telefon-kategoria-nowa-wpis
+    # Po zamknięciu panelu kategorii pole wpisu nie ma kursora – zapis przyciskiem „Zapisz”.
+    kliknij 187 704 && zrzut telefon-kategoria-nowa-wpis
     ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-kategoria-nowa-wpis
+    # „✎ Edytuj kategorie” z wyboru w panelu „+” (telefon).
+    ustaw_rozmiar "${TELEFON[@]}"
+    kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
+    wpisz "5, xyz" && kliknij 140 647 && zrzut telefon-kategoria-wybor-z-nowa
+    kliknij 92 647 && sleep 0.5 && zrzut telefon-kategorie-lista
+    # Lista: wiersze co 52 px od „Jedzenie” y≈283 („Kawiarnie” 438, „Zwierzęta” 646).
+    kliknij 187 438 && sleep 0.5 && zrzut telefon-kategoria-edycja
+    ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-kategoria-edycja
+    ustaw_rozmiar "${TELEFON[@]}"
+    kliknij 187 323 && xdotool windowfocus --sync "$OKNO" key ctrl+a
+    wpisz "Kawa i ciastka" && zatwierdz && sleep 0.5 && zrzut telefon-kategorie-lista-po-zmianie
+    kliknij 187 646 && sleep 0.5 && kliknij 55 763 && sleep 0.5 && zrzut telefon-kategoria-przenies
+    # Przeniesienie do „Jedzenie”, usunięcie; po zamknięciu panelu „+” pasek z „Cofnij”.
+    kliknij 70 567 && kliknij 233 762 && sleep 0.5
+    kliknij 187 150 && sleep 0.5 && zrzut telefon-kategoria-usunieta
+    kliknij 211 755 && zrzut telefon-kategoria-przywrocona
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
     zamknij_program

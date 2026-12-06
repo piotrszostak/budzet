@@ -1,12 +1,15 @@
-//! Panel jednej kategorii (nowej albo zmienianej): nazwa, kolor i ikona.
+//! „Edytuj kategorie”: lista kategorii i panel jednej kategorii (nowej albo zmienianej):
+//! nazwa, kolor i ikona, a przy zmienianej „Usuń” z przeniesieniem wpisów.
 
+use budzet::kategorie::BEZ_KATEGORII;
 use budzet::zestaw_kategorii::{
     BladNazwy, IKONY, KOLORY, NAJDLUZSZA_NAZWA, OpisKategorii, ikona_svg,
 };
 use dioxus::prelude::*;
 
 use crate::chowanie::klasa;
-use crate::pastylka::{ZestawKategorii, zmienne_koloru};
+use crate::ekran_glowny::odmiana;
+use crate::pastylka::{Pastylka, ZestawKategorii, zmienne_koloru};
 
 /// Nazwa, ikona i kolor do zapisania.
 #[derive(Debug, Clone, PartialEq)]
@@ -24,11 +27,17 @@ pub fn PanelKategorii(
     zamyka: bool,
     opis: Option<OpisKategorii>,
     on_zapisz: EventHandler<NowyOpis>,
-    /// „Usuń” – tylko przy zmienianej kategorii.
-    on_usun: Option<EventHandler<()>>,
+    /// Wpisy zmienianej kategorii: przy „Usuń” trzeba wybrać, dokąd przejdą.
+    #[props(default)]
+    liczba_wpisow: usize,
+    /// „Usuń” – tylko przy zmienianej kategorii; dostaje kategorię, do której przechodzą wpisy.
+    on_usun: Option<EventHandler<String>>,
     on_zamknij: EventHandler<()>,
 ) -> Element {
     let zestaw = use_context::<ZestawKategorii>();
+    // „Usuń” przy kategorii z wpisami: zamiast formularza wybór, dokąd je przenieść.
+    let mut przenoszenie = use_signal(|| false);
+    let mut cel = use_signal(|| BEZ_KATEGORII.to_string());
     let nowa = opis.is_none();
     let id = opis.as_ref().map(|opis| opis.id.clone());
     let mut nazwa = use_signal({
@@ -72,6 +81,56 @@ pub fn PanelKategorii(
         "" => "Nazwa".to_string(),
         tekst => tekst.to_string(),
     };
+    if let (true, Some(on_usun), Some(opis)) = (przenoszenie(), on_usun, opis.as_ref()) {
+        let cele: Vec<String> = zestaw
+            .read()
+            .lista()
+            .into_iter()
+            .map(|kategoria| kategoria.id)
+            .filter(|kategoria| *kategoria != opis.id)
+            .collect();
+        let ile = format!(
+            "{liczba_wpisow} {} – przenieś do:",
+            odmiana(liczba_wpisow, "wpis", "wpisy", "wpisów")
+        );
+        return rsx! {
+            div {
+                class: klasa("panel panel-kategorii", zamyka),
+                role: "dialog",
+                "aria-label": "Usuń kategorię",
+                onkeydown: move |zdarzenie| {
+                    if zdarzenie.key() == Key::Escape {
+                        przenoszenie.set(false);
+                    }
+                },
+                div { class: "uchwyt" }
+                h4 { "Usuń „{opis.nazwa}”" }
+                p { class: "kat-ile", "{ile}" }
+                div { class: "wybor-kat kat-cel", role: "radiogroup",
+                    for kategoria in cele {
+                        Pastylka {
+                            key: "{kategoria}",
+                            kategoria: kategoria.clone(),
+                            wlaczona: *cel.read() == kategoria,
+                            on_dotknij: move |_| cel.set(kategoria.clone()),
+                        }
+                    }
+                }
+                div { class: "przyciski-wpisu",
+                    button {
+                        class: "usun-wpis kat-wroc",
+                        onclick: move |_| przenoszenie.set(false),
+                        "Wróć"
+                    }
+                    button {
+                        class: "zapisz-wpis kat-usun",
+                        onclick: move |_| on_usun.call(cel.peek().clone()),
+                        "Usuń i przenieś"
+                    }
+                }
+            }
+        };
+    }
     rsx! {
         div {
             class: klasa("panel panel-kategorii", zamyka),
@@ -144,7 +203,10 @@ pub fn PanelKategorii(
                     button {
                         class: "usun-wpis",
                         onmousedown: |zdarzenie| zdarzenie.prevent_default(),
-                        onclick: move |_| on_usun.call(()),
+                        onclick: move |_| match liczba_wpisow {
+                            0 => on_usun.call(BEZ_KATEGORII.to_string()),
+                            _ => przenoszenie.set(true),
+                        },
                         "Usuń"
                     }
                 }
@@ -156,6 +218,62 @@ pub fn PanelKategorii(
                     "Zapisz"
                 }
             }
+        }
+    }
+}
+
+/// „Edytuj kategorie”: kategorie w kolejności wyboru; dotknięcie otwiera panel kategorii.
+/// „Bez kategorii” stoi na końcu bez zmian.
+#[component]
+pub fn PanelListyKategorii(
+    /// Panel właśnie się chowa (animacja).
+    zamyka: bool,
+    on_otworz: EventHandler<String>,
+    on_nowa: EventHandler<()>,
+    on_zamknij: EventHandler<()>,
+) -> Element {
+    let zestaw = use_context::<ZestawKategorii>();
+    let lista = zestaw.read().lista();
+    rsx! {
+        div {
+            class: klasa("panel panel-kategorii", zamyka),
+            role: "dialog",
+            "aria-label": "Kategorie",
+            tabindex: "-1",
+            onmounted: move |zdarzenie| async move {
+                let _ = zdarzenie.set_focus(true).await;
+            },
+            onkeydown: move |zdarzenie| {
+                if zdarzenie.key() == Key::Escape {
+                    on_zamknij.call(());
+                }
+            },
+            div { class: "uchwyt" }
+            h4 { "Kategorie" }
+            div { class: "kat-lista",
+                for opis in lista {
+                    if opis.id == BEZ_KATEGORII {
+                        div { key: "{opis.id}", class: "kat-wiersz kat-stala",
+                            span { class: "kat-kolko", style: zmienne_koloru(&opis.kolor),
+                                span { class: "ik", "aria-hidden": "true", dangerous_inner_html: ikona_svg(&opis.ikona) }
+                            }
+                            span { class: "kat-nazwa", "{opis.nazwa}" }
+                        }
+                    } else {
+                        button {
+                            key: "{opis.id}",
+                            class: "kat-wiersz",
+                            onclick: move |_| on_otworz.call(opis.id.clone()),
+                            span { class: "kat-kolko", style: zmienne_koloru(&opis.kolor),
+                                span { class: "ik", "aria-hidden": "true", dangerous_inner_html: ikona_svg(&opis.ikona) }
+                            }
+                            span { class: "kat-nazwa", "{opis.nazwa}" }
+                            span { class: "kat-strzalka", "aria-hidden": "true", "›" }
+                        }
+                    }
+                }
+            }
+            button { class: "kat-dodaj", onclick: move |_| on_nowa.call(()), "+ Nowa kategoria" }
         }
     }
 }

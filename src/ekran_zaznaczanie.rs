@@ -5,6 +5,7 @@
 
 use budzet::budzet::DecyzjaDubla;
 use budzet::scalanie::ZapisanyWpis;
+use budzet::zestaw_kategorii::OpisKategorii;
 use dioxus::prelude::*;
 
 use crate::chowanie::klasa;
@@ -84,6 +85,8 @@ pub enum DoCofniecia {
     Usuniete(Vec<ZapisanyWpis>),
     /// „Ten sam” z zaznaczenia (wynik jak w przeglądzie dubli).
     Polaczone(DecyzjaDubla),
+    /// Usunięta kategoria (opis do przywrócenia).
+    Kategoria(OpisKategorii),
 }
 
 impl DoCofniecia {
@@ -94,6 +97,7 @@ impl DoCofniecia {
                 format!("Połączono „{}” z wpisem z banku", reczny.wpis.nazwa)
             }
             DoCofniecia::Polaczone(DecyzjaDubla::Rozne(_)) => "Oznaczono jako różne".to_string(),
+            DoCofniecia::Kategoria(opis) => format!("Usunięto kategorię „{}”", opis.nazwa),
         }
     }
 }

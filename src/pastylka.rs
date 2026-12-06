@@ -10,7 +10,17 @@ pub type ZestawKategorii = Memo<Kategorie>;
 /// Okno kategorii otwierane z wyboru kategorii (panel od dołu nad bieżącym panelem).
 #[derive(Debug, Clone, PartialEq)]
 pub enum OknoKategorii {
+    /// Nowa kategoria z wyboru – po zapisie od razu wybrana.
     Nowa,
+    /// „Edytuj kategorie”: lista, a nad nią może leżeć panel jednej kategorii.
+    Lista(Option<NadLista>),
+}
+
+/// Panel nad listą kategorii (osobna warstwa, więc „Wstecz” wraca do listy).
+#[derive(Debug, Clone, PartialEq)]
+pub enum NadLista {
+    Nowa,
+    Jedna(String),
 }
 
 /// Sygnały okna kategorii: które okno jest otwarte i id kategorii założonej z wyboru
@@ -136,6 +146,15 @@ pub fn WyborKategorii(on_wybierz: EventHandler<String>) -> Element {
                     stan.okno.set(Some(OknoKategorii::Nowa));
                 },
                 "+ Nowa kategoria"
+            }
+            button {
+                class: "pastylka kat-edytuj",
+                onmousedown: |zdarzenie| zdarzenie.prevent_default(),
+                onclick: move |zdarzenie| {
+                    zdarzenie.stop_propagation();
+                    stan.okno.set(Some(OknoKategorii::Lista(None)));
+                },
+                "✎ Edytuj kategorie"
             }
         }
     }

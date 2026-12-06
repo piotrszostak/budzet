@@ -23,14 +23,14 @@ use dioxus::prelude::*;
 
 use crate::chowanie::{klasa, schowaj};
 use crate::ekran_duble::{PanelDubli, PanelSzczegolow, PasekDubli, biezaca_para};
-use crate::ekran_kategorie::{NowyOpis, PanelKategorii};
+use crate::ekran_kategorie::{NowyOpis, PanelKategorii, PanelListyKategorii};
 use crate::ekran_limity::KartaLimitow;
 use crate::ekran_podsumowanie::{KartaPodsumowania, ZostaloWLimitach};
 use crate::ekran_wykresy::{KartaWykresow, PanelDnia};
 use crate::ekran_zaznaczanie::{
     DoCofniecia, PRZYTRZYMANIE, PanelKategoriiZaznaczonych, PasekZaznaczenia,
 };
-use crate::pastylka::{OknoKategorii, Pastylka, StanOknaKategorii, WyborKategorii};
+use crate::pastylka::{NadLista, OknoKategorii, Pastylka, StanOknaKategorii, WyborKategorii};
 
 const NAZWY_KART: [&str; 3] = ["Limity", "Wpisy", "Podsumowanie"];
 /// Numer karty „Wpisy” – tylko na niej telefon pokazuje pływający „+”.
@@ -114,8 +114,24 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
         okno: okno_kategorii,
         nowa: nowa_kategoria,
     });
-    // Panel kategorii leży nad innym panelem, więc chowa się niezależnie od nich.
+    // Panel kategorii leży nad innym panelem, więc chowa się niezależnie od nich;
+    // panel jednej kategorii leży jeszcze nad listą kategorii.
     let zamyka_kategorie = use_signal(|| false);
+    let zamyka_nad_lista = use_signal(|| false);
+    // Nowa kategoria: zapis i jej id (`None`, gdy nazwa zła albo zapis się nie udał).
+    let dodaj_kategorie = move |nowy: NowyOpis| -> Option<String> {
+        let mut id = None;
+        let zapisane = wykonaj(budzet, folder, komunikaty, |budzet, czas| {
+            match budzet.dodaj_kategorie(&nowy.nazwa, &nowy.ikona, &nowy.kolor, czas) {
+                Ok((zmiany, nowe_id)) => {
+                    id = Some(nowe_id);
+                    zmiany
+                }
+                Err(_) => Vec::new(),
+            }
+        });
+        id.filter(|_| zapisane)
+    };
     // Ostatnio wczytany wyciąg – pasek „Wczytano N · Cofnij”.
     let mut wczytany = use_signal(|| None::<WynikWczytania>);
     // Udostępniony plik, który nie jest wyciągiem – ten sam ciemny pasek na dole.
@@ -213,7 +229,8 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
         || otwarty_dzien.read().is_some()
         || szczegoly.read().is_some()
         || przeglad_dubli()
-        || kategoria_zaznaczonych();
+        || kategoria_zaznaczonych()
+        || okno_kategorii.read().is_some();
     let mut zdecyduj = move |para: MozliwyDubel, ten_sam: bool| {
         let mut decyzja = None;
         let zapisany = wykonaj(budzet, folder, komunikaty, |budzet, czas| {
@@ -597,6 +614,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                             if wykonaj(budzet, folder, komunikaty, move |budzet, czas| match &do_cofniecia {
                                 DoCofniecia::Usuniete(usuniete) => budzet.przywroc_wpisy(usuniete, czas),
                                 DoCofniecia::Polaczone(decyzja) => budzet.cofnij_decyzje(decyzja, czas),
+                                DoCofniecia::Kategoria(opis) => budzet.przywroc_kategorie(opis, czas),
                             }) {
                                 usuniety.set(None);
                             }
@@ -768,22 +786,80 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                             zamyka: zamyka_kategorie(),
                             opis: None,
                             on_zapisz: move |nowy: NowyOpis| {
-                                let mut id = None;
-                                if wykonaj(budzet, folder, komunikaty, |budzet, czas| {
-                                    match budzet.dodaj_kategorie(&nowy.nazwa, &nowy.ikona, &nowy.kolor, czas) {
-                                        Ok((zmiany, nowe_id)) => {
-                                            id = Some(nowe_id);
-                                            zmiany
-                                        }
-                                        Err(_) => Vec::new(),
-                                    }
-                                }) && id.is_some()
-                                {
-                                    nowa_kategoria.set(id);
+                                if let Some(id) = dodaj_kategorie(nowy) {
+                                    nowa_kategoria.set(Some(id));
                                     schowaj(zamyka_kategorie, move || okno_kategorii.set(None));
                                 }
                             },
                             on_zamknij: move |_| schowaj(zamyka_kategorie, move || okno_kategorii.set(None)),
+                        }
+                    },
+                    OknoKategorii::Lista(nad) => rsx! {
+                        PanelListyKategorii {
+                            zamyka: zamyka_kategorie(),
+                            on_otworz: move |id: String| okno_kategorii.set(Some(OknoKategorii::Lista(Some(NadLista::Jedna(id))))),
+                            on_nowa: move |_| okno_kategorii.set(Some(OknoKategorii::Lista(Some(NadLista::Nowa)))),
+                            on_zamknij: move |_| schowaj(zamyka_kategorie, move || okno_kategorii.set(None)),
+                        }
+                        if let Some(nad) = nad {
+                            div {
+                                class: klasa("zaslona", zamyka_kategorie() || zamyka_nad_lista()),
+                                onclick: move |_| schowaj(zamyka_nad_lista, move || okno_kategorii.set(Some(OknoKategorii::Lista(None)))),
+                            }
+                            match nad {
+                                NadLista::Nowa => rsx! {
+                                    PanelKategorii {
+                                        zamyka: zamyka_kategorie() || zamyka_nad_lista(),
+                                        opis: None,
+                                        on_zapisz: move |nowy: NowyOpis| {
+                                            if dodaj_kategorie(nowy).is_some() {
+                                                schowaj(zamyka_nad_lista, move || okno_kategorii.set(Some(OknoKategorii::Lista(None))));
+                                            }
+                                        },
+                                        on_zamknij: move |_| schowaj(zamyka_nad_lista, move || okno_kategorii.set(Some(OknoKategorii::Lista(None)))),
+                                    }
+                                },
+                                NadLista::Jedna(id) => rsx! {
+                                    PanelKategorii {
+                                        key: "{id}",
+                                        zamyka: zamyka_kategorie() || zamyka_nad_lista(),
+                                        opis: Some(zestaw_kategorii.read().opis(&id)),
+                                        liczba_wpisow: budzet.read().liczba_wpisow_kategorii(&id),
+                                        on_zapisz: {
+                                            let id = id.clone();
+                                            move |nowy: NowyOpis| {
+                                                let id = id.clone();
+                                                if wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
+                                                    budzet
+                                                        .opisz_kategorie(&id, &nowy.nazwa, &nowy.ikona, &nowy.kolor, czas)
+                                                        .unwrap_or_default()
+                                                }) {
+                                                    schowaj(zamyka_nad_lista, move || okno_kategorii.set(Some(OknoKategorii::Lista(None))));
+                                                }
+                                            }
+                                        },
+                                        on_usun: {
+                                            let id = id.clone();
+                                            move |cel: String| {
+                                                let id = id.clone();
+                                                let mut usunieta = None;
+                                                if wykonaj(budzet, folder, komunikaty, |budzet, czas| {
+                                                    let (zmiany, opis) = budzet.usun_kategorie(&id, &cel, czas).unzip();
+                                                    usunieta = opis;
+                                                    zmiany.unwrap_or_default()
+                                                }) && let Some(opis) = usunieta
+                                                {
+                                                    wczytany.set(None);
+                                                    blad_pliku.set(None);
+                                                    usuniety.set(Some(DoCofniecia::Kategoria(opis)));
+                                                    schowaj(zamyka_kategorie, move || okno_kategorii.set(None));
+                                                }
+                                            }
+                                        },
+                                        on_zamknij: move |_| schowaj(zamyka_nad_lista, move || okno_kategorii.set(Some(OknoKategorii::Lista(None)))),
+                                    }
+                                },
+                            }
                         }
                     },
                 }
