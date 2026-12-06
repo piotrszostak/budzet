@@ -19,35 +19,141 @@ pub const KATEGORIE: [&str; 8] = [
 ];
 
 /// Gotowe słowa na start, pisane bez polskich liter (nazwa jest z nich odzierana przed porównaniem).
+/// Kilka słów rozdzielonych spacją musi wystąpić w nazwie kolejno („dr max”); w nazwie
+/// mogą je rozdzielać dowolne znaki niebędące literą ani cyfrą („Dr.Max”, „Super-Pharm”).
+/// Drogerie są w „Dom” (chemia i kosmetyki), apteki i przychodnie w „Zdrowie”.
 const GOTOWE_SLOWA: &[(&str, &str)] = &[
+    // Sklepy spożywcze
     ("biedra", "Jedzenie"),
     ("biedronka", "Jedzenie"),
     ("lidl", "Jedzenie"),
     ("zabka", "Jedzenie"),
+    ("kaufland", "Jedzenie"),
+    ("auchan", "Jedzenie"),
+    ("carrefour", "Jedzenie"),
+    ("dino", "Jedzenie"),
+    ("netto", "Jedzenie"),
+    ("stokrotka", "Jedzenie"),
+    ("lewiatan", "Jedzenie"),
+    ("polomarket", "Jedzenie"),
+    ("aldi", "Jedzenie"),
+    ("intermarche", "Jedzenie"),
+    ("intermarché", "Jedzenie"),
+    ("spar", "Jedzenie"),
+    ("eurospar", "Jedzenie"),
+    ("delikatesy centrum", "Jedzenie"),
+    ("topaz", "Jedzenie"),
+    ("frisco", "Jedzenie"),
+    // Stacje i przejazdy („circle” samo, bo uproszczona nazwa gubi „K.” na końcu)
     ("orlen", "Transport"),
+    ("bp", "Transport"),
+    ("shell", "Transport"),
+    ("circle", "Transport"),
+    ("moya", "Transport"),
+    ("amic", "Transport"),
+    ("lotos", "Transport"),
     ("bilet", "Transport"),
     ("uber", "Transport"),
+    ("bolt", "Transport"),
+    ("free now", "Transport"),
+    ("freenow", "Transport"),
+    ("jakdojade", "Transport"),
+    ("pkp", "Transport"),
+    ("intercity", "Transport"),
+    ("koleo", "Transport"),
+    ("mpk", "Transport"),
+    ("ztm", "Transport"),
+    // Kawiarnie, jedzenie na mieście i na wynos
     ("kawa", "Kawiarnie"),
     ("starbucks", "Kawiarnie"),
+    ("costa coffee", "Kawiarnie"),
+    ("mcdonald", "Kawiarnie"),
+    ("mcdonalds", "Kawiarnie"),
+    ("kfc", "Kawiarnie"),
+    ("pizza hut", "Kawiarnie"),
+    ("burger king", "Kawiarnie"),
+    ("subway", "Kawiarnie"),
+    ("pyszne pl", "Kawiarnie"),
+    ("glovo", "Kawiarnie"),
+    ("wolt", "Kawiarnie"),
+    ("uber eats", "Kawiarnie"),
+    ("bolt food", "Kawiarnie"),
+    // Dom: rachunki (też z tytułu przelewu), budowlane, wyposażenie, elektronika, drogerie,
+    // zakupy w sieci
     ("czynsz", "Dom"),
     ("ikea", "Dom"),
     ("prad", "Dom"),
+    ("gaz", "Dom"),
+    ("energia", "Dom"),
+    ("internet", "Dom"),
+    ("tauron", "Dom"),
+    ("pge", "Dom"),
+    ("enea", "Dom"),
+    ("energa", "Dom"),
+    ("pgnig", "Dom"),
+    ("castorama", "Dom"),
+    ("leroy merlin", "Dom"),
+    ("obi", "Dom"),
+    ("jysk", "Dom"),
+    ("pepco", "Dom"),
+    ("action", "Dom"),
+    ("media expert", "Dom"),
+    ("media markt", "Dom"),
+    ("mediamarkt", "Dom"),
+    ("rossmann", "Dom"),
+    ("hebe", "Dom"),
+    ("allegro", "Dom"),
+    ("amazon", "Dom"),
+    ("temu", "Dom"),
+    // Zdrowie
+    ("apteka", "Zdrowie"),
+    ("doz", "Zdrowie"),
+    ("gemini", "Zdrowie"),
+    ("super pharm", "Zdrowie"),
+    ("superpharm", "Zdrowie"),
+    ("ziko", "Zdrowie"),
+    ("dr max", "Zdrowie"),
+    ("medicover", "Zdrowie"),
+    ("luxmed", "Zdrowie"),
+    ("lux med", "Zdrowie"),
+    // Rozrywka i subskrypcje
     ("kino", "Rozrywka"),
     ("netflix", "Rozrywka"),
-    ("apteka", "Zdrowie"),
+    ("spotify", "Rozrywka"),
+    ("youtube", "Rozrywka"),
+    ("disney", "Rozrywka"),
+    ("hbo", "Rozrywka"),
+    ("max com", "Rozrywka"),
+    ("empik", "Rozrywka"),
+    ("multikino", "Rozrywka"),
+    ("cinema city", "Rozrywka"),
+    ("helios", "Rozrywka"),
+    ("steam", "Rozrywka"),
+    ("playstation", "Rozrywka"),
+    // Wpływy
     ("wyplata", "Wypłata"),
+    ("wynagrodzenie", "Wypłata"),
+    ("pensja", "Wypłata"),
 ];
 
 /// Kategoria nazwy wpisu, np. „biedra” → „Jedzenie”; nieznana nazwa → „Bez kategorii”.
-/// Słowo musi wystąpić w całości: „kawałek” to nie „kawa”.
+/// Słowo musi wystąpić w całości: „kawałek” to nie „kawa”. Wygrywa słowo najbliżej
+/// początku nazwy, a w tym samym miejscu dłuższe („uber eats” przed „uber”).
 pub fn zgadnij_kategorie(nazwa: &str) -> &'static str {
     let nazwa = bez_polskich_liter(&nazwa.to_lowercase());
-    nazwa
+    let slowa: Vec<&str> = nazwa
         .split(|znak: char| !znak.is_alphanumeric())
-        .find_map(|slowo| {
+        .filter(|slowo| !slowo.is_empty())
+        .collect();
+    (0..slowa.len())
+        .find_map(|poczatek| {
             GOTOWE_SLOWA
                 .iter()
-                .find(|(gotowe, _)| *gotowe == slowo)
+                .filter(|(gotowe, _)| {
+                    let gotowe: Vec<&str> = gotowe.split(' ').collect();
+                    slowa[poczatek..].starts_with(&gotowe)
+                })
+                .max_by_key(|(gotowe, _)| gotowe.split(' ').count())
                 .map(|(_, kategoria)| *kategoria)
         })
         .unwrap_or(BEZ_KATEGORII)
@@ -65,9 +171,18 @@ pub struct PamiecKategorii {
 impl PamiecKategorii {
     /// Najpierw zapamiętana poprawka dla tej nazwy, potem gotowe słowa.
     pub fn zgadnij(&self, nazwa: &str) -> String {
+        self.zgadnij_z_tytulem(nazwa, "")
+    }
+
+    /// Jak `zgadnij`, ale gdy nazwa nie ma ani poprawki, ani gotowego słowa, gotowe słowa
+    /// z tytułu przelewu („Czynsz listopad” → „Dom”). Poprawka na „Bez kategorii” zostaje.
+    pub fn zgadnij_z_tytulem(&self, nazwa: &str, tytul: &str) -> String {
         let kategoria = match self.poprawki.get(&klucz_nazwy(nazwa)) {
             Some(kategoria) => kategoria.as_str(),
-            None => zgadnij_kategorie(nazwa),
+            None => match zgadnij_kategorie(nazwa) {
+                BEZ_KATEGORII => zgadnij_kategorie(tytul),
+                z_nazwy => z_nazwy,
+            },
         };
         self.zestaw.docelowa(kategoria)
     }
@@ -178,7 +293,148 @@ mod tests {
     }
 
     #[test]
+    fn sieciowki_z_banku_daja_kategorie() {
+        for (nazwa, kategoria) in [
+            ("Kaufland", "Jedzenie"),
+            ("Auchan Polska", "Jedzenie"),
+            ("Dino", "Jedzenie"),
+            ("Delikatesy Centrum", "Jedzenie"),
+            ("Intermarché", "Jedzenie"),
+            ("BP Stacja", "Transport"),
+            ("Circle K", "Transport"),
+            ("Shell", "Transport"),
+            ("Jakdojade", "Transport"),
+            ("Free Now", "Transport"),
+            ("PKP Intercity", "Transport"),
+            ("MPK", "Transport"),
+            ("McDonald's", "Kawiarnie"),
+            ("Mcdonalds", "Kawiarnie"),
+            ("KFC", "Kawiarnie"),
+            ("Pizza Hut", "Kawiarnie"),
+            ("Costa Coffee", "Kawiarnie"),
+            ("Uber Eats", "Kawiarnie"),
+            ("Bolt Food", "Kawiarnie"),
+            ("Pyszne.pl", "Kawiarnie"),
+            ("Leroy Merlin", "Dom"),
+            ("Castorama", "Dom"),
+            ("Rossmann", "Dom"),
+            ("Hebe", "Dom"),
+            ("Super-Pharm", "Zdrowie"),
+            ("Apteka DOZ", "Zdrowie"),
+            ("Dr.Max", "Zdrowie"),
+            ("Spotify", "Rozrywka"),
+            ("HBO Max", "Rozrywka"),
+            ("Max.com", "Rozrywka"),
+            ("Cinema City", "Rozrywka"),
+            ("Steam", "Rozrywka"),
+        ] {
+            assert_eq!(zgadnij_kategorie(nazwa), kategoria, "{nazwa}");
+        }
+    }
+
+    #[test]
+    fn dluzsze_dopasowanie_wygrywa_z_krotszym_w_tym_samym_miejscu() {
+        // „uber” to Transport, ale „uber eats” to jedzenie na wynos.
+        assert_eq!(zgadnij_kategorie("Uber"), "Transport");
+        assert_eq!(zgadnij_kategorie("Uber Eats"), "Kawiarnie");
+        assert_eq!(zgadnij_kategorie("Bolt"), "Transport");
+    }
+
+    #[test]
+    fn krotkie_i_wielowyrazowe_slowa_nie_daja_falszywych_trafien() {
+        for nazwa in [
+            "Max",
+            "Maxi Zoo",
+            "BPM Studio",
+            "Abp Serwis",
+            "Mpkx",
+            "Circlek",
+            "Costa",
+            "Pizza mrożona",
+            "Media",
+            "Dr Kowalski",
+            "Super Sklep",
+            "Free",
+            "Płatność kartą 26.11.2026 Nr karty 4246xx1234",
+            "Płatność BLIK 25.11.2026 Nr transakcji 11111111111",
+            "Card Payment",
+            "Kap.odsetek od lokat",
+        ] {
+            assert_eq!(zgadnij_kategorie(nazwa), "Bez kategorii", "{nazwa}");
+        }
+    }
+
+    #[test]
     fn nieznana_nazwa_to_bez_kategorii() {
         assert_eq!(zgadnij_kategorie("paczkomat zwrot?"), "Bez kategorii");
+    }
+
+    // --- tytuł przelewu ---
+
+    #[test]
+    fn nazwa_bez_kategorii_zgadywana_z_tytulu() {
+        let pamiec = PamiecKategorii::default();
+        for (tytul, kategoria) in [
+            ("Czynsz listopad", "Dom"),
+            ("Wynagrodzenie za październik", "Wypłata"),
+            ("Wynagrodzenie netto za listopad", "Wypłata"),
+            ("Pensja 11/2026", "Wypłata"),
+            ("Opłata za gaz, faktura 123/2026", "Dom"),
+            ("Energia elektryczna 10.2026", "Dom"),
+            ("Abonament internet grudzień", "Dom"),
+            (
+                "Płatność BLIK 25.11.2026 Nr transakcji 11111111111 www.zabka.pl",
+                "Jedzenie",
+            ),
+        ] {
+            assert_eq!(
+                pamiec.zgadnij_z_tytulem("Jan Kowalski", tytul),
+                kategoria,
+                "{tytul}"
+            );
+        }
+    }
+
+    #[test]
+    fn tytul_karty_i_blik_bez_strony_nie_daje_kategorii() {
+        let pamiec = PamiecKategorii::default();
+        for tytul in [
+            "Płatność kartą 26.11.2026 Nr karty 4246xx1234",
+            "Płatność BLIK 25.11.2026 Nr transakcji 11111111111",
+            "Przelew na telefon BLIK",
+            "Card Payment",
+            "Kap.odsetek od lokat",
+            "",
+        ] {
+            assert_eq!(
+                pamiec.zgadnij_z_tytulem("Firma Krzak", tytul),
+                "Bez kategorii",
+                "{tytul}"
+            );
+        }
+    }
+
+    #[test]
+    fn kategoria_z_nazwy_wygrywa_z_tytulem() {
+        let pamiec = PamiecKategorii::default();
+        assert_eq!(
+            pamiec.zgadnij_z_tytulem("Orlen", "Czynsz listopad"),
+            "Transport"
+        );
+    }
+
+    #[test]
+    fn poprawka_dla_nazwy_wygrywa_z_tytulem_takze_bez_kategorii() {
+        let mut pamiec = PamiecKategorii::default();
+        pamiec.zapamietaj("Jan Kowalski", "Rozrywka");
+        assert_eq!(
+            pamiec.zgadnij_z_tytulem("Jan Kowalski", "Czynsz listopad"),
+            "Rozrywka"
+        );
+        pamiec.zapamietaj("Jan Kowalski", "Bez kategorii");
+        assert_eq!(
+            pamiec.zgadnij_z_tytulem("Jan Kowalski", "Czynsz listopad"),
+            "Bez kategorii"
+        );
     }
 }

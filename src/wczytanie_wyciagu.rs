@@ -479,7 +479,7 @@ impl Budzet {
                     }
                 }
             };
-            let kategoria = dane.pamiec.zgadnij(&nazwa);
+            let kategoria = dane.pamiec.zgadnij_z_tytulem(&nazwa, &transakcja.tytul);
             dodane_id.insert(id_wpisu.clone());
             zmiany.push(Zmiana::Wpis {
                 id: id_wpisu,
@@ -795,6 +795,43 @@ mod tests {
             .map(|z| z.wpis.kategoria.as_str())
             .collect();
         assert_eq!(kategorie, vec!["Jedzenie", "Kawiarnie", "Bez kategorii"]);
+    }
+
+    #[test]
+    fn nazwa_bez_kategorii_bierze_kategorie_z_tytulu_przelewu() {
+        let mut budzet = bez("pc");
+        let transakcje = vec![
+            Transakcja {
+                tytul: "Wynagrodzenie za październik".into(),
+                ..z_numerem("1", 500000, "FIRMA KRZAK SP. Z O.O.")
+            },
+            Transakcja {
+                tytul: "Czynsz listopad".into(),
+                ..z_numerem("2", -180000, "JAN KOWALSKI")
+            },
+            Transakcja {
+                tytul: "Płatność kartą 26.11.2026 Nr karty 1111xx0000".into(),
+                ..z_numerem("3", -1000, "PHU COŚ TAM")
+            },
+            Transakcja {
+                tytul: "Płatność BLIK 25.11.2026 Nr transakcji 11111111111 www.pyszne.pl".into(),
+                ..z_numerem("4", -4500, "AB SP. Z O.O.")
+            },
+            Transakcja {
+                tytul: "Czynsz listopad".into(),
+                ..z_numerem("5", -2000, "ORLEN STACJA NR 4141 KRAKOW")
+            },
+        ];
+        budzet.wczytaj_wyciag(&wyciag(Bank::Ing, transakcje), "a", Czas(1));
+        let kategorie: Vec<&str> = budzet
+            .wpisy()
+            .iter()
+            .map(|z| z.wpis.kategoria.as_str())
+            .collect();
+        assert_eq!(
+            kategorie,
+            vec!["Wypłata", "Dom", "Bez kategorii", "Kawiarnie", "Transport"]
+        );
     }
 
     fn id_z_kwota(budzet: &Budzet, kwota_zl: i64) -> String {
