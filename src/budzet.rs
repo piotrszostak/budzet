@@ -3,13 +3,53 @@
 
 use crate::data::Data;
 use crate::duble::{MozliwyDubel, mozliwe_duble};
-use crate::kategorie::PamiecKategorii;
+use crate::kategorie::{PamiecKategorii, bez_polskich_liter};
 use crate::limity::Limity;
 use crate::plik_danych::{Czas, WczytanyWyciag, Zmiana};
 use crate::scalanie::{Dane, PlikUrzadzenia, ZapisanyWpis, czas_zmiany, scal};
 use crate::szybki_wpis::Wpis;
-use crate::wczytanie_wyciagu::{komentarz_z_notatki, notatka_z_komentarzem, surowa_nazwa};
+use crate::wczytanie_wyciagu::{
+    komentarz_z_notatki, notatka_z_komentarzem, surowa_nazwa, uprosc_nazwe,
+};
 use crate::zestaw_kategorii::{BladNazwy, Kategorie, OpisKategorii};
+
+/// Zmiana kategorii z tym, co trzeba, żeby ją cofnąć.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ZmienioneKategorie {
+    /// Wpis, któremu użytkownik zmienił kategorię.
+    id: String,
+    /// Wpisy, którym zmiana dała inną kategorię, takie jak przed nią.
+    poprzednie: Vec<ZapisanyWpis>,
+    /// Nazwa wpisu `id` i kategoria, którą pamięć zgadywała dla niej przed zmianą.
+    nazwa: String,
+    poprzednia_dla_nazwy: String,
+}
+
+impl ZmienioneKategorie {
+    /// Ile wpisów dostało inną kategorię.
+    pub fn liczba(&self) -> usize {
+        self.poprzednie.len()
+    }
+
+    /// Czy zmiana dała inną kategorię także innym wpisom niż ten wybrany.
+    pub fn objela_inne_wpisy(&self) -> bool {
+        self.poprzednie
+            .iter()
+            .any(|zapisany| zapisany.id != self.id)
+    }
+}
+
+/// Klucz wpisów z banku dla zmiany kategorii: uproszczona nazwa z banku bez wielkich
+/// liter i polskich znaków („ŻABKA Z5” i „ZABKA Z999 WARSZAWA” → „zabka”); gdy
+/// uproszczenie nic nie zostawia – cała surowa nazwa.
+fn klucz_uproszczonej_nazwy(notatka: &str) -> String {
+    let surowa = surowa_nazwa(notatka);
+    let uproszczona = uprosc_nazwe(surowa);
+    if uproszczona.is_empty() {
+        return surowa.to_string();
+    }
+    bez_polskich_liter(&uproszczona.to_lowercase())
+}
 
 /// Decyzja z przeglądu dubli z tym, co trzeba, żeby ją cofnąć.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -240,50 +280,71 @@ impl Budzet {
         }])
     }
 
-    /// Wpis `id` i – gdy jest z wyciągu – inne wpisy z tą samą nazwą z banku, dla
-    /// których `juz_zmieniony` zwraca fałsz. Do tego surowa nazwa z banku wpisu `id`.
-    fn wpis_i_te_z_ta_sama_nazwa_z_banku(
+    /// Wpis `id` i – gdy jest z wyciągu – inne wpisy z wyciągów z tym samym kluczem
+    /// nazwy z banku (`klucz` z notatki), dla których `juz_zmieniony` zwraca fałsz.
+    fn wpis_i_te_z_tym_samym_kluczem(
         &self,
         id: &str,
+        klucz: impl Fn(&str) -> String,
         juz_zmieniony: impl Fn(&Wpis) -> bool,
-    ) -> (Vec<ZapisanyWpis>, Option<String>) {
+    ) -> Vec<ZapisanyWpis> {
         let Some(zapisany) = self.dane.wpisy.iter().find(|zapisany| zapisany.id == id) else {
-            return (Vec::new(), None);
+            return Vec::new();
         };
-        let surowa = zapisany
+        let klucz_wpisu = zapisany
             .wyciag
             .as_ref()
             .and(zapisany.notatka.as_deref())
-            .map(|notatka| surowa_nazwa(notatka).to_string());
-        let z_ta_sama_nazwa_z_banku = |inny: &ZapisanyWpis| {
-            surowa.is_some()
+            .map(&klucz);
+        let z_tym_samym_kluczem = |inny: &ZapisanyWpis| {
+            klucz_wpisu.is_some()
                 && inny.wyciag.is_some()
-                && inny.notatka.as_deref().map(surowa_nazwa) == surowa.as_deref()
+                && inny.notatka.as_deref().map(&klucz) == klucz_wpisu
         };
-        let wpisy = self
-            .dane
+        self.dane
             .wpisy
             .iter()
             .filter(|inny| {
-                inny.id == id || (z_ta_sama_nazwa_z_banku(inny) && !juz_zmieniony(&inny.wpis))
+                inny.id == id || (z_tym_samym_kluczem(inny) && !juz_zmieniony(&inny.wpis))
             })
             .cloned()
-            .collect();
-        (wpisy, surowa)
+            .collect()
     }
 
     /// Nowa kategoria wpisu `id` i zapamiętanie jej dla nazwy tego wpisu. Wpis
-    /// z wyciągu: kategoria także dla innych wpisów z tą samą nazwą z banku; ręczny
-    /// wpis – tylko on.
+    /// z wyciągu: kategoria także dla innych wpisów z wyciągów o tej samej uproszczonej
+    /// nazwie z banku (np. „ZABKA Z1234 K.1 LODZ” i „ZABKA Z999 WARSZAWA” → „Zabka”);
+    /// ręczny wpis – tylko on.
     pub fn zmien_kategorie(&mut self, id: &str, kategoria: &str, teraz: Czas) -> Vec<Zmiana> {
-        let (do_zmiany, _) =
-            self.wpis_i_te_z_ta_sama_nazwa_z_banku(id, |wpis| wpis.kategoria == kategoria);
+        self.zmien_kategorie_z_cofnieciem(id, kategoria, teraz).0
+    }
+
+    /// Jak `zmien_kategorie`, do tego wszystko do „Cofnij” (`None` dla nieznanego `id`).
+    pub fn zmien_kategorie_z_cofnieciem(
+        &mut self,
+        id: &str,
+        kategoria: &str,
+        teraz: Czas,
+    ) -> (Vec<Zmiana>, Option<ZmienioneKategorie>) {
+        let do_zmiany = self.wpis_i_te_z_tym_samym_kluczem(id, klucz_uproszczonej_nazwy, |wpis| {
+            wpis.kategoria == kategoria
+        });
         let Some(nazwa) = do_zmiany
             .iter()
             .find(|zapisany| zapisany.id == id)
             .map(|zapisany| zapisany.wpis.nazwa.clone())
         else {
-            return Vec::new();
+            return (Vec::new(), None);
+        };
+        let zmienione = ZmienioneKategorie {
+            id: id.to_string(),
+            poprzednie: do_zmiany
+                .iter()
+                .filter(|zapisany| zapisany.wpis.kategoria != kategoria)
+                .cloned()
+                .collect(),
+            poprzednia_dla_nazwy: self.dane.pamiec.zgadnij(&nazwa),
+            nazwa: nazwa.clone(),
         };
         let czas = self.nastepny_czas(teraz);
         let mut zmiany: Vec<Zmiana> = do_zmiany
@@ -304,6 +365,40 @@ impl Budzet {
             kategoria: kategoria.to_string(),
             czas,
         });
+        (self.zastosuj(zmiany), Some(zmienione))
+    }
+
+    /// „Cofnij” zmiany kategorii: każdy objęty wpis (o ile jest) wraca do swojej
+    /// poprzedniej kategorii – reszta jego późniejszych zmian zostaje – a nazwa do
+    /// kategorii, którą przed zmianą zgadywała pamięć.
+    pub fn cofnij_zmiane_kategorii(
+        &mut self,
+        zmienione: &ZmienioneKategorie,
+        teraz: Czas,
+    ) -> Vec<Zmiana> {
+        let czas = self.nastepny_czas(teraz);
+        let mut zmiany: Vec<Zmiana> = zmienione
+            .poprzednie
+            .iter()
+            .filter_map(|poprzedni| {
+                let teraz = self.dane.wpisy.iter().find(|z| z.id == poprzedni.id)?;
+                (teraz.wpis.kategoria != poprzedni.wpis.kategoria).then(|| Zmiana::Wpis {
+                    id: teraz.id.clone(),
+                    wpis: Wpis {
+                        kategoria: poprzedni.wpis.kategoria.clone(),
+                        ..teraz.wpis.clone()
+                    },
+                    notatka: teraz.notatka.clone(),
+                    wyciag: teraz.wyciag.clone(),
+                    czas,
+                })
+            })
+            .collect();
+        zmiany.push(Zmiana::PoprawkaKategorii {
+            nazwa: zmienione.nazwa.clone(),
+            kategoria: zmienione.poprzednia_dla_nazwy.clone(),
+            czas,
+        });
         self.zastosuj(zmiany)
     }
 
@@ -317,8 +412,16 @@ impl Budzet {
         if nowa.is_empty() || zapisany.wpis.nazwa == nowa {
             return Vec::new();
         }
-        let (do_zmiany, surowa) =
-            self.wpis_i_te_z_ta_sama_nazwa_z_banku(id, |wpis| wpis.nazwa == nowa);
+        let surowa = zapisany
+            .wyciag
+            .as_ref()
+            .and(zapisany.notatka.as_deref())
+            .map(|notatka| surowa_nazwa(notatka).to_string());
+        let do_zmiany = self.wpis_i_te_z_tym_samym_kluczem(
+            id,
+            |notatka| surowa_nazwa(notatka).to_string(),
+            |wpis| wpis.nazwa == nowa,
+        );
         let czas = self.nastepny_czas(teraz);
         let mut zmiany: Vec<Zmiana> = do_zmiany
             .into_iter()
@@ -928,6 +1031,124 @@ mod tests {
     fn zmiana_kategorii_nieznanego_wpisu_nic_nie_robi() {
         let mut budzet = Budzet::nowy("laptop", vec![]);
         assert!(budzet.zmien_kategorie("brak", "Dom", Czas(1)).is_empty());
+    }
+
+    /// Dwie Żabki z różnymi surowymi nazwami (jedna wcześniej ręcznie w „Kawiarnie”),
+    /// Żabka z innym znakiem „Ż”, Lidl i ręczny wpis „Zabka”.
+    fn budzet_z_zabkami() -> Budzet {
+        let mut kawiarnie = z_wyciagu(
+            "w2",
+            "Zabka",
+            "ZABKA Z999 WARSZAWA · Płatność kartą · −8,00 zł",
+            2,
+        );
+        if let Zmiana::Wpis { wpis, .. } = &mut kawiarnie {
+            wpis.kategoria = "Kawiarnie".into();
+        }
+        let telefon = PlikUrzadzenia {
+            urzadzenie: "telefon".into(),
+            zmiany: vec![
+                z_wyciagu(
+                    "w1",
+                    "Zabka",
+                    "ZABKA Z1234 K.1 LODZ · Płatność kartą · −5,00 zł",
+                    1,
+                ),
+                kawiarnie,
+                z_wyciagu("w3", "Żabka", "ŻABKA Z5 · Płatność kartą · −3,00 zł", 3),
+                z_wyciagu("w4", "Lidl", "LIDL Z1 · Płatność kartą · −9,00 zł", 4),
+                Zmiana::Wpis {
+                    id: "r1".into(),
+                    wpis: wpis(-12, "Zabka", "Jedzenie"),
+                    notatka: None,
+                    wyciag: None,
+                    czas: Czas(5),
+                },
+            ],
+        };
+        Budzet::nowy("laptop", vec![telefon])
+    }
+
+    fn kategorie(budzet: &Budzet) -> Vec<&str> {
+        nazwy(budzet)
+            .iter()
+            .map(|(_, kategoria)| *kategoria)
+            .collect()
+    }
+
+    #[test]
+    fn kategoria_wpisu_z_banku_dla_wszystkich_o_tej_samej_uproszczonej_nazwie() {
+        let mut budzet = budzet_z_zabkami();
+        let (_, zmienione) = budzet.zmien_kategorie_z_cofnieciem("w1", "Dom", Czas(1000));
+        assert_eq!(
+            kategorie(&budzet),
+            ["Dom", "Dom", "Dom", "Jedzenie", "Jedzenie"],
+            "Żabki z banku (także ręcznie ustawiona w Kawiarnie) – tak; Lidl i ręczna Zabka – nie"
+        );
+        let zmienione = zmienione.expect("wpis istnieje");
+        assert_eq!(zmienione.liczba(), 3);
+        assert!(zmienione.objela_inne_wpisy());
+    }
+
+    #[test]
+    fn kategoria_recznego_wpisu_bez_innych_do_cofniecia() {
+        let mut budzet = budzet_z_zabkami();
+        let (_, zmienione) = budzet.zmien_kategorie_z_cofnieciem("r1", "Dom", Czas(1000));
+        assert_eq!(
+            kategorie(&budzet),
+            ["Jedzenie", "Kawiarnie", "Jedzenie", "Jedzenie", "Dom"]
+        );
+        let zmienione = zmienione.expect("wpis istnieje");
+        assert_eq!(zmienione.liczba(), 1);
+        assert!(!zmienione.objela_inne_wpisy());
+    }
+
+    #[test]
+    fn do_cofniecia_tylko_wpisy_z_inna_kategoria() {
+        let mut budzet = budzet_z_zabkami();
+        let (_, zmienione) = budzet.zmien_kategorie_z_cofnieciem("w2", "Jedzenie", Czas(1000));
+        let zmienione = zmienione.expect("wpis istnieje");
+        assert_eq!(zmienione.liczba(), 1, "w1 i w3 już były w Jedzenie");
+        assert!(!zmienione.objela_inne_wpisy());
+    }
+
+    #[test]
+    fn cofniecie_zmiany_kategorii_przywraca_kazdemu_poprzednia_i_zgadywanie_nazwy() {
+        let mut budzet = budzet_z_zabkami();
+        let przed = budzet.pamiec().zgadnij("Zabka");
+        let (_, zmienione) = budzet.zmien_kategorie_z_cofnieciem("w1", "Dom", Czas(1000));
+        assert_eq!(budzet.pamiec().zgadnij("Zabka"), "Dom");
+        let zmiany = budzet.cofnij_zmiane_kategorii(&zmienione.unwrap(), Czas(2000));
+        assert_eq!(
+            kategorie(&budzet),
+            ["Jedzenie", "Kawiarnie", "Jedzenie", "Jedzenie", "Jedzenie"]
+        );
+        assert_eq!(budzet.pamiec().zgadnij("Zabka"), przed);
+        // Notatka i znacznik wyciągu zostają.
+        assert!(zmiany.iter().all(|zmiana| match zmiana {
+            Zmiana::Wpis {
+                wyciag, notatka, ..
+            } => wyciag.is_some() && notatka.is_some(),
+            _ => true,
+        }));
+    }
+
+    #[test]
+    fn cofniecie_pomija_usuniety_wpis_i_zostawia_inne_zmiany() {
+        let mut budzet = budzet_z_zabkami();
+        let (_, zmienione) = budzet.zmien_kategorie_z_cofnieciem("w1", "Dom", Czas(1000));
+        budzet.usun_wpis("w3", Czas(1500));
+        budzet.zmien_nazwe("w2", "Żabka pod domem", Czas(1600));
+        budzet.cofnij_zmiane_kategorii(&zmienione.unwrap(), Czas(2000));
+        assert_eq!(
+            nazwy(&budzet),
+            vec![
+                ("Zabka", "Jedzenie"),
+                ("Żabka pod domem", "Kawiarnie"),
+                ("Lidl", "Jedzenie"),
+                ("Zabka", "Jedzenie"),
+            ]
+        );
     }
 
     // --- usuwanie ---
