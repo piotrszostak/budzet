@@ -19,6 +19,7 @@ Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; r
 4. Duble: pasek „N możliwe duble – przejrzyj”, panel po jednej parze, „Ten sam / Różne”, „Cofnij” – zrobione 2026-12-05.
 5. „Usuń” w panelu wpisu, od razu z „Cofnij”; usunięty wpis z banku nie wraca z nachodzącego wyciągu – zrobione 2026-12-05.
 6. Zaznaczanie jak w poczcie: przytrzymanie / kratki; pasek „✕ N zaznaczone · Usuń · Kategoria · Ten sam” – zrobione 2026-12-06.
+7. Własne kategorie: dodawanie z wyboru, „Edytuj kategorie” (nazwa, 12 kolorów, 40 ikon), usuwanie z przeniesieniem wpisów i „Cofnij”, kolejność przeciąganiem – zrobione 2026-12-06 (plik w wersji 4).
 
 ## Wyciągi z banku
 
