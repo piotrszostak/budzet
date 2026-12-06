@@ -254,6 +254,19 @@ impl Budzet {
         self.zastosuj(zmiany)
     }
 
+    /// Kategoria dla kilku wpisów naraz – każdy jak przy pojedynczej zmianie (także
+    /// poprawka dla nazwy i wpisy z banku o tej samej nazwie); nieznane id pomija.
+    pub fn zmien_kategorie_wpisow(
+        &mut self,
+        ids: &[String],
+        kategoria: &str,
+        teraz: Czas,
+    ) -> Vec<Zmiana> {
+        ids.iter()
+            .flat_map(|id| self.zmien_kategorie(id, kategoria, teraz))
+            .collect()
+    }
+
     /// Zmiana wpisu `id` z okna edycji: kwota, data i komentarz tylko w nim (opis z banku zostaje
     /// pod komentarzem), nazwa jak w `zmien_nazwe`; kategoria bez zmian.
     pub fn edytuj_wpis(
@@ -739,6 +752,23 @@ mod tests {
             w1.notatka.as_deref(),
             Some("LIDL TESTOWA ZMYSLONOWO · Płatność kartą · −42,37 zł")
         );
+    }
+
+    #[test]
+    fn zbiorcza_kategoria_zmienia_zaznaczone_jak_pojedyncza_i_pomija_nieznane() {
+        let mut budzet = Budzet::nowy("laptop", vec![]);
+        budzet.dodaj_wpis(wpis(-39, "biedra", "Jedzenie"), Czas(1000));
+        budzet.dodaj_wpis(wpis(-12, "kawa", "Kawiarnie"), Czas(1001));
+        budzet.dodaj_wpis(wpis(-50, "paliwo", "Transport"), Czas(1002));
+        let ids: Vec<String> = budzet.wpisy().iter().map(|z| z.id.clone()).collect();
+        let zaznaczone = vec![ids[0].clone(), ids[1].clone(), "brak".to_string()];
+        let zmiany = budzet.zmien_kategorie_wpisow(&zaznaczone, "Dom", Czas(2000));
+        assert_eq!(
+            nazwy(&budzet),
+            vec![("biedra", "Dom"), ("kawa", "Dom"), ("paliwo", "Transport")]
+        );
+        assert_eq!(zmiany.len(), 4, "dwa wpisy i dwie poprawki dla nazw");
+        assert_eq!(budzet.pamiec().zgadnij("kawa"), "Dom");
     }
 
     #[test]

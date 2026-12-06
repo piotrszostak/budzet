@@ -26,7 +26,9 @@ use crate::ekran_duble::{PanelDubli, PanelSzczegolow, PasekDubli, biezaca_para};
 use crate::ekran_limity::KartaLimitow;
 use crate::ekran_podsumowanie::{KartaPodsumowania, ZostaloWLimitach};
 use crate::ekran_wykresy::{KartaWykresow, PanelDnia};
-use crate::ekran_zaznaczanie::{PRZYTRZYMANIE, PasekZaznaczenia, tekst_usuniecia};
+use crate::ekran_zaznaczanie::{
+    PRZYTRZYMANIE, PanelKategoriiZaznaczonych, PasekZaznaczenia, tekst_usuniecia,
+};
 use crate::pastylka::{Pastylka, WyborKategorii};
 
 const NAZWY_KART: [&str; 3] = ["Limity", "Wpisy", "Podsumowanie"];
@@ -111,6 +113,8 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     let mut usuniety = use_signal(|| None::<Vec<ZapisanyWpis>>);
     // Id zaznaczonych wpisów (tryb zaznaczania, gdy niepuste), w kolejności zaznaczenia.
     let mut zaznaczone = use_signal(Vec::<String>::new);
+    // Panel wyboru kategorii dla zaznaczonych wpisów.
+    let mut kategoria_zaznaczonych = use_signal(|| false);
     let mut przelacz_zaznaczenie = move |id: String| {
         let mut lista = zaznaczone.write();
         match lista.iter().position(|zaznaczony| *zaznaczony == id) {
@@ -197,7 +201,8 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
         || otwarty_wpis.read().is_some()
         || otwarty_dzien.read().is_some()
         || szczegoly.read().is_some()
-        || przeglad_dubli();
+        || przeglad_dubli()
+        || kategoria_zaznaczonych();
     let mut zdecyduj = move |para: MozliwyDubel, ten_sam: bool| {
         let mut decyzja = None;
         let zapisany = wykonaj(budzet, folder, komunikaty, |budzet, czas| {
@@ -332,6 +337,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     PasekZaznaczenia {
                         liczba: zaznaczone_teraz.len(),
                         on_zakoncz: move |_| zaznaczone.write().clear(),
+                        on_kategoria: move |_| kategoria_zaznaczonych.set(true),
                         on_usun: {
                             let ids = zaznaczone_teraz.clone();
                             move |_| {
@@ -645,6 +651,26 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                         }
                     },
                     on_zamknij: move |_| schowaj(zamyka, move || otwarty_wpis.set(None)),
+                }
+            }
+            if kategoria_zaznaczonych() && zaznaczanie {
+                div { class: klasa("zaslona", zamyka()), onclick: move |_| schowaj(zamyka, move || kategoria_zaznaczonych.set(false)) }
+                PanelKategoriiZaznaczonych {
+                    zamyka: zamyka(),
+                    liczba: zaznaczone_teraz.len(),
+                    on_wybierz: {
+                        let ids = zaznaczone_teraz.clone();
+                        move |kategoria: &'static str| {
+                            let ids = ids.clone();
+                            if wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
+                                budzet.zmien_kategorie_wpisow(&ids, kategoria, czas)
+                            }) {
+                                zaznaczone.write().clear();
+                                schowaj(zamyka, move || kategoria_zaznaczonych.set(false));
+                            }
+                        }
+                    },
+                    on_zamknij: move |_| schowaj(zamyka, move || kategoria_zaznaczonych.set(false)),
                 }
             }
             if przeglad_dubli() {

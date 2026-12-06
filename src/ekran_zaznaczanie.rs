@@ -1,11 +1,13 @@
 //! Zaznaczanie wpisów jak w poczcie: przytrzymanie wpisu (telefon) albo kratka przy wpisie
-//! (komputer) zaznacza; górny pasek „✕ N zaznaczone · Usuń” zastępuje wybór miesiąca.
+//! (komputer) zaznacza; górny pasek „✕ N zaznaczone · Usuń · Kategoria” zastępuje wybór miesiąca.
 //! W trybie zaznaczania dotknięcie wpisu zaznacza go albo odznacza zamiast otwierać.
 
 use budzet::scalanie::ZapisanyWpis;
 use dioxus::prelude::*;
 
+use crate::chowanie::klasa;
 use crate::ekran_glowny::odmiana;
+use crate::pastylka::WyborKategorii;
 
 /// Przytrzymanie wpisu palcem (0,45 s bez ruchu) zgłasza jego id; klik, który
 /// przychodzi po puszczeniu palca, jest pomijany, żeby nie odznaczył wpisu od razu.
@@ -86,11 +88,18 @@ pub fn tekst_usuniecia(usuniete: &[ZapisanyWpis]) -> String {
     }
 }
 
+/// „Kategoria dla 1 wpisu”, „Kategoria dla 3 wpisów”.
+pub fn tytul_kategorii(liczba: usize) -> String {
+    let wpisow = if liczba == 1 { "wpisu" } else { "wpisów" };
+    format!("Kategoria dla {liczba} {wpisow}")
+}
+
 /// Górny pasek w trybie zaznaczania, w miejscu „‹ miesiąc ›”.
 #[component]
 pub fn PasekZaznaczenia(
     liczba: usize,
     on_usun: EventHandler<()>,
+    on_kategoria: EventHandler<()>,
     on_zakoncz: EventHandler<()>,
 ) -> Element {
     rsx! {
@@ -103,6 +112,38 @@ pub fn PasekZaznaczenia(
             }
             span { class: "zaznaczenie-liczba", {tekst_zaznaczonych(liczba)} }
             button { class: "zaznaczenie-usun", onclick: move |_| on_usun.call(()), "Usuń" }
+            button { class: "zaznaczenie-akcja", onclick: move |_| on_kategoria.call(()), "Kategoria" }
+        }
+    }
+}
+
+/// Panel od dołu z wyborem kategorii dla zaznaczonych; wybór zapisuje od razu.
+#[component]
+pub fn PanelKategoriiZaznaczonych(
+    /// Panel właśnie się chowa (animacja).
+    zamyka: bool,
+    liczba: usize,
+    on_wybierz: EventHandler<&'static str>,
+    on_zamknij: EventHandler<()>,
+) -> Element {
+    rsx! {
+        div {
+            class: klasa("panel", zamyka),
+            role: "dialog",
+            "aria-label": tytul_kategorii(liczba),
+            tabindex: "-1",
+            onmounted: move |zdarzenie| async move {
+                let _ = zdarzenie.set_focus(true).await;
+            },
+            onkeydown: move |zdarzenie| {
+                if zdarzenie.key() == Key::Escape {
+                    on_zamknij.call(());
+                }
+            },
+            div { class: "uchwyt" }
+            h4 { {tytul_kategorii(liczba)} }
+            WyborKategorii { on_wybierz: move |kategoria| on_wybierz.call(kategoria) }
+            div { class: "wskazowka", "Kategoria zapamięta się dla nazw tych wpisów, jak przy zmianie jednego." }
         }
     }
 }
@@ -125,6 +166,12 @@ mod tests {
             notatka: None,
             wyciag: None,
         }
+    }
+
+    #[test]
+    fn tytul_panelu_kategorii() {
+        assert_eq!(tytul_kategorii(1), "Kategoria dla 1 wpisu");
+        assert_eq!(tytul_kategorii(3), "Kategoria dla 3 wpisów");
     }
 
     #[test]

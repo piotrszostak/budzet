@@ -101,10 +101,13 @@ scenariusz() {
     # Wpis z „telefonu” przyniesiony przez synchronizację przy otwartej aplikacji: widać go po ≤5 s.
     # Do tego dwa wpisy z wyciągu z tą samą nazwą z banku (opis w notatce).
     DZIS=$(date +%F)
+    # Czas zmian z „telefonu”: godzinę temu (UTC). Stała godzina (było 12:00) przed południem
+    # leżała w przyszłości i przykrywała późniejsze zmiany z aplikacji (scalanie bierze nowszą).
+    TELEFON_CZAS=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M)
     {
-        printf 'budzet 2\nwpis t1-telefon %s -33 "zabka z telefonu" "Jedzenie" @%sT12:00:00.000Z\n' "$DZIS" "$DZIS"
-        printf 'wpis ing-1 %s -42 "Lidl Testowa Zmyslonowo" "Jedzenie" "LIDL TESTOWA ZMYSLONOWO · Płatność kartą 27.11.2026 Nr karty 1111xx0000 · −42,37 zł" wyciag=ing-x @%sT12:00:01.000Z\n' "$DZIS" "$DZIS"
-        printf 'wpis ing-2 %s -9 "Lidl Testowa Zmyslonowo" "Jedzenie" "LIDL TESTOWA ZMYSLONOWO · Płatność kartą · −9,10 zł" wyciag=ing-x @%sT12:00:02.000Z\n' "$DZIS" "$DZIS"
+        printf 'budzet 2\nwpis t1-telefon %s -33 "zabka z telefonu" "Jedzenie" @%s:00.000Z\n' "$DZIS" "$TELEFON_CZAS"
+        printf 'wpis ing-1 %s -42 "Lidl Testowa Zmyslonowo" "Jedzenie" "LIDL TESTOWA ZMYSLONOWO · Płatność kartą 27.11.2026 Nr karty 1111xx0000 · −42,37 zł" wyciag=ing-x @%s:01.000Z\n' "$DZIS" "$TELEFON_CZAS"
+        printf 'wpis ing-2 %s -9 "Lidl Testowa Zmyslonowo" "Jedzenie" "LIDL TESTOWA ZMYSLONOWO · Płatność kartą · −9,10 zł" wyciag=ing-x @%s:02.000Z\n' "$DZIS" "$TELEFON_CZAS"
     } >"$DANE/Budzet/telefon.txt"
     sleep 6 && zrzut komputer-po-synchronizacji
     # Dotknięty wpis z wyciągu: opis z banku i poprawa nazwy dla wszystkich z tą nazwą z banku.
@@ -161,8 +164,8 @@ scenariusz() {
     local wczoraj
     wczoraj=$(date -d yesterday +%F)
     {
-        printf 'wpis ing-3 %s -40 "Biedronka" "Zakupy" "BIEDRONKA 1234 TESTOWO · −39,99 zł" wyciag=ing-x @%sT12:00:03.000Z\n' "$wczoraj" "$DZIS"
-        printf 'wpis ing-4 %s -34 "Żabka" "Jedzenie" "ŻABKA Z0000 TESTOWO · −33,50 zł" wyciag=ing-x @%sT12:00:04.000Z\n' "$DZIS" "$DZIS"
+        printf 'wpis ing-3 %s -40 "Biedronka" "Zakupy" "BIEDRONKA 1234 TESTOWO · −39,99 zł" wyciag=ing-x @%s:03.000Z\n' "$wczoraj" "$TELEFON_CZAS"
+        printf 'wpis ing-4 %s -34 "Żabka" "Jedzenie" "ŻABKA Z0000 TESTOWO · −33,50 zł" wyciag=ing-x @%s:04.000Z\n' "$DZIS" "$TELEFON_CZAS"
     } >>"$DANE/Budzet/telefon.txt"
     sleep 6
     xdotool mousemove --window "$OKNO" 300 400 click --repeat 10 4 && sleep 0.5
@@ -182,8 +185,8 @@ scenariusz() {
     xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5 && zrzut komputer-duble-zamkniete
     # Propozycje limitów: listopadowe wydatki z „telefonu” (zmyślone), potem „Edytuj” limitów.
     {
-        printf 'wpis t2-telefon 2026-11-10 -912 "zakupy" "Jedzenie" @%sT12:00:05.000Z\n' "$DZIS"
-        printf 'wpis t3-telefon 2026-11-12 -64 "kawa" "Kawiarnie" @%sT12:00:06.000Z\n' "$DZIS"
+        printf 'wpis t2-telefon 2026-11-10 -912 "zakupy" "Jedzenie" @%s:05.000Z\n' "$TELEFON_CZAS"
+        printf 'wpis t3-telefon 2026-11-12 -64 "kawa" "Kawiarnie" @%s:06.000Z\n' "$TELEFON_CZAS"
     } >>"$DANE/Budzet/telefon.txt"
     sleep 6
     kliknij 962 476 && zrzut komputer-limity-propozycje
@@ -201,8 +204,14 @@ scenariusz() {
     kliknij 52 282 && kliknij 52 338 && zrzut komputer-zaznaczone
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-zaznaczone
     ustaw_rozmiar "${KOMPUTER[@]}"
-    kliknij 964 29 && zrzut komputer-zaznaczone-usuniete
+    kliknij 846 29 && zrzut komputer-zaznaczone-usuniete
     kliknij 200 656 && zrzut komputer-zaznaczone-cofniete
+    # Kategoria dla zaznaczonych: panel z wyborem, wybór zapisuje i kończy zaznaczanie.
+    kliknij 52 282 && kliknij 52 338 && zrzut komputer-kategoria-pasek
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-kategoria-pasek
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    kliknij 943 29 && zrzut komputer-kategoria-panel
+    kliknij 287 630 && zrzut komputer-kategoria-zmieniona
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
     zamknij_program

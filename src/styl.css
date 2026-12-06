@@ -232,6 +232,7 @@ button.pastylka { border: none; font: inherit; font-size: 15px; cursor: pointer;
 .zaznaczenie button:hover { background: var(--hover); }
 .zaznaczenie-zakoncz { color: var(--szary); font-size: 22px; }
 .zaznaczenie-usun { color: var(--wydatek); }
+.zaznaczenie-akcja { color: var(--akcent); }
 /* Komputer: kratki zawsze widoczne (osobno, po regule ogólnej, żeby jej nie przegrać). */
 @media (min-width: 760px) {
   .kratka { display: flex; }
