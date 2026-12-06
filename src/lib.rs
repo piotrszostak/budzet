@@ -1,6 +1,8 @@
 #[cfg(test)]
 #[macro_use]
 mod przyklady_testowe;
+#[cfg(test)]
+mod pomiar_kategorii;
 
 pub mod base64;
 pub mod budzet;
