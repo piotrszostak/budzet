@@ -345,3 +345,12 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 ## 2026-12-06 – limity listopada
 
 - Zostają, jak są: złe kwoty Transport/Dom/Kawiarnie to dane z ćwiczeń (decyzja użytkownika). Punkt „Błędy” usunięty z planu.
+
+## 2026-12-06 – wypytanie o sieciówki („Bez kategorii” w wpisach z banku)
+
+- Pomiar na starym zmyślonym wyciągu ING: sieciówki już rozpoznawane; „Bez kategorii” to przelewy z podpowiedzią tylko w tytule („Wynagrodzenie”, „Czynsz listopad”), małe sklepy i firmy, odsetki. Zgadywanie czytało tylko nazwę.
+- **Najpierw nowe, bardziej realistyczne zmyślone wyciągi (ING i Revolut), na nich liczenie przyczyn przed i po zmianach.** *Odrzucone:* prawdziwy wyciąg do policzenia (użytkownik na razie nic nie wrzuca), budowa bez pomiaru.
+- **Lista gotowych słów +40–60 sieciówek (sklepy, stacje, apteki, drogerie, sklepy internetowe, subskrypcje).** *Odrzucone:* tylko pamięć poprawek.
+- **Gdy nazwa nic nie daje, zgadywanie czyta tytuł przelewu (np. „Czynsz listopad” → Dom).** *Odrzucone:* tylko nazwa.
+- **Zmiana kategorii wpisu z banku obejmuje wszystkie wpisy o tej samej uproszczonej nazwie, z paskiem „Cofnij”.** *Odrzucone:* tylko ten wpis i przyszłe (jak dotąd).
+- Obejmuje też wpisy, którym wcześniej ręcznie ustawiono inną kategorię – użytkownik: dane są na razie testowe. Pasek „Zmieniono N wpisów”. Podpowiedź z podobnej nazwy i ustawienia listy słów – nie teraz. (założenie)
