@@ -23,13 +23,14 @@ use dioxus::prelude::*;
 
 use crate::chowanie::{klasa, schowaj};
 use crate::ekran_duble::{PanelDubli, PanelSzczegolow, PasekDubli, biezaca_para};
+use crate::ekran_kategorie::{NowyOpis, PanelKategorii};
 use crate::ekran_limity::KartaLimitow;
 use crate::ekran_podsumowanie::{KartaPodsumowania, ZostaloWLimitach};
 use crate::ekran_wykresy::{KartaWykresow, PanelDnia};
 use crate::ekran_zaznaczanie::{
     DoCofniecia, PRZYTRZYMANIE, PanelKategoriiZaznaczonych, PasekZaznaczenia,
 };
-use crate::pastylka::{Pastylka, WyborKategorii};
+use crate::pastylka::{OknoKategorii, Pastylka, StanOknaKategorii, WyborKategorii};
 
 const NAZWY_KART: [&str; 3] = ["Limity", "Wpisy", "Podsumowanie"];
 /// Numer karty „Wpisy” – tylko na niej telefon pokazuje pływający „+”.
@@ -105,6 +106,16 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     let folder = use_signal(|| crate::otworz_folder(&folder));
     let mut komunikaty = use_signal(Vec::<String>::new);
     let budzet = use_signal(|| otworz_budzet(&**folder.peek(), &urzadzenie, dzisiaj, komunikaty));
+    let zestaw_kategorii = use_memo(move || budzet.read().kategorie().clone());
+    use_context_provider(|| zestaw_kategorii);
+    let mut okno_kategorii = use_signal(|| None::<OknoKategorii>);
+    let mut nowa_kategoria = use_signal(|| None::<String>);
+    use_context_provider(|| StanOknaKategorii {
+        okno: okno_kategorii,
+        nowa: nowa_kategoria,
+    });
+    // Panel kategorii leży nad innym panelem, więc chowa się niezależnie od nich.
+    let zamyka_kategorie = use_signal(|| false);
     // Ostatnio wczytany wyciąg – pasek „Wczytano N · Cofnij”.
     let mut wczytany = use_signal(|| None::<WynikWczytania>);
     // Udostępniony plik, który nie jest wyciągiem – ten sam ciemny pasek na dole.
@@ -298,7 +309,19 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     let para_zaznaczonych = budzet.read().para_z_zaznaczonych(&zaznaczone_teraz);
 
     let podsumowanie = podsumuj_miesiac(&wpisy.read(), ogladany.rok, ogladany.miesiac);
-    let kategorie_filtra = kategorie_miesiaca(&wpisy.read(), ogladany.rok, ogladany.miesiac);
+    let kolejnosc_kategorii: Vec<String> = zestaw_kategorii
+        .read()
+        .lista()
+        .into_iter()
+        .map(|opis| opis.id)
+        .collect();
+    let kolejnosc_kategorii: Vec<&str> = kolejnosc_kategorii.iter().map(String::as_str).collect();
+    let kategorie_filtra = kategorie_miesiaca(
+        &wpisy.read(),
+        ogladany.rok,
+        ogladany.miesiac,
+        &kolejnosc_kategorii,
+    );
     // Filtr kategorii, której w tym miesiącu nie ma, nie chowa całej listy.
     let filtr_teraz = filtr().filter(|kategoria| kategorie_filtra.contains(kategoria));
     let wpisy_miesiaca: Vec<(usize, Wpis)> = wpisy_listy(
@@ -416,7 +439,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                         miesiac: ogladany,
                         dzisiaj,
                         limity,
-                        on_zapisz: move |kwoty: Vec<(&'static str, i64)>| {
+                        on_zapisz: move |kwoty: Vec<(String, i64)>| {
                             wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
                                 let obecne = budzet.limity_na(ogladany.rok, ogladany.miesiac);
                                 kwoty
@@ -650,10 +673,10 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     }},
                     on_kategoria: {
                         let id = zapisany.id.clone();
-                        move |kategoria: &'static str| {
+                        move |kategoria: String| {
                             let id = id.clone();
                             wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
-                                budzet.zmien_kategorie(&id, kategoria, czas)
+                                budzet.zmien_kategorie(&id, &kategoria, czas)
                             });
                         }
                     },
@@ -684,10 +707,10 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     liczba: zaznaczone_teraz.len(),
                     on_wybierz: {
                         let ids = zaznaczone_teraz.clone();
-                        move |kategoria: &'static str| {
+                        move |kategoria: String| {
                             let ids = ids.clone();
                             if wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
-                                budzet.zmien_kategorie_wpisow(&ids, kategoria, czas)
+                                budzet.zmien_kategorie_wpisow(&ids, &kategoria, czas)
                             }) {
                                 zaznaczone.write().clear();
                                 schowaj(zamyka, move || kategoria_zaznaczonych.set(false));
@@ -735,6 +758,34 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                     wpisy,
                     on_zamknij: move |_| schowaj(zamyka, move || otwarty_dzien.set(None)),
                     on_wpis: pokaz_szczegoly,
+                }
+            }
+            if let Some(okno) = okno_kategorii() {
+                div { class: klasa("zaslona", zamyka_kategorie()), onclick: move |_| schowaj(zamyka_kategorie, move || okno_kategorii.set(None)) }
+                match okno {
+                    OknoKategorii::Nowa => rsx! {
+                        PanelKategorii {
+                            zamyka: zamyka_kategorie(),
+                            opis: None,
+                            on_zapisz: move |nowy: NowyOpis| {
+                                let mut id = None;
+                                if wykonaj(budzet, folder, komunikaty, |budzet, czas| {
+                                    match budzet.dodaj_kategorie(&nowy.nazwa, &nowy.ikona, &nowy.kolor, czas) {
+                                        Ok((zmiany, nowe_id)) => {
+                                            id = Some(nowe_id);
+                                            zmiany
+                                        }
+                                        Err(_) => Vec::new(),
+                                    }
+                                }) && id.is_some()
+                                {
+                                    nowa_kategoria.set(id);
+                                    schowaj(zamyka_kategorie, move || okno_kategorii.set(None));
+                                }
+                            },
+                            on_zamknij: move |_| schowaj(zamyka_kategorie, move || okno_kategorii.set(None)),
+                        }
+                    },
                 }
             }
         }
@@ -802,7 +853,7 @@ fn PanelOtwartegoWpisu(
     dzisiaj: Data,
     on_zapisz: EventHandler<Linia>,
     /// Kategoria wybrana z pastylki – zapisuje się od razu, panel zostaje otwarty.
-    on_kategoria: EventHandler<&'static str>,
+    on_kategoria: EventHandler<String>,
     /// Usuwa od razu, bez pytania – pasek na dole daje „Cofnij”.
     on_usun: EventHandler<()>,
     on_zamknij: EventHandler<()>,
@@ -881,7 +932,7 @@ fn PanelOtwartegoWpisu(
             }
             if wybor_otwarty() {
                 WyborKategorii {
-                    on_wybierz: move |kategoria: &'static str| {
+                    on_wybierz: move |kategoria: String| {
                         wybor_otwarty.set(false);
                         on_kategoria.call(kategoria);
                     },
@@ -989,7 +1040,7 @@ fn PanelWpisu(
                     WyborKategorii {
                         on_wybierz: {
                             let nazwa = linia.wpis.nazwa.clone();
-                            move |kategoria: &'static str| {
+                            move |kategoria: String| {
                                 wybrana.set(Some((nazwa.clone(), kategoria.to_string())));
                                 wybor_otwarty.set(false);
                             }

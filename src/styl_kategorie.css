@@ -1,0 +1,19 @@
+/* Wybór kategorii: „+ Nowa kategoria” jak pastylka, ale bez koloru, z przerywaną ramką. */
+.wybor-kat .kat-nowa { background: none; color: var(--akcent); outline: 1px dashed var(--akcent); outline-offset: -1px; }
+
+/* Panel jednej kategorii: nad innym panelem, więc i jego zasłona przykrywa tamten. */
+.panel-kategorii { max-height: 88dvh; overflow-y: auto; }
+.kat-gora { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.kat-gora h4 { margin: 0; }
+.kat-gora .pastylka { max-width: 60%; overflow: hidden; text-overflow: ellipsis; }
+.kat-blad { margin-top: 6px; }
+.kat-kolory { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.kat-kolor { width: 32px; height: 32px; border-radius: 50%; border: none; padding: 0; cursor: pointer; background: var(--k-p); }
+.kat-kolor[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--karta), 0 0 0 4px var(--tekst); }
+.kat-ikony { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; margin-top: 14px; }
+.kat-ikona { height: 40px; display: flex; align-items: center; justify-content: center; border: none; border-radius: 10px;
+  background: none; color: var(--tekst); cursor: pointer; }
+.kat-ikona .ik { display: inline-flex; width: 22px; height: 22px; }
+.kat-ikona .ik svg { width: 100%; height: 100%; }
+.kat-ikona[aria-pressed="true"] { background: var(--k-t); color: var(--k-x); outline: 2px solid var(--k-p); outline-offset: -2px; }
+@media (hover: hover) { .kat-ikona:hover { background: var(--hover); } .kat-ikona[aria-pressed="true"]:hover { background: var(--k-t); } }

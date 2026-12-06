@@ -2,7 +2,6 @@
 
 use std::cmp::Reverse;
 
-use crate::kategorie::KATEGORIE;
 use crate::scalanie::ZapisanyWpis;
 use crate::szybki_wpis::Wpis;
 use crate::wczytanie_wyciagu::komentarz_z_notatki;
@@ -26,8 +25,13 @@ pub fn wpisy_listy(wpisy: &[Wpis], rok: i32, miesiac: u32, filtr: Option<&str>) 
     indeksy
 }
 
-/// Kategorie, które mają wpisy w miesiącu, w kolejności gotowego zestawu (inne na końcu).
-pub fn kategorie_miesiaca(wpisy: &[Wpis], rok: i32, miesiac: u32) -> Vec<String> {
+/// Kategorie, które mają wpisy w miesiącu, w kolejności `kolejnosc` (inne na końcu).
+pub fn kategorie_miesiaca(
+    wpisy: &[Wpis],
+    rok: i32,
+    miesiac: u32,
+    kolejnosc: &[&str],
+) -> Vec<String> {
     let mut kategorie: Vec<String> = Vec::new();
     for wpis in wpisy.iter().filter(|wpis| z_miesiaca(wpis, rok, miesiac)) {
         if !kategorie.contains(&wpis.kategoria) {
@@ -35,10 +39,10 @@ pub fn kategorie_miesiaca(wpisy: &[Wpis], rok: i32, miesiac: u32) -> Vec<String>
         }
     }
     let miejsce = |kategoria: &String| {
-        KATEGORIE
+        kolejnosc
             .iter()
-            .position(|gotowa| gotowa == kategoria)
-            .unwrap_or(KATEGORIE.len())
+            .position(|id| id == kategoria)
+            .unwrap_or(kolejnosc.len())
     };
     kategorie.sort_by_key(miejsce);
     kategorie
@@ -52,6 +56,7 @@ fn z_miesiaca(wpis: &Wpis, rok: i32, miesiac: u32) -> bool {
 mod tests {
     use super::*;
     use crate::data::Data;
+    use crate::kategorie::KATEGORIE;
 
     fn zapisany(notatka: Option<&str>, z_wyciagu: bool) -> ZapisanyWpis {
         ZapisanyWpis {
@@ -120,8 +125,18 @@ mod tests {
         let mut wpisy = przyklad();
         wpisy.push(wpis("coś", "Własna", 11, 1));
         assert_eq!(
-            kategorie_miesiaca(&wpisy, 2026, 11),
+            kategorie_miesiaca(&wpisy, 2026, 11, &KATEGORIE),
             vec!["Jedzenie", "Transport", "Rozrywka", "Własna"]
+        );
+    }
+
+    #[test]
+    fn kategorie_miesiaca_w_kolejnosci_ustawionej_przez_uzytkownika() {
+        let mut wpisy = przyklad();
+        wpisy.push(wpis("coś", "Własna", 11, 1));
+        assert_eq!(
+            kategorie_miesiaca(&wpisy, 2026, 11, &["Własna", "Rozrywka", "Jedzenie"]),
+            vec!["Własna", "Rozrywka", "Jedzenie", "Transport"]
         );
     }
 }

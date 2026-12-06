@@ -141,7 +141,7 @@ fn pierscien(kategorie: &WydatkiWedlugKategorii) -> Element {
         for kategoria in kategorie.kategorie.iter() {
             div { key: "{kategoria.kategoria}", class: "wykr-kat",
                 {kolko(&kategoria.kategoria)}
-                span { class: "wykr-nazwa", "{kategoria.kategoria}" }
+                span { class: "wykr-nazwa", {nazwa(&kategoria.kategoria)} }
                 span { class: "wykr-proc liczba", "{kategoria.procent}%" }
                 span { class: "wykr-kw liczba", {zapis_kwoty_wiersza(-kategoria.wydane_zl)} }
             }
@@ -157,7 +157,7 @@ fn paski(kategorie: &WydatkiWedlugKategorii) -> Element {
                 {kolko(&kategoria.kategoria)}
                 div {
                     div { class: "wykr-pasek-gora",
-                        span { class: "wykr-nazwa", "{kategoria.kategoria}" }
+                        span { class: "wykr-nazwa", {nazwa(&kategoria.kategoria)} }
                         span { class: "wykr-kw liczba", {zapis_kwoty_wiersza(-kategoria.wydane_zl)} }
                     }
                     div { class: "wykr-tor", style: zmienne_koloru(&kategoria.kategoria),
@@ -178,13 +178,13 @@ fn slupki(kategorie: &WydatkiWedlugKategorii) -> Element {
                 div {
                     key: "{kategoria.kategoria}",
                     class: "wykr-slupek",
-                    title: "{kategoria.kategoria}",
+                    title: nazwa(&kategoria.kategoria),
                     span { class: "wykr-kw liczba", {zapis_kwoty_wiersza(-kategoria.wydane_zl)} }
                     div { class: "wykr-slupek-tor", style: zmienne_koloru(&kategoria.kategoria),
                         i { style: "height: {dlugosc(kategoria.wydane_zl, najwiecej)}" }
                     }
                     {kolko(&kategoria.kategoria)}
-                    span { class: "wykr-slupek-nazwa", "{kategoria.kategoria}" }
+                    span { class: "wykr-slupek-nazwa", {nazwa(&kategoria.kategoria)} }
                 }
             }
         }
@@ -347,7 +347,7 @@ fn najwiekszy(
 
 /// Kółko w kolorze kategorii z jej ikoną (przy pierścieniu, paskach i słupkach).
 fn kolko(kategoria: &str) -> Element {
-    let (_, ikona) = wyglad(kategoria);
+    let ikona = wyglad(kategoria).ikona;
     rsx! {
         span {
             class: "wykr-kolko",
@@ -359,8 +359,11 @@ fn kolko(kategoria: &str) -> Element {
 }
 
 fn zmienne_koloru(kategoria: &str) -> String {
-    let (kolor, _) = wyglad(kategoria);
-    format!("--k-t: var(--{kolor}-t); --k-x: var(--{kolor}-x); --k-p: var(--{kolor}-p);")
+    crate::pastylka::zmienne_koloru(&wyglad(kategoria).kolor)
+}
+
+fn nazwa(kategoria: &str) -> String {
+    wyglad(kategoria).nazwa
 }
 
 /// Długość paska albo wysokość słupka w procentach największej kwoty.

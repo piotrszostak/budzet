@@ -160,7 +160,7 @@ pub fn PanelKategoriiZaznaczonych(
     /// Panel właśnie się chowa (animacja).
     zamyka: bool,
     liczba: usize,
-    on_wybierz: EventHandler<&'static str>,
+    on_wybierz: EventHandler<String>,
     on_zamknij: EventHandler<()>,
 ) -> Element {
     rsx! {

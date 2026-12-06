@@ -1,7 +1,7 @@
 //! Karta limitów (krok 6): paski z kreską tempa, „zostało”, edycja kwot.
 
 use budzet::data::Data;
-use budzet::kategorie::{BEZ_KATEGORII, KATEGORIE};
+use budzet::kategorie::BEZ_KATEGORII;
 use std::collections::HashMap;
 
 use budzet::limity::{Limity, StanKategorii, StanLimitu, policz_limity, propozycje_limitow};
@@ -10,7 +10,7 @@ use budzet::szybki_wpis::Wpis;
 use dioxus::prelude::*;
 
 use crate::chowanie::{klasa, schowaj};
-use crate::pastylka::{Pastylka, wyglad};
+use crate::pastylka::{Pastylka, Wyglad, ZestawKategorii, wyglad, zmienne_koloru};
 
 const IKONA_UWAGI: &str = include_str!("ikony/warning-circle.svg");
 /// Kategoria wpływów nie dostaje limitu wydatków.
@@ -23,7 +23,7 @@ pub fn KartaLimitow(
     dzisiaj: Data,
     limity: ReadSignal<Limity>,
     /// Nowe kwoty dla oglądanego miesiąca (0 = bez limitu).
-    on_zapisz: EventHandler<Vec<(&'static str, i64)>>,
+    on_zapisz: EventHandler<Vec<(String, i64)>>,
 ) -> Element {
     let mut edycja_otwarta = use_signal(|| false);
     // Okno limitów właśnie się chowa (animacja).
@@ -71,7 +71,11 @@ pub fn KartaLimitow(
 
 #[component]
 fn WierszLimitu(stan: StanKategorii) -> Element {
-    let (kolor, ikona) = wyglad(&stan.kategoria);
+    let Wyglad {
+        nazwa,
+        kolor,
+        ikona,
+    } = wyglad(&stan.kategoria);
     let klasa_stanu = match stan.stan {
         StanLimitu::WNormie => "",
         StanLimitu::SzybciejNizTempo => " limit-ostrz",
@@ -90,13 +94,13 @@ fn WierszLimitu(stan: StanKategorii) -> Element {
         div { class: "limit-wiersz{klasa_stanu}",
             span {
                 class: "limit-kolko",
-                style: "--k-t: var(--{kolor}-t); --k-x: var(--{kolor}-x);",
+                style: zmienne_koloru(&kolor),
                 "aria-hidden": "true",
                 dangerous_inner_html: ikona,
             }
             div { class: "limit-srodek",
                 div { class: "limit-gora",
-                    span { "{stan.kategoria}" }
+                    span { "{nazwa}" }
                     span { class: "limit-zostalo liczba",
                         if stan.stan != StanLimitu::WNormie {
                             span {
@@ -130,15 +134,19 @@ fn PanelLimitow(
     miesiac: Data,
     /// Kategoria → proponowana kwota (średnia z ostatnich miesięcy); dotknięcie wpisuje ją do pola.
     propozycje: HashMap<String, i64>,
-    on_zapisz: EventHandler<Vec<(&'static str, i64)>>,
+    on_zapisz: EventHandler<Vec<(String, i64)>>,
     on_zamknij: EventHandler<()>,
 ) -> Element {
+    let zestaw = use_context::<ZestawKategorii>();
     let mut pola = use_signal(|| {
-        KATEGORIE
+        zestaw
+            .peek()
+            .lista()
             .into_iter()
-            .filter(|kategoria| *kategoria != WYPLATA && *kategoria != BEZ_KATEGORII)
+            .map(|opis| opis.id)
+            .filter(|kategoria| kategoria != WYPLATA && kategoria != BEZ_KATEGORII)
             .map(|kategoria| {
-                let kwota = limity.peek().kwota(kategoria);
+                let kwota = limity.peek().kwota(&kategoria);
                 (
                     kategoria,
                     kwota.map(|kwota| kwota.to_string()).unwrap_or_default(),
@@ -146,20 +154,20 @@ fn PanelLimitow(
             })
             .collect::<Vec<_>>()
     });
-    let mut bledne = use_signal(Vec::<&'static str>::new);
+    let mut bledne = use_signal(Vec::<String>::new);
     // Pole dostało fokus, a dotknięcie jeszcze się nie skończyło: kliknięcie zaznacza kwotę ponownie,
     // bo puszczenie palca stawia kursor tam, gdzie dotknął. Następne dotknięcie już tylko ustawia kursor.
     let mut swiezy_fokus = use_signal(|| false);
     let mut zapisz = move || {
-        let odczytane: Vec<(&'static str, Option<i64>)> = pola
+        let odczytane: Vec<(String, Option<i64>)> = pola
             .read()
             .iter()
-            .map(|(kategoria, tekst)| (*kategoria, odczytaj_kwote(tekst)))
+            .map(|(kategoria, tekst)| (kategoria.clone(), odczytaj_kwote(tekst)))
             .collect();
-        let zle: Vec<&'static str> = odczytane
+        let zle: Vec<String> = odczytane
             .iter()
             .filter(|(_, kwota)| kwota.is_none())
-            .map(|(kategoria, _)| *kategoria)
+            .map(|(kategoria, _)| kategoria.clone())
             .collect();
         if !zle.is_empty() {
             bledne.set(zle);
@@ -185,14 +193,25 @@ fn PanelLimitow(
             },
             div { class: "uchwyt" }
             h4 { "Limity na {miesiac.nazwa_miesiaca().to_lowercase()} {miesiac.rok}" }
-            for (pozycja , (kategoria , tekst)) in pola.read().iter().cloned().enumerate() {
+            for (pozycja , (kategoria , tekst) , nazwa) in pola
+                .read()
+                .iter()
+                .cloned()
+                .enumerate()
+                .map(|(pozycja, (kategoria, tekst))| {
+                    let nazwa = wyglad(&kategoria).nazwa;
+                    (pozycja, (kategoria, tekst), nazwa)
+                })
+            {
                 label { key: "{kategoria}", class: "limit-edyt",
-                    Pastylka { kategoria: kategoria.to_string() }
-                    match propozycje.get(kategoria).copied() {
-                        Some(kwota) => rsx! {
+                    Pastylka { kategoria: kategoria.clone() }
+                    match propozycje.get(&kategoria).copied() {
+                        Some(kwota) => {
+                            let kategoria = kategoria.clone();
+                            rsx! {
                             button {
                                 class: "limit-propozycja liczba",
-                                "aria-label": "Wpisz propozycję {kwota} zł: {kategoria}",
+                                "aria-label": "Wpisz propozycję {kwota} zł: {nazwa}",
                                 onclick: move |zdarzenie| {
                                     zdarzenie.prevent_default();
                                     pola.write()[pozycja].1 = kwota.to_string();
@@ -200,7 +219,8 @@ fn PanelLimitow(
                                 },
                                 "propozycja {zapis_kwoty_wiersza(-kwota)}"
                             }
-                        },
+                            }
+                        }
                         None => rsx! { span {} },
                     }
                     input {
@@ -208,7 +228,7 @@ fn PanelLimitow(
                         inputmode: "numeric",
                         autocomplete: "off",
                         placeholder: "bez limitu",
-                        "aria-label": "Limit: {kategoria}",
+                        "aria-label": "Limit: {nazwa}",
                         value: "{tekst}",
                         onfocus: move |_| {
                             swiezy_fokus.set(true);

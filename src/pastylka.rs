@@ -1,20 +1,49 @@
 //! Kolorowa pastylka kategorii z ikoną Phosphor (licencja MIT w `ikony/LICENSE`).
 
-use budzet::kategorie::{BEZ_KATEGORII, KATEGORIE};
+use budzet::kategorie::BEZ_KATEGORII;
+use budzet::zestaw_kategorii::{Kategorie, ikona_svg};
 use dioxus::prelude::*;
 
-/// Nazwa koloru z `styl.css` (`--zielony-t` tło, `--zielony-x` tekst, `--zielony-p` pasek) i ikona kategorii.
-pub fn wyglad(kategoria: &str) -> (&'static str, &'static str) {
-    match kategoria {
-        "Jedzenie" => ("zielony", include_str!("ikony/shopping-cart.svg")),
-        "Transport" => ("niebieski", include_str!("ikony/car.svg")),
-        "Dom" => ("braz", include_str!("ikony/house.svg")),
-        "Kawiarnie" => ("pomar", include_str!("ikony/coffee.svg")),
-        "Rozrywka" => ("fiolet", include_str!("ikony/ticket.svg")),
-        "Zdrowie" => ("roz", include_str!("ikony/heartbeat.svg")),
-        "Wypłata" => ("zolty", include_str!("ikony/money.svg")),
-        _ => ("szary", include_str!("ikony/question.svg")),
+/// Zestaw kategorii budżetu, udostępniany ekranom przez kontekst.
+pub type ZestawKategorii = Memo<Kategorie>;
+
+/// Okno kategorii otwierane z wyboru kategorii (panel od dołu nad bieżącym panelem).
+#[derive(Debug, Clone, PartialEq)]
+pub enum OknoKategorii {
+    Nowa,
+}
+
+/// Sygnały okna kategorii: które okno jest otwarte i id kategorii założonej z wyboru
+/// (wybór, który otworzył „+ Nowa kategoria”, od razu ją wybiera).
+#[derive(Clone, Copy)]
+pub struct StanOknaKategorii {
+    pub okno: Signal<Option<OknoKategorii>>,
+    pub nowa: Signal<Option<String>>,
+}
+
+pub struct Wyglad {
+    pub nazwa: String,
+    /// Nazwa koloru z `styl.css` (`--zielony-t` tło, `--zielony-x` tekst, `--zielony-p` pasek).
+    pub kolor: String,
+    pub ikona: &'static str,
+}
+
+/// Nazwa do pokazania, kolor i ikona kategorii o tym id (z zestawu w kontekście).
+pub fn wyglad(kategoria: &str) -> Wyglad {
+    let opis = match try_consume_context::<ZestawKategorii>() {
+        Some(zestaw) => zestaw.read().opis(kategoria),
+        None => Kategorie::default().opis(kategoria),
+    };
+    Wyglad {
+        nazwa: opis.nazwa,
+        ikona: ikona_svg(&opis.ikona),
+        kolor: opis.kolor,
     }
+}
+
+/// Zmienne CSS koloru kategorii dla `style`.
+pub fn zmienne_koloru(kolor: &str) -> String {
+    format!("--k-t: var(--{kolor}-t); --k-x: var(--{kolor}-x); --k-p: var(--{kolor}-p);")
 }
 
 /// Dotknięcie (`on_dotknij`) służy do zmiany kategorii; bez niego pastylka jest tylko etykietą.
@@ -26,22 +55,25 @@ pub fn Pastylka(
     #[props(default)]
     wlaczona: bool,
 ) -> Element {
-    let (kolor, ikona) = wyglad(&kategoria);
+    let Wyglad {
+        nazwa,
+        kolor,
+        ikona,
+    } = wyglad(&kategoria);
     let klasa = match (kategoria == BEZ_KATEGORII, wlaczona) {
         (true, true) => "pastylka bez wl",
         (true, false) => "pastylka bez",
         (false, true) => "pastylka wl",
         (false, false) => "pastylka",
     };
-    let styl =
-        format!("--k-t: var(--{kolor}-t); --k-x: var(--{kolor}-x); --k-p: var(--{kolor}-p);");
+    let styl = zmienne_koloru(&kolor);
     match on_dotknij {
         Some(on_dotknij) => rsx! {
             button {
                 class: klasa,
                 style: styl,
                 "aria-pressed": if wlaczona { "true" },
-                "aria-label": "{kategoria}",
+                "aria-label": "{nazwa}",
                 // Bez tego dotknięcie zabiera fokus z pola wpisu i chowa klawiaturę.
                 onmousedown: |zdarzenie| zdarzenie.prevent_default(),
                 onclick: move |zdarzenie| {
@@ -49,29 +81,61 @@ pub fn Pastylka(
                     on_dotknij.call(());
                 },
                 span { class: "ik", "aria-hidden": "true", dangerous_inner_html: ikona }
-                "{kategoria}"
+                "{nazwa}"
             }
         },
         None => rsx! {
             span { class: klasa, style: styl,
                 span { class: "ik", "aria-hidden": "true", dangerous_inner_html: ikona }
-                "{kategoria}"
+                "{nazwa}"
             }
         },
     }
 }
 
-/// Wszystkie kategorie gotowego zestawu do wybrania jednym dotknięciem.
+/// Kategorie zestawu do wybrania jednym dotknięciem, na końcu „+ Nowa kategoria”
+/// i „Edytuj kategorie”. Kategoria założona stąd od razu zostaje wybrana.
 #[component]
-pub fn WyborKategorii(on_wybierz: EventHandler<&'static str>) -> Element {
+pub fn WyborKategorii(on_wybierz: EventHandler<String>) -> Element {
+    let zestaw = use_context::<ZestawKategorii>();
+    let mut stan = use_context::<StanOknaKategorii>();
+    // Ten wybór otworzył „+ Nowa kategoria” i czeka na jej id.
+    let mut czeka_na_nowa = use_signal(|| false);
+    use_effect(move || {
+        let nowa = stan.nowa.read().clone();
+        if let Some(id) = nowa
+            && *czeka_na_nowa.peek()
+        {
+            czeka_na_nowa.set(false);
+            stan.nowa.set(None);
+            on_wybierz.call(id);
+        }
+    });
+    // Okno zamknięte bez zapisu: ten wybór już nie czeka.
+    use_effect(move || {
+        if stan.okno.read().is_none() && stan.nowa.peek().is_none() {
+            czeka_na_nowa.set(false);
+        }
+    });
+    let lista = zestaw.read().lista();
     rsx! {
         div { class: "wybor-kat",
-            for kategoria in KATEGORIE {
+            for opis in lista {
                 Pastylka {
-                    key: "{kategoria}",
-                    kategoria: kategoria.to_string(),
-                    on_dotknij: move |_| on_wybierz.call(kategoria),
+                    key: "{opis.id}",
+                    kategoria: opis.id.clone(),
+                    on_dotknij: move |_| on_wybierz.call(opis.id.clone()),
                 }
+            }
+            button {
+                class: "pastylka kat-nowa",
+                onmousedown: |zdarzenie| zdarzenie.prevent_default(),
+                onclick: move |zdarzenie| {
+                    zdarzenie.stop_propagation();
+                    czeka_na_nowa.set(true);
+                    stan.okno.set(Some(OknoKategorii::Nowa));
+                },
+                "+ Nowa kategoria"
             }
         }
     }

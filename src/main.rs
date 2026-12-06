@@ -4,6 +4,7 @@ mod chowanie;
 mod ekran_duble;
 mod ekran_folderu;
 mod ekran_glowny;
+mod ekran_kategorie;
 mod ekran_limity;
 mod ekran_podsumowanie;
 mod ekran_wykresy;
@@ -26,6 +27,7 @@ const STYL_PODSUMOWANIA: &str = include_str!("styl_podsumowanie.css");
 const STYL_LIMITOW: &str = include_str!("styl_limity.css");
 const STYL_WYKRESOW: &str = include_str!("styl_wykresy.css");
 const STYL_DUBLI: &str = include_str!("styl_duble.css");
+const STYL_KATEGORII: &str = include_str!("styl_kategorie.css");
 /// Inter 5.3.0 (licencja OFL, `czcionki/LICENSE`): podstawowa łacina i łacina rozszerzona (polskie litery, „ƶ”).
 const INTER_LACINA: &[u8] = include_bytes!("czcionki/inter-latin-wght-normal.woff2");
 const INTER_LACINA_ROZSZERZONA: &[u8] =
@@ -42,7 +44,8 @@ fn main() {
     );
     let style_w_naglowku = format!(
         "<style>{czcionki}</style><style>{STYL}</style><style>{STYL_PODSUMOWANIA}</style>\
-         <style>{STYL_LIMITOW}</style><style>{STYL_WYKRESOW}</style><style>{STYL_DUBLI}</style>"
+         <style>{STYL_LIMITOW}</style><style>{STYL_WYKRESOW}</style><style>{STYL_DUBLI}</style>\
+         <style>{STYL_KATEGORII}</style>"
     );
     #[cfg(feature = "desktop")]
     let konfiguracja = dioxus::desktop::Config::new()

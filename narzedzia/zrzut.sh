@@ -219,6 +219,16 @@ scenariusz() {
     ustaw_rozmiar "${KOMPUTER[@]}"
     kliknij 949 29 && zrzut komputer-ten-sam-polaczone
     kliknij 357 656 && zrzut komputer-ten-sam-cofniete
+    # Własna kategoria z wyboru w panelu „+” (telefon): panel nowej kategorii nad panelem wpisu,
+    # po zapisie kategoria od razu wybrana dla wpisu. „+ Nowa kategoria” x≈88 pod pastylkami.
+    ustaw_rozmiar "${TELEFON[@]}"
+    kliknij $((TELEFON[0] - 44)) $((TELEFON[1] - 44))
+    wpisz "8, karma" && kliknij 140 647
+    kliknij 88 647 && sleep 0.5 && zrzut telefon-kategoria-nowa
+    wpisz "Zwierzęta" && zrzut telefon-kategoria-nowa-nazwa
+    zatwierdz && sleep 0.5 && zrzut telefon-kategoria-nowa-wybrana
+    zatwierdz && zrzut telefon-kategoria-nowa-wpis
+    ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-kategoria-nowa-wpis
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
     zamknij_program
