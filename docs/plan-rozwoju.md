@@ -25,7 +25,7 @@ Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; r
 
 ## Później
 
-- **Sieciówki – resztki** (zrobione 2026-12-06: lista sieciówek, tytuł przelewu, zmiana wstecz; „Bez kategorii” na zmyślonym ING 86% → 26%, szczegóły w `docs/decyzje.md`). Zostało: nazwy „P4 SP. Z O.O.” (pusta → „ING”) i „UBER *TRIP” (→ „Trip”) w upraszczaniu; ogólne słowa lokali (kawiarnia, pizzeria, restauracja, bar, piekarnia); przelewy do ludzi; podpowiedź z podobnej nazwy – dopiero, gdy to nie wystarczy. Sprawdzić na prawdziwym wyciągu (`pomiar_kategorii`).
+- **Sieciówki – resztki** (zrobione 2026-12-06: lista sieciówek, tytuł przelewu, zmiana wstecz; „Bez kategorii” na zmyślonym ING 86% → 18%, szczegóły w `docs/decyzje.md`). Zostało: nazwy „P4 SP. Z O.O.” (pusta → „ING”) i „UBER *TRIP” (→ „Trip”) w upraszczaniu; przelewy do ludzi; podpowiedź z podobnej nazwy – dopiero, gdy to nie wystarczy. Sprawdzić na prawdziwym wyciągu (`pomiar_kategorii`).
 - Wpisy cykliczne jako „zaplanowane” (decyzja z 2026-11-28). Wzór ekranu do wypytania: lista „nadchodzące / zapłacone” w tym miesiącu z aplikacji Cashew.
 - Ustawienia ⚙ (np. zmiana folderu budżetu, zmiana czcionki – dziś wbudowany Inter; do wypytania: z jakiej listy i czy osobno wielkość liter).
 - Dioxus 0.7.11 po wydaniu.

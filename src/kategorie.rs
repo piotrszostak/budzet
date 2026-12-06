@@ -73,6 +73,18 @@ const GOTOWE_SLOWA: &[(&str, &str)] = &[
     // Kawiarnie i jedzenie na mieście
     ("kawa", "Kawiarnie"),
     ("starbucks", "Kawiarnie"),
+    ("kawiarnia", "Kawiarnie"),
+    ("cafe", "Kawiarnie"),
+    ("pizzeria", "Kawiarnie"),
+    ("restauracja", "Kawiarnie"),
+    ("bar", "Kawiarnie"),
+    ("bistro", "Kawiarnie"),
+    ("kebab", "Kawiarnie"),
+    ("sushi", "Kawiarnie"),
+    ("piekarnia", "Jedzenie"),
+    ("cukiernia", "Jedzenie"),
+    ("warzywa", "Jedzenie"),
+    ("warzywniak", "Jedzenie"),
     ("costa coffee", "Kawiarnie"),
     ("mcdonald", "Kawiarnie"),
     ("mcdonalds", "Kawiarnie"),
@@ -296,6 +308,29 @@ mod tests {
         pamiec.zapamietaj("paczkomat", "Dom");
         pamiec.zapamietaj("paczkomat", "Bez kategorii");
         assert_eq!(pamiec.zgadnij("paczkomat"), "Bez kategorii");
+    }
+
+    #[test]
+    fn ogolne_slowa_lokali_i_sklepikow_daja_kategorie() {
+        for (nazwa, kategoria) in [
+            ("Kawiarnia Kruk", "Kawiarnie"),
+            ("Cafe Nero", "Kawiarnie"),
+            ("Pizzeria Da Mario", "Kawiarnie"),
+            ("Restauracja Pod Dębem", "Kawiarnie"),
+            ("Bar Mleczny Przystań", "Kawiarnie"),
+            ("Bistro Smaki", "Kawiarnie"),
+            ("Kebab u Aliego", "Kawiarnie"),
+            ("Sushi Zen", "Kawiarnie"),
+            ("Piekarnia U Zosi", "Jedzenie"),
+            ("Cukiernia Słodka", "Jedzenie"),
+            ("Warzywa Owoce J.Nowak", "Jedzenie"),
+            ("Warzywniak", "Jedzenie"),
+        ] {
+            assert_eq!(zgadnij_kategorie(nazwa), kategoria, "{nazwa}");
+        }
+        for nazwa in ["Barbara", "Barwy", "Kawiarniany Zestaw", "Cafeteria Firma"] {
+            assert_eq!(zgadnij_kategorie(nazwa), BEZ_KATEGORII, "{nazwa}");
+        }
     }
 
     #[test]
