@@ -431,6 +431,29 @@ impl Budzet {
         self.zastosuj(zmiany)
     }
 
+    /// Para do „Ten sam” z zaznaczenia: dokładnie dwa wpisy, jeden ręczny i jeden z wyciągu.
+    pub fn para_z_zaznaczonych(&self, ids: &[String]) -> Option<MozliwyDubel> {
+        let [a, b] = ids else {
+            return None;
+        };
+        let z_wyciagu = |id: &str| {
+            self.dane
+                .wpisy
+                .iter()
+                .find(|zapisany| zapisany.id == id)
+                .map(|zapisany| zapisany.wyciag.is_some())
+        };
+        let para = |reczny: &String, z_wyciagu: &String| MozliwyDubel {
+            reczny: reczny.clone(),
+            z_wyciagu: z_wyciagu.clone(),
+        };
+        match (z_wyciagu(a)?, z_wyciagu(b)?) {
+            (false, true) => Some(para(a, b)),
+            (true, false) => Some(para(b, a)),
+            _ => None,
+        }
+    }
+
     /// „Różne” z decyzją do cofnięcia.
     pub fn rozne(&mut self, para: &MozliwyDubel, teraz: Czas) -> (Vec<Zmiana>, DecyzjaDubla) {
         (
@@ -1157,6 +1180,35 @@ mod tests {
         );
         let dubel = laptop.mozliwe_duble()[0].clone();
         (laptop, dubel)
+    }
+
+    #[test]
+    fn para_z_zaznaczonych_tylko_reczny_i_z_banku_w_dowolnej_kolejnosci() {
+        let (mut laptop, dubel) = para_do_polaczenia();
+        let reczny = dubel.reczny.clone();
+        let ids = |lista: &[&str]| lista.iter().map(|id| id.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            laptop.para_z_zaznaczonych(&ids(&[&reczny, "b1"])),
+            Some(dubel.clone())
+        );
+        assert_eq!(
+            laptop.para_z_zaznaczonych(&ids(&["b1", &reczny])),
+            Some(dubel.clone())
+        );
+        assert_eq!(laptop.para_z_zaznaczonych(&ids(&["b1"])), None);
+        assert_eq!(laptop.para_z_zaznaczonych(&ids(&[&reczny, "brak"])), None);
+        laptop.dodaj_wpis(wpis(-5, "kawa", "Kawiarnie"), Czas(2500));
+        let drugi_reczny = laptop.wpisy()[2].id.clone();
+        assert_eq!(
+            laptop.para_z_zaznaczonych(&ids(&[&reczny, &drugi_reczny])),
+            None,
+            "dwa ręczne"
+        );
+        assert_eq!(
+            laptop.para_z_zaznaczonych(&ids(&[&reczny, "b1", &drugi_reczny])),
+            None,
+            "trzy wpisy"
+        );
     }
 
     #[test]

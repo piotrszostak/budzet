@@ -204,14 +204,21 @@ scenariusz() {
     kliknij 52 282 && kliknij 52 338 && zrzut komputer-zaznaczone
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-zaznaczone
     ustaw_rozmiar "${KOMPUTER[@]}"
-    kliknij 846 29 && zrzut komputer-zaznaczone-usuniete
+    # Górny pasek zaznaczania (komputer): „Usuń” x≈742, „Kategoria” x≈838, „Ten sam” x≈949.
+    kliknij 742 29 && zrzut komputer-zaznaczone-usuniete
     kliknij 200 656 && zrzut komputer-zaznaczone-cofniete
     # Kategoria dla zaznaczonych: panel z wyborem, wybór zapisuje i kończy zaznaczanie.
     kliknij 52 282 && kliknij 52 338 && zrzut komputer-kategoria-pasek
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-kategoria-pasek
     ustaw_rozmiar "${KOMPUTER[@]}"
-    kliknij 943 29 && zrzut komputer-kategoria-panel
+    kliknij 838 29 && zrzut komputer-kategoria-panel
     kliknij 287 630 && zrzut komputer-kategoria-zmieniona
+    # „Ten sam” z zaznaczenia: ręczny „biedra” + „Biedronka” z banku, pasek „Połączono … · Cofnij”.
+    kliknij 52 338 && kliknij 52 591 && zrzut komputer-ten-sam-zaznaczone
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-ten-sam-zaznaczone
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    kliknij 949 29 && zrzut komputer-ten-sam-polaczone
+    kliknij 357 656 && zrzut komputer-ten-sam-cofniete
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
     zamknij_program

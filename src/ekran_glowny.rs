@@ -27,7 +27,7 @@ use crate::ekran_limity::KartaLimitow;
 use crate::ekran_podsumowanie::{KartaPodsumowania, ZostaloWLimitach};
 use crate::ekran_wykresy::{KartaWykresow, PanelDnia};
 use crate::ekran_zaznaczanie::{
-    PRZYTRZYMANIE, PanelKategoriiZaznaczonych, PasekZaznaczenia, tekst_usuniecia,
+    DoCofniecia, PRZYTRZYMANIE, PanelKategoriiZaznaczonych, PasekZaznaczenia,
 };
 use crate::pastylka::{Pastylka, WyborKategorii};
 
@@ -109,8 +109,8 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     let mut wczytany = use_signal(|| None::<WynikWczytania>);
     // Udostępniony plik, który nie jest wyciągiem – ten sam ciemny pasek na dole.
     let mut blad_pliku = use_signal(|| None::<String>);
-    // Ostatnio usunięte wpisy – pasek „Usunięto … · Cofnij”; nowsze wczytanie wyciągu go zastępuje.
-    let mut usuniety = use_signal(|| None::<Vec<ZapisanyWpis>>);
+    // Ostatnie usunięcie albo połączenie – pasek „… · Cofnij”; nowsze wczytanie wyciągu go zastępuje.
+    let mut usuniety = use_signal(|| None::<DoCofniecia>);
     // Id zaznaczonych wpisów (tryb zaznaczania, gdy niepuste), w kolejności zaznaczenia.
     let mut zaznaczone = use_signal(Vec::<String>::new);
     // Panel wyboru kategorii dla zaznaczonych wpisów.
@@ -295,6 +295,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
         .cloned()
         .collect();
     let zaznaczanie = !zaznaczone_teraz.is_empty();
+    let para_zaznaczonych = budzet.read().para_z_zaznaczonych(&zaznaczone_teraz);
 
     let podsumowanie = podsumuj_miesiac(&wpisy.read(), ogladany.rok, ogladany.miesiac);
     let kategorie_filtra = kategorie_miesiaca(&wpisy.read(), ogladany.rok, ogladany.miesiac);
@@ -338,6 +339,24 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                         liczba: zaznaczone_teraz.len(),
                         on_zakoncz: move |_| zaznaczone.write().clear(),
                         on_kategoria: move |_| kategoria_zaznaczonych.set(true),
+                        mozna_polaczyc: para_zaznaczonych.is_some(),
+                        on_ten_sam: {
+                            let para = para_zaznaczonych.clone();
+                            move |_| {
+                                let Some(para) = para.clone() else { return };
+                                let mut decyzja = None;
+                                if wykonaj(budzet, folder, komunikaty, |budzet, czas| {
+                                    let (zmiany, zrobiona) = budzet.ten_sam(&para, czas).unzip();
+                                    decyzja = zrobiona;
+                                    zmiany.unwrap_or_default()
+                                }) {
+                                    wczytany.set(None);
+                                    blad_pliku.set(None);
+                                    usuniety.set(decyzja.map(DoCofniecia::Polaczone));
+                                    zaznaczone.write().clear();
+                                }
+                            }
+                        },
                         on_usun: {
                             let ids = zaznaczone_teraz.clone();
                             move |_| {
@@ -350,7 +369,11 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                                 }) {
                                     wczytany.set(None);
                                     blad_pliku.set(None);
-                                    usuniety.set(Some(usuniete).filter(|wpisy| !wpisy.is_empty()));
+                                    usuniety.set(
+                                        Some(usuniete)
+                                            .filter(|wpisy| !wpisy.is_empty())
+                                            .map(DoCofniecia::Usuniete),
+                                    );
                                     zaznaczone.write().clear();
                                 }
                             }
@@ -539,17 +562,18 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 }
             }
             // Nad otwartym panelem pasek zasłaniałby jego przyciski (np. „Różne”, „Zamknij”); wraca po zamknięciu.
-            if let Some(usuniete) = usuniety().filter(|_| !panel_nad_lista) {
+            if let Some(do_cofniecia) = usuniety().filter(|_| !panel_nad_lista) {
                 div { class: "pasek-wyciagu", role: "status",
                     div { class: "pasek-tekst",
-                        strong { {tekst_usuniecia(&usuniete)} }
+                        strong { {do_cofniecia.tekst()} }
                     }
                     button {
                         class: "pasek-cofnij",
                         onclick: move |_| {
-                            let usuniete = usuniete.clone();
-                            if wykonaj(budzet, folder, komunikaty, move |budzet, czas| {
-                                budzet.przywroc_wpisy(&usuniete, czas)
+                            let do_cofniecia = do_cofniecia.clone();
+                            if wykonaj(budzet, folder, komunikaty, move |budzet, czas| match &do_cofniecia {
+                                DoCofniecia::Usuniete(usuniete) => budzet.przywroc_wpisy(usuniete, czas),
+                                DoCofniecia::Polaczone(decyzja) => budzet.cofnij_decyzje(decyzja, czas),
                             }) {
                                 usuniety.set(None);
                             }
@@ -645,7 +669,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                             }) {
                                 wczytany.set(None);
                                 blad_pliku.set(None);
-                                usuniety.set(usuniety_wpis.map(|wpis| vec![wpis]));
+                                usuniety.set(usuniety_wpis.map(|wpis| DoCofniecia::Usuniete(vec![wpis])));
                                 otwarty_wpis.set(None);
                             }
                         }

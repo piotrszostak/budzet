@@ -227,16 +227,19 @@ button.pastylka { border: none; font: inherit; font-size: 15px; cursor: pointer;
 .wpis.zaznaczony { background: var(--chip); }
 .wpis.zaznaczony .kratka { background: var(--akcent); border-color: var(--akcent); }
 .zaznaczenie { flex: 1; display: flex; align-items: center; gap: 4px; font-weight: 600; font-size: 19px; }
-.zaznaczenie-liczba { flex: 1; }
+.zaznaczenie-liczba { flex: 1; white-space: nowrap; }
+.zaznaczenie-slowo { display: none; }
 .zaznaczenie button { background: none; border: none; font: inherit; padding: 6px 12px; border-radius: 8px; cursor: pointer; }
 .zaznaczenie button:hover { background: var(--hover); }
 .zaznaczenie-zakoncz { color: var(--szary); font-size: 22px; }
 .zaznaczenie-usun { color: var(--wydatek); }
 .zaznaczenie-akcja { color: var(--akcent); }
+.zaznaczenie button:disabled { color: var(--szary); opacity: .5; cursor: default; background: none; }
 /* Komputer: kratki zawsze widoczne (osobno, po regule ogólnej, żeby jej nie przegrać). */
 @media (min-width: 760px) {
   .kratka { display: flex; }
   .naglowek .zaznaczenie { grid-column: 2 / 4; }
+  .zaznaczenie-slowo { display: inline; }
 }
 .notatka { margin: 10px 0 0; font-size: 14px; color: var(--szary); overflow-wrap: anywhere; }
 

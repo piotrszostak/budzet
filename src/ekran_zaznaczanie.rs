@@ -1,7 +1,9 @@
 //! Zaznaczanie wpisów jak w poczcie: przytrzymanie wpisu (telefon) albo kratka przy wpisie
-//! (komputer) zaznacza; górny pasek „✕ N zaznaczone · Usuń · Kategoria” zastępuje wybór miesiąca.
+//! (komputer) zaznacza; górny pasek „✕ N zaznaczone · Usuń · Kategoria · Ten sam” zastępuje
+//! wybór miesiąca.
 //! W trybie zaznaczania dotknięcie wpisu zaznacza go albo odznacza zamiast otwierać.
 
+use budzet::budzet::DecyzjaDubla;
 use budzet::scalanie::ZapisanyWpis;
 use dioxus::prelude::*;
 
@@ -76,6 +78,26 @@ pub fn tekst_zaznaczonych(liczba: usize) -> String {
     )
 }
 
+/// Ostatnia akcja z paskiem „… · Cofnij” na dole ekranu.
+#[derive(Debug, Clone, PartialEq)]
+pub enum DoCofniecia {
+    Usuniete(Vec<ZapisanyWpis>),
+    /// „Ten sam” z zaznaczenia (wynik jak w przeglądzie dubli).
+    Polaczone(DecyzjaDubla),
+}
+
+impl DoCofniecia {
+    pub fn tekst(&self) -> String {
+        match self {
+            DoCofniecia::Usuniete(usuniete) => tekst_usuniecia(usuniete),
+            DoCofniecia::Polaczone(DecyzjaDubla::TenSam { reczny, .. }) => {
+                format!("Połączono „{}” z wpisem z banku", reczny.wpis.nazwa)
+            }
+            DoCofniecia::Polaczone(DecyzjaDubla::Rozne(_)) => "Oznaczono jako różne".to_string(),
+        }
+    }
+}
+
 /// Pasek po usunięciu: jeden wpis z nazwy, kilka – liczbą.
 pub fn tekst_usuniecia(usuniete: &[ZapisanyWpis]) -> String {
     match usuniete {
@@ -100,8 +122,12 @@ pub fn PasekZaznaczenia(
     liczba: usize,
     on_usun: EventHandler<()>,
     on_kategoria: EventHandler<()>,
+    /// „Ten sam” tylko dla pary: jeden wpis ręczny i jeden z banku.
+    mozna_polaczyc: bool,
+    on_ten_sam: EventHandler<()>,
     on_zakoncz: EventHandler<()>,
 ) -> Element {
+    let slowo = odmiana(liczba, "zaznaczony", "zaznaczone", "zaznaczonych");
     rsx! {
         div { class: "zaznaczenie", role: "toolbar", "aria-label": "Zaznaczone wpisy",
             button {
@@ -110,9 +136,20 @@ pub fn PasekZaznaczenia(
                 onclick: move |_| on_zakoncz.call(()),
                 "✕"
             }
-            span { class: "zaznaczenie-liczba", {tekst_zaznaczonych(liczba)} }
+            // Na telefonie sama liczba (pełny tekst się nie mieści obok trzech przycisków).
+            span { class: "zaznaczenie-liczba", "aria-label": tekst_zaznaczonych(liczba),
+                "{liczba}"
+                span { class: "zaznaczenie-slowo", " {slowo}" }
+            }
             button { class: "zaznaczenie-usun", onclick: move |_| on_usun.call(()), "Usuń" }
             button { class: "zaznaczenie-akcja", onclick: move |_| on_kategoria.call(()), "Kategoria" }
+            button {
+                class: "zaznaczenie-akcja",
+                disabled: !mozna_polaczyc,
+                title: "Połącz wpis ręczny z wpisem z banku",
+                onclick: move |_| on_ten_sam.call(()),
+                "Ten sam"
+            }
         }
     }
 }
@@ -166,6 +203,19 @@ mod tests {
             notatka: None,
             wyciag: None,
         }
+    }
+
+    #[test]
+    fn pasek_po_polaczeniu_z_nazwa_recznego() {
+        let polaczone = DoCofniecia::Polaczone(DecyzjaDubla::TenSam {
+            reczny: Box::new(zapisany("biedra")),
+            z_wyciagu: Box::new(zapisany("Biedronka")),
+        });
+        assert_eq!(polaczone.tekst(), "Połączono „biedra” z wpisem z banku");
+        assert_eq!(
+            DoCofniecia::Usuniete(vec![zapisany("kawa")]).tekst(),
+            "Usunięto „kawa”"
+        );
     }
 
     #[test]
