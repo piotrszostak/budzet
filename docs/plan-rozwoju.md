@@ -2,10 +2,6 @@
 
 Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; rzeczy do sprawdzenia na telefonie – `docs/znane-problemy.md`.
 
-## Błędy (najpierw)
-
-- **Limity listopada do poprawienia ręcznie w aplikacji** (Transport 55 522 500, Dom 21 500, Kawiarnie 2 100 – skutek błędu pola limitu, poprawionego 2026-11-29: dotknięcie pola zaznacza całą kwotę). Do sprawdzenia na telefonie (lista w `docs/znane-problemy.md`).
-
 ## Teraz (ustalone 2026-11-30, szczegóły w `docs/decyzje.md`; ciemny motyw oglądany najpierw)
 
 1. Zrzuty także w ciemnym motywie – zrobione.
