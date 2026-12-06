@@ -255,6 +255,25 @@ scenariusz() {
     xdotool mousemove --window "$OKNO" 26 420 && sleep 0.3 && zrzut telefon-kategorie-przeciaganie
     xdotool mousemove --window "$OKNO" 26 290 mouseup 1 && sleep 0.8 && zrzut telefon-kategorie-po-przeciagnieciu
     ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-kategorie-po-przeciagnieciu
+    # Zmiana kategorii wpisu z banku obejmuje wpisy o tej samej uproszczonej nazwie („Zabka”
+    # z różnych sklepów, także „Żabka” wyżej); po zamknięciu panelu pasek „Zmieniono N wpisów · Cofnij”.
+    xdotool windowfocus --sync "$OKNO" key Escape && sleep 0.5
+    kliknij 500 20 && sleep 0.5
+    {
+        printf 'wpis ing-5 %s -5 "Zabka" "Jedzenie" "ZABKA Z1234 K.1 LODZ · Płatność kartą · −5,00 zł" wyciag=ing-x @%s:05.000Z\n' "$DZIS" "$TELEFON_CZAS"
+        printf 'wpis ing-6 %s -8 "Zabka" "Kawiarnie" "ZABKA Z999 WARSZAWA · Płatność kartą · −8,00 zł" wyciag=ing-x @%s:06.000Z\n' "$DZIS" "$TELEFON_CZAS"
+    } >>"$DANE/Budzet/telefon.txt"
+    sleep 6 && zrzut komputer-zabki
+    # Lista „dziś”: „Zabka” (Kawa i ciastka) y≈449, „Zabka” (Jedzenie) y≈504.
+    kliknij 300 504 && zrzut komputer-zabka-panel
+    kliknij 119 514 && zrzut komputer-zabka-wybor
+    # „Dom” w pierwszym rzędzie wyboru; pasek widać po zamknięciu panelu wpisu.
+    kliknij 410 468 && zrzut komputer-zabka-kategoria-zmieniona
+    kliknij 500 20 && sleep 0.5 && zrzut komputer-zabki-pasek
+    ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-zabki-pasek
+    ustaw_rozmiar "${KOMPUTER[@]}"
+    # „Cofnij” (x≈211): każdy wpis wraca do swojej poprzedniej kategorii.
+    kliknij 211 656 && zrzut komputer-zabki-cofniete
     cp "$DANE/Budzet/zrzuty.txt" "$KATALOG/${PRZEDROSTEK}dane-zrzuty.txt"
     ls -R "$DANE/Budzet" >"$KATALOG/${PRZEDROSTEK}folder-budzetu.txt"
     zamknij_program

@@ -3,7 +3,7 @@
 //! wybór miesiąca.
 //! W trybie zaznaczania dotknięcie wpisu zaznacza go albo odznacza zamiast otwierać.
 
-use budzet::budzet::DecyzjaDubla;
+use budzet::budzet::{DecyzjaDubla, ZmienioneKategorie};
 use budzet::scalanie::ZapisanyWpis;
 use budzet::zestaw_kategorii::OpisKategorii;
 use dioxus::prelude::*;
@@ -87,6 +87,8 @@ pub enum DoCofniecia {
     Polaczone(DecyzjaDubla),
     /// Usunięta kategoria (opis do przywrócenia).
     Kategoria(OpisKategorii),
+    /// Zmiana kategorii, która objęła też inne wpisy z banku o tej samej nazwie.
+    ZmianaKategorii(ZmienioneKategorie),
 }
 
 impl DoCofniecia {
@@ -98,6 +100,7 @@ impl DoCofniecia {
             }
             DoCofniecia::Polaczone(DecyzjaDubla::Rozne(_)) => "Oznaczono jako różne".to_string(),
             DoCofniecia::Kategoria(opis) => format!("Usunięto kategorię „{}”", opis.nazwa),
+            DoCofniecia::ZmianaKategorii(zmienione) => tekst_zmiany_kategorii(zmienione.liczba()),
         }
     }
 }
@@ -112,6 +115,14 @@ pub fn tekst_usuniecia(usuniete: &[ZapisanyWpis]) -> String {
             odmiana(usuniete.len(), "wpis", "wpisy", "wpisów")
         ),
     }
+}
+
+/// „Zmieniono 1 wpis”, „Zmieniono 3 wpisy”, „Zmieniono 5 wpisów”.
+pub fn tekst_zmiany_kategorii(liczba: usize) -> String {
+    format!(
+        "Zmieniono {liczba} {}",
+        odmiana(liczba, "wpis", "wpisy", "wpisów")
+    )
 }
 
 /// „Kategoria dla 1 wpisu”, „Kategoria dla 3 wpisów”.
@@ -245,5 +256,12 @@ mod tests {
         );
         let piec: Vec<_> = ["a", "b", "c", "d", "e"].map(zapisany).into();
         assert_eq!(tekst_usuniecia(&piec), "Usunięto 5 wpisów");
+    }
+
+    #[test]
+    fn pasek_zmiany_kategorii_z_liczba_wpisow() {
+        assert_eq!(tekst_zmiany_kategorii(1), "Zmieniono 1 wpis");
+        assert_eq!(tekst_zmiany_kategorii(3), "Zmieniono 3 wpisy");
+        assert_eq!(tekst_zmiany_kategorii(12), "Zmieniono 12 wpisów");
     }
 }
