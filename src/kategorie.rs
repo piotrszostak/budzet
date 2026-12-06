@@ -19,35 +19,130 @@ pub const KATEGORIE: [&str; 8] = [
 ];
 
 /// Gotowe słowa na start, pisane bez polskich liter (nazwa jest z nich odzierana przed porównaniem).
+/// Kilka słów rozdzielonych spacją musi wystąpić w nazwie kolejno („dr max”); w nazwie
+/// mogą je rozdzielać dowolne znaki niebędące literą ani cyfrą („Dr.Max”, „Super-Pharm”).
+/// Drogerie są w „Dom” (chemia i kosmetyki), apteki i przychodnie w „Zdrowie”.
 const GOTOWE_SLOWA: &[(&str, &str)] = &[
+    // Sklepy spożywcze
     ("biedra", "Jedzenie"),
     ("biedronka", "Jedzenie"),
     ("lidl", "Jedzenie"),
     ("zabka", "Jedzenie"),
+    ("kaufland", "Jedzenie"),
+    ("auchan", "Jedzenie"),
+    ("carrefour", "Jedzenie"),
+    ("dino", "Jedzenie"),
+    ("netto", "Jedzenie"),
+    ("stokrotka", "Jedzenie"),
+    ("lewiatan", "Jedzenie"),
+    ("polomarket", "Jedzenie"),
+    ("aldi", "Jedzenie"),
+    ("intermarche", "Jedzenie"),
+    ("intermarché", "Jedzenie"),
+    ("spar", "Jedzenie"),
+    ("eurospar", "Jedzenie"),
+    ("delikatesy centrum", "Jedzenie"),
+    ("topaz", "Jedzenie"),
+    ("frisco", "Jedzenie"),
+    // Stacje i przejazdy („circle” samo, bo uproszczona nazwa gubi „K.” na końcu)
     ("orlen", "Transport"),
+    ("bp", "Transport"),
+    ("shell", "Transport"),
+    ("circle", "Transport"),
+    ("moya", "Transport"),
+    ("amic", "Transport"),
+    ("lotos", "Transport"),
     ("bilet", "Transport"),
     ("uber", "Transport"),
+    ("bolt", "Transport"),
+    ("free now", "Transport"),
+    ("freenow", "Transport"),
+    ("jakdojade", "Transport"),
+    ("pkp", "Transport"),
+    ("intercity", "Transport"),
+    ("koleo", "Transport"),
+    ("mpk", "Transport"),
+    ("ztm", "Transport"),
+    // Kawiarnie, jedzenie na mieście i na wynos
     ("kawa", "Kawiarnie"),
     ("starbucks", "Kawiarnie"),
+    ("costa coffee", "Kawiarnie"),
+    ("mcdonald", "Kawiarnie"),
+    ("mcdonalds", "Kawiarnie"),
+    ("kfc", "Kawiarnie"),
+    ("pizza hut", "Kawiarnie"),
+    ("burger king", "Kawiarnie"),
+    ("subway", "Kawiarnie"),
+    ("pyszne pl", "Kawiarnie"),
+    ("glovo", "Kawiarnie"),
+    ("wolt", "Kawiarnie"),
+    ("uber eats", "Kawiarnie"),
+    ("bolt food", "Kawiarnie"),
+    // Dom: budowlane, wyposażenie, elektronika, drogerie, zakupy w sieci, rachunki
     ("czynsz", "Dom"),
     ("ikea", "Dom"),
     ("prad", "Dom"),
+    ("castorama", "Dom"),
+    ("leroy merlin", "Dom"),
+    ("obi", "Dom"),
+    ("jysk", "Dom"),
+    ("pepco", "Dom"),
+    ("action", "Dom"),
+    ("media expert", "Dom"),
+    ("media markt", "Dom"),
+    ("mediamarkt", "Dom"),
+    ("rossmann", "Dom"),
+    ("hebe", "Dom"),
+    ("allegro", "Dom"),
+    ("amazon", "Dom"),
+    ("temu", "Dom"),
+    // Zdrowie
+    ("apteka", "Zdrowie"),
+    ("doz", "Zdrowie"),
+    ("gemini", "Zdrowie"),
+    ("super pharm", "Zdrowie"),
+    ("superpharm", "Zdrowie"),
+    ("ziko", "Zdrowie"),
+    ("dr max", "Zdrowie"),
+    ("medicover", "Zdrowie"),
+    ("luxmed", "Zdrowie"),
+    ("lux med", "Zdrowie"),
+    // Rozrywka i subskrypcje
     ("kino", "Rozrywka"),
     ("netflix", "Rozrywka"),
-    ("apteka", "Zdrowie"),
+    ("spotify", "Rozrywka"),
+    ("youtube", "Rozrywka"),
+    ("disney", "Rozrywka"),
+    ("hbo", "Rozrywka"),
+    ("max com", "Rozrywka"),
+    ("empik", "Rozrywka"),
+    ("multikino", "Rozrywka"),
+    ("cinema city", "Rozrywka"),
+    ("helios", "Rozrywka"),
+    ("steam", "Rozrywka"),
+    ("playstation", "Rozrywka"),
+    // Wpływy
     ("wyplata", "Wypłata"),
 ];
 
 /// Kategoria nazwy wpisu, np. „biedra” → „Jedzenie”; nieznana nazwa → „Bez kategorii”.
-/// Słowo musi wystąpić w całości: „kawałek” to nie „kawa”.
+/// Słowo musi wystąpić w całości: „kawałek” to nie „kawa”. Wygrywa słowo najbliżej
+/// początku nazwy, a w tym samym miejscu dłuższe („uber eats” przed „uber”).
 pub fn zgadnij_kategorie(nazwa: &str) -> &'static str {
     let nazwa = bez_polskich_liter(&nazwa.to_lowercase());
-    nazwa
+    let slowa: Vec<&str> = nazwa
         .split(|znak: char| !znak.is_alphanumeric())
-        .find_map(|slowo| {
+        .filter(|slowo| !slowo.is_empty())
+        .collect();
+    (0..slowa.len())
+        .find_map(|poczatek| {
             GOTOWE_SLOWA
                 .iter()
-                .find(|(gotowe, _)| *gotowe == slowo)
+                .filter(|(gotowe, _)| {
+                    let gotowe: Vec<&str> = gotowe.split(' ').collect();
+                    slowa[poczatek..].starts_with(&gotowe)
+                })
+                .max_by_key(|(gotowe, _)| gotowe.split(' ').count())
                 .map(|(_, kategoria)| *kategoria)
         })
         .unwrap_or(BEZ_KATEGORII)
@@ -175,6 +270,78 @@ mod tests {
         pamiec.zapamietaj("paczkomat", "Dom");
         pamiec.zapamietaj("paczkomat", "Bez kategorii");
         assert_eq!(pamiec.zgadnij("paczkomat"), "Bez kategorii");
+    }
+
+    #[test]
+    fn sieciowki_z_banku_daja_kategorie() {
+        for (nazwa, kategoria) in [
+            ("Kaufland", "Jedzenie"),
+            ("Auchan Polska", "Jedzenie"),
+            ("Dino", "Jedzenie"),
+            ("Delikatesy Centrum", "Jedzenie"),
+            ("Intermarché", "Jedzenie"),
+            ("BP Stacja", "Transport"),
+            ("Circle K", "Transport"),
+            ("Shell", "Transport"),
+            ("Jakdojade", "Transport"),
+            ("Free Now", "Transport"),
+            ("PKP Intercity", "Transport"),
+            ("MPK", "Transport"),
+            ("McDonald's", "Kawiarnie"),
+            ("Mcdonalds", "Kawiarnie"),
+            ("KFC", "Kawiarnie"),
+            ("Pizza Hut", "Kawiarnie"),
+            ("Costa Coffee", "Kawiarnie"),
+            ("Uber Eats", "Kawiarnie"),
+            ("Bolt Food", "Kawiarnie"),
+            ("Pyszne.pl", "Kawiarnie"),
+            ("Leroy Merlin", "Dom"),
+            ("Castorama", "Dom"),
+            ("Rossmann", "Dom"),
+            ("Hebe", "Dom"),
+            ("Super-Pharm", "Zdrowie"),
+            ("Apteka DOZ", "Zdrowie"),
+            ("Dr.Max", "Zdrowie"),
+            ("Spotify", "Rozrywka"),
+            ("HBO Max", "Rozrywka"),
+            ("Max.com", "Rozrywka"),
+            ("Cinema City", "Rozrywka"),
+            ("Steam", "Rozrywka"),
+        ] {
+            assert_eq!(zgadnij_kategorie(nazwa), kategoria, "{nazwa}");
+        }
+    }
+
+    #[test]
+    fn dluzsze_dopasowanie_wygrywa_z_krotszym_w_tym_samym_miejscu() {
+        // „uber” to Transport, ale „uber eats” to jedzenie na wynos.
+        assert_eq!(zgadnij_kategorie("Uber"), "Transport");
+        assert_eq!(zgadnij_kategorie("Uber Eats"), "Kawiarnie");
+        assert_eq!(zgadnij_kategorie("Bolt"), "Transport");
+    }
+
+    #[test]
+    fn krotkie_i_wielowyrazowe_slowa_nie_daja_falszywych_trafien() {
+        for nazwa in [
+            "Max",
+            "Maxi Zoo",
+            "BPM Studio",
+            "Abp Serwis",
+            "Mpkx",
+            "Circlek",
+            "Costa",
+            "Pizza mrożona",
+            "Media",
+            "Dr Kowalski",
+            "Super Sklep",
+            "Free",
+            "Płatność kartą 26.11.2026 Nr karty 4246xx1234",
+            "Płatność BLIK 25.11.2026 Nr transakcji 11111111111",
+            "Card Payment",
+            "Kap.odsetek od lokat",
+        ] {
+            assert_eq!(zgadnij_kategorie(nazwa), "Bez kategorii", "{nazwa}");
+        }
     }
 
     #[test]
