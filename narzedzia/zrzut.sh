@@ -112,7 +112,8 @@ scenariusz() {
     sleep 6 && zrzut komputer-po-synchronizacji
     # Dotknięty wpis z wyciągu: opis z banku i poprawa nazwy dla wszystkich z tą nazwą z banku.
     kliknij 625 527
-    kliknij 300 230 && zrzut komputer-wpis-otwarty
+    # Trzeci wiersz (y≈337): nad wpisami z wyciągu są „paczkomat” i „biedra” – nowsze, z aplikacji.
+    kliknij 300 337 && zrzut komputer-wpis-otwarty
     ustaw_rozmiar "${TELEFON[@]}" && zrzut telefon-wpis-otwarty
     ustaw_rozmiar "${KOMPUTER[@]}"
     # Edycja całą linijką: nowa nazwa dla wszystkich, komentarz nad opisem z banku tylko tutaj.
@@ -120,8 +121,9 @@ scenariusz() {
     zatwierdz
     zrzut komputer-nazwa-poprawiona
     # Kategoria z pastylki w panelu wpisu: wybór, zapis od razu, panel zostaje otwarty.
-    kliknij 300 230 && kliknij 114 541 && zrzut komputer-wpis-kategoria-wybor
-    kliknij 281 541 && zrzut komputer-wpis-kategoria-zmieniona
+    kliknij 300 337 && kliknij 114 514 && zrzut komputer-wpis-kategoria-wybor
+    # Panel wpisu z banku jest wyższy (opis z banku): pastylka y≈514, rząd wyboru y≈468, „Dom” x≈287.
+    kliknij 287 468 && zrzut komputer-wpis-kategoria-zmieniona
     kliknij 500 20
     # Plik wrzucony do „Wyciągi” wczytuje się sam (≤5 s) i trafia do „Wyciągi/Wczytane”;
     # plik, który nie jest wyciągiem, zostaje na miejscu z komunikatem.
