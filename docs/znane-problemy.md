@@ -16,7 +16,6 @@ Rzeczy, których testy i zrzuty na komputerze nie pokażą. Potwierdzone usuwamy
 - Udostępnienie PDF-a albo innego pliku → ciemny pasek „To nie jest wyciąg…”, nic w „Wyciągi”.
 - Udostępnienie przy zamkniętej aplikacji i przy aplikacji otwartej w tle (wraca to samo okno, nie drugie).
 - Edycja wpisu linijką z zapisem: nowa kwota i komentarz po drugim przecinku; po ponownym otwarciu komentarz w linijce, opis z banku bez zmian (2026-12-01 sprawdzone tylko otwarcie okna – zapis zmieniłby prawdziwe dane).
-- Zmiana kategorii wpisu z banku zmienia wszystkie wpisy z tą nazwą z banku, także z poprzednich miesięcy.
 - Przyciemnienie wiersza przy dotknięciu – czy dobrze widoczne palcem (na zrzucie po dotknięciu wiersz zostaje lekko rozjaśniony, dopóki okno jest otwarte).
 - Słupki przy 6 i więcej kategoriach – czy nazwy pod słupkami się mieszczą (2026-12-05 sprawdzone przy 4: mieszczą się).
 - „Podsumowanie” w pasku zakładek mieści się na styk (zaznaczone, pogrubione); przy większej czcionce systemowej może się nie zmieścić.
