@@ -776,7 +776,12 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
                 }
             }
             if let Some(zapisany) = szczegoly().and_then(|id| zapisany_po_id(&id)) {
-                div { class: klasa("zaslona", zamyka()), onclick: move |_| schowaj(zamyka, move || szczegoly.set(None)) }
+                // Otwarte z panelu dnia zastępują go do zamknięcia – dla „Wstecz” to dwie warstwy.
+                div {
+                    class: klasa("zaslona", zamyka()),
+                    "data-warstwy": if otwarty_dzien.read().is_some() { "2" } else { "1" },
+                    onclick: move |_| schowaj(zamyka, move || szczegoly.set(None)),
+                }
                 PanelSzczegolow {
                     zamyka: zamyka(),
                     zapisany,

@@ -21,9 +21,18 @@ const SKRYPT: &str = r#"
     // zamykało aplikację.
     let wpisy = 0;
     let ignorujPowroty = 0;
-    // Chowający się panel (klasa „zamyka”) już się nie liczy jako otwarty.
-    const warstwy = () => document.querySelectorAll('.zaslona:not(.zamyka)').length
-        + (document.querySelector('.zaznaczenie-zakoncz') ? 1 : 0);
+    // Chowający się panel (klasa „zamyka”) już się nie liczy jako otwarty. Panel, który
+    // zastępuje inny na czas swojego otwarcia (szczegóły wpisu nad panelem dnia), ma
+    // `data-warstwy="2"`: liczy się też za panel czekający pod spodem, a chowając się – już
+    // tylko za niego. Inaczej wpis historii panelu, który wraca, powstawałby bez dotknięcia.
+    const warstwy = () => {
+        let ile = document.querySelector('.zaznaczenie-zakoncz') ? 1 : 0;
+        for (const z of document.querySelectorAll('.zaslona')) {
+            const waga = Number(z.dataset.warstwy || 1);
+            ile += z.classList.contains('zamyka') ? waga - 1 : waga;
+        }
+        return ile;
+    };
     const sprawdz = () => {
         const otwarte = warstwy();
         while (wpisy < otwarte) {
