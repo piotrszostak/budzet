@@ -67,4 +67,6 @@ Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
 
 ## Zmiany z edytora
 
+- 2026-12-13: aktualizacja z centrali 7fd1a1f → 5f42e77, naniesione proste zmiany: 6 (dla agenta zostały: 5)
+
 - 2026-12-05: skill sprawdz-izolacje: ze wzoru do budget-project

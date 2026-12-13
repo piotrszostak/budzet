@@ -1,0 +1,199 @@
+# Stare miejsca w stylach sprzed narzędzia narzedzia/style-zmienne.js: bramka commitu ich nie blokuje.
+# Jedna linia na miejsce: plik: właściwość: wartość (kolejność i numery linii nie mają znaczenia).
+# Nowe style biorą kolory, odstępy i zaokrąglenia ze zmiennych w :root. Poprawione miejsce można stąd usunąć.
+src/styl.css: padding: 10px 8px 2px
+src/styl.css: padding: 4px 12px
+src/styl.css: gap: 4px
+src/styl.css: margin: 0 12px 8px
+src/styl.css: padding: 4px
+src/styl.css: border-radius: 12px
+src/styl.css: border-radius: 9px
+src/styl.css: padding: 7px 0
+src/styl.css: padding: 4px 12px 96px
+src/styl.css: gap: 12px
+src/styl.css: border-radius: 16px
+src/styl.css: padding: 14px 16px
+src/styl.css: margin: 0 0 10px
+src/styl.css: padding: 0 12px 6px
+src/styl.css: gap: 12px
+src/styl.css: padding-top: 12px
+src/styl.css: border-radius: 8px
+src/styl.css: padding: 6px 12px
+src/styl.css: margin-left: 6px
+src/styl.css: border-radius: 3px
+src/styl.css: padding: 0 4px
+src/styl.css: gap: 6px
+src/styl.css: padding: 10px 0 2px
+src/styl.css: padding: 0 4px
+src/styl.css: gap: 8px
+src/styl.css: padding: 10px 24px
+src/styl.css: gap: 14px 24px
+src/styl.css: padding: 16px 24px 24px
+src/styl.css: padding: 0 16px 8px
+src/styl.css: margin-top: 48px
+src/styl.css: padding: 14px 0 2px
+src/styl.css: gap: 10px
+src/styl.css: padding: 5px 0
+src/styl.css: gap: 2px
+src/styl.css: gap: 8px
+src/styl.css: padding: 0 6px
+src/styl.css: border-radius: 4px
+src/styl.css: border-radius: 16px
+src/styl.css: box-shadow: 0 4px 12px rgb(0 0 0 / .25)
+src/styl.css: background: rgb(0 0 0 / .3)
+src/styl.css: border-radius: 20px 20px 0 0
+src/styl.css: padding: 16px 16px 24px
+src/styl.css: box-shadow: 0 -6px 24px rgb(0 0 0 / .2)
+src/styl.css: border-radius: 2px
+src/styl.css: margin: 0 auto 12px
+src/styl.css: padding: 12px
+src/styl.css: border-radius: 10px
+src/styl.css: gap: 8px
+src/styl.css: margin-top: 10px
+src/styl.css: border-radius: 999px
+src/styl.css: padding: 6px 12px
+src/styl.css: margin-top: 8px
+src/styl.css: gap: 4px
+src/styl.css: border-radius: 6px
+src/styl.css: padding: 4px 10px
+src/styl.css: margin: 0 0 4px
+src/styl.css: gap: 8px
+src/styl.css: margin-top: 10px
+src/styl.css: padding: 8px 12px
+src/styl.css: gap: 8px
+src/styl.css: margin: 8px 16px 0
+src/styl.css: padding: 10px 12px
+src/styl.css: border-radius: 10px
+src/styl.css: margin: 0 0 4px
+src/styl.css: padding: 48px 16px
+src/styl.css: margin: 0 0 32px
+src/styl.css: margin: 0 0 8px
+src/styl.css: margin: 0 0 20px
+src/styl.css: padding: 12px 20px
+src/styl.css: border-radius: 12px
+src/styl.css: margin: 16px 0 0
+src/styl.css: padding: 8px 0
+src/styl.css: margin-bottom: 12px
+src/styl.css: margin: 0 0 20px
+src/styl.css: border-radius: 12px
+src/styl.css: padding: 14px 16px
+src/styl.css: margin-top: 12px
+src/styl.css: padding: 10px 12px
+src/styl.css: border-radius: 10px
+src/styl.css: gap: 8px
+src/styl.css: padding: 10px 12px
+src/styl.css: border-radius: 12px
+src/styl.css: box-shadow: 0 4px 12px rgb(0 0 0 / .25)
+src/styl.css: padding: 6px
+src/styl.css: padding: 4px
+src/styl.css: margin: 0 -8px
+src/styl.css: padding-inline: 8px
+src/styl.css: border-radius: 10px
+src/styl.css: border-radius: 7px
+src/styl.css: gap: 4px
+src/styl.css: padding: 6px 12px
+src/styl.css: border-radius: 8px
+src/styl.css: margin: 10px 0 0
+src/styl.css: margin-top: 14px
+src/styl.css: padding: 13px
+src/styl.css: border-radius: 12px
+src/styl.css: gap: 10px
+src/styl.css: margin-top: 14px
+src/styl.css: padding: 13px 18px
+src/styl.css: border-radius: 12px
+src/styl_duble.css: gap: 8px
+src/styl_duble.css: margin-top: 12px
+src/styl_duble.css: padding: 8px 12px
+src/styl_duble.css: border-radius: 10px
+src/styl_duble.css: gap: 8px
+src/styl_duble.css: padding: 0 8px
+src/styl_duble.css: margin-top: 10px
+src/styl_duble.css: padding: 8px 12px
+src/styl_duble.css: border-radius: 12px
+src/styl_duble.css: gap: 8px
+src/styl_duble.css: margin-top: 4px
+src/styl_duble.css: gap: 10px
+src/styl_duble.css: margin-top: 14px
+src/styl_duble.css: padding: 13px
+src/styl_duble.css: border-radius: 12px
+src/styl_kategorie.css: gap: 12px
+src/styl_kategorie.css: margin-bottom: 10px
+src/styl_kategorie.css: margin-top: 6px
+src/styl_kategorie.css: gap: 10px
+src/styl_kategorie.css: margin-top: 14px
+src/styl_kategorie.css: gap: 6px
+src/styl_kategorie.css: margin-top: 14px
+src/styl_kategorie.css: border-radius: 10px
+src/styl_kategorie.css: margin: 6px -8px 0
+src/styl_kategorie.css: border-radius: 10px
+src/styl_kategorie.css: box-shadow: 0 4px 14px rgb(0 0 0 / .25)
+src/styl_kategorie.css: gap: 12px
+src/styl_kategorie.css: padding: 10px 8px
+src/styl_kategorie.css: border-radius: 10px
+src/styl_kategorie.css: margin-top: 12px
+src/styl_kategorie.css: padding: 12px
+src/styl_kategorie.css: border-radius: 12px
+src/styl_kategorie.css: margin: 6px 0 0
+src/styl_limity.css: margin: 4px 0
+src/styl_limity.css: gap: 10px
+src/styl_limity.css: padding: 7px 0
+src/styl_limity.css: gap: 8px
+src/styl_limity.css: gap: 3px
+src/styl_limity.css: border-radius: 3px
+src/styl_limity.css: margin-top: 5px
+src/styl_limity.css: border-radius: 3px
+src/styl_limity.css: border-radius: 3px 0 0 3px
+src/styl_limity.css: border-radius: 0 3px 3px 0
+src/styl_limity.css: margin-left: -1px
+src/styl_limity.css: margin-top: 3px
+src/styl_limity.css: margin-bottom: 12px
+src/styl_limity.css: gap: 8px
+src/styl_limity.css: padding: 6px 0
+src/styl_limity.css: padding: 6px 8px
+src/styl_limity.css: border-radius: 8px
+src/styl_limity.css: margin-top: 8px
+src/styl_limity.css: gap: 8px
+src/styl_limity.css: margin-top: 14px
+src/styl_limity.css: border-radius: 8px
+src/styl_limity.css: padding: 8px 14px
+src/styl_limity.css: border-radius: 14px
+src/styl_limity.css: padding: 8px 4px
+src/styl_podsumowanie.css: gap: 4px
+src/styl_podsumowanie.css: margin-top: 2px
+src/styl_podsumowanie.css: margin-bottom: 4px
+src/styl_podsumowanie.css: margin-top: 2px
+src/styl_podsumowanie.css: margin-top: 12px
+src/styl_podsumowanie.css: gap: 12px
+src/styl_podsumowanie.css: margin-top: 4px
+src/styl_podsumowanie.css: margin-right: 4px
+src/styl_wykresy.css: border-radius: 8px
+src/styl_wykresy.css: padding: 2px
+src/styl_wykresy.css: margin-bottom: 12px
+src/styl_wykresy.css: padding: 5px 0
+src/styl_wykresy.css: border-radius: 6px
+src/styl_wykresy.css: margin-bottom: 8px
+src/styl_wykresy.css: gap: 10px
+src/styl_wykresy.css: padding: 4px 0
+src/styl_wykresy.css: gap: 10px
+src/styl_wykresy.css: padding: 4px 0
+src/styl_wykresy.css: gap: 8px
+src/styl_wykresy.css: border-radius: 4px
+src/styl_wykresy.css: margin-top: 5px
+src/styl_wykresy.css: border-radius: 4px
+src/styl_wykresy.css: gap: 6px
+src/styl_wykresy.css: padding-top: 4px
+src/styl_wykresy.css: gap: 5px
+src/styl_wykresy.css: border-radius: 4px 4px 0 0
+src/styl_wykresy.css: gap: 3px
+src/styl_wykresy.css: padding-bottom: 2px
+src/styl_wykresy.css: border-radius: 6px
+src/styl_wykresy.css: padding: 3px 4px
+src/styl_wykresy.css: gap: 12px
+src/styl_wykresy.css: margin: 6px -8px 0
+src/styl_wykresy.css: padding-inline: 8px
+src/styl_wykresy.css: padding-bottom: 2px
+src/styl_wykresy.css: gap: 8px
+src/styl_wykresy.css: padding-bottom: 6px
+src/styl_wykresy.css: margin-top: 8px
+src/styl_wykresy.css: margin: 6px 0 0
+src/styl_wykresy.css: gap: 8px
