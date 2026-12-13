@@ -172,6 +172,7 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
     use_odswiezanie(folder, budzet, komunikaty, wczytany);
     let mut miesiac = use_signal(|| dzisiaj.przesun_miesiac(0));
     use_udostepnione(folder, budzet, komunikaty, wczytany, blad_pliku, miesiac);
+    use_hook(crate::sciaganie::sciaganie_paneli);
     #[cfg(target_os = "android")]
     use_hook(crate::wstecz::wstecz_chowa_panele);
     let wpisy = use_memo(move || {

@@ -110,6 +110,9 @@ html, body { margin: 0; height: 100%; background: var(--tlo); color: var(--tekst
 .panel { position: absolute; left: 0; right: 0; bottom: 0; background: var(--karta); border-radius: 20px 20px 0 0;
   padding: 16px 16px 24px; box-shadow: 0 -6px 24px rgb(0 0 0 / .2); }
 .uchwyt { width: 40px; height: 4px; border-radius: 2px; background: var(--linia); margin: 0 auto 12px; }
+/* Ściąganie panelu palcem (sciaganie.rs): pas nad treścią i tytuł nie przewijają, tylko ciągną. */
+.uchwyt, .panel > h4, .kat-gora { touch-action: none; }
+.uchwyt::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 32px; }
 .pole { width: 100%; font: inherit; font-size: 20px; padding: 12px; border: 2px solid var(--akcent); border-radius: 10px;
   background: var(--karta); color: var(--tekst); }
 .podglad { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; min-height: 36px; }

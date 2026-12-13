@@ -10,6 +10,7 @@ mod ekran_podsumowanie;
 mod ekran_wykresy;
 mod ekran_zaznaczanie;
 mod pastylka;
+mod sciaganie;
 #[cfg(target_os = "android")]
 mod wstecz;
 
