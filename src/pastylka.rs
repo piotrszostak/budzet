@@ -3,6 +3,7 @@
 use budzet::kategorie::BEZ_KATEGORII;
 use budzet::zestaw_kategorii::{Kategorie, ikona_svg};
 use dioxus::prelude::*;
+use std::rc::Rc;
 
 /// Zestaw kategorii budżetu, udostępniany ekranom przez kontekst.
 pub type ZestawKategorii = Memo<Kategorie>;
@@ -101,6 +102,28 @@ pub fn Pastylka(
             }
         },
     }
+}
+
+/// Pole wpisu, które po zamknięciu okna kategorii (otwartego z wyboru) znów dostaje
+/// kursor: zamknięte okno zabiera fokus ze sobą i Enter przestaje zapisywać wpis.
+/// Zwrócony sygnał ustawia `onmounted` pola.
+pub fn use_fokus_po_oknie_kategorii() -> Signal<Option<Rc<MountedData>>> {
+    let stan = use_context::<StanOknaKategorii>();
+    let pole = use_signal(|| None::<Rc<MountedData>>);
+    let mut bylo_otwarte = use_signal(|| false);
+    use_effect(move || {
+        let otwarte = stan.okno.read().is_some();
+        if *bylo_otwarte.peek()
+            && !otwarte
+            && let Some(pole) = pole.peek().clone()
+        {
+            spawn(async move {
+                let _ = pole.set_focus(true).await;
+            });
+        }
+        bylo_otwarte.set(otwarte);
+    });
+    pole
 }
 
 /// Kategorie zestawu do wybrania jednym dotknięciem, na końcu „+ Nowa kategoria”
