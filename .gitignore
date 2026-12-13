@@ -22,7 +22,7 @@ key.properties
 .claude/settings.local.json
 # Wyniki /post-mortem (zawierają Twoje prompty)
 .post-mortem/
-# Raport /sprawdz-izolacje (czyta go sesja startera)
+# Raport /sprawdz-izolacje (czyta go sesja centrali)
 .izolacja-wynik.md
 
 # Zaślepki sandboxa Claude'a (puste, wskazują na /dev/null; wracają przy każdej komendzie)

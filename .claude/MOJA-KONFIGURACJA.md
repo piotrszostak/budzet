@@ -26,7 +26,9 @@ Wszystko działa tylko w tym projekcie. Skill „sam” Claude włącza, gdy pas
 | Blokada gita | `.claude/hooks/blokada-gita.js` + wpis `PreToolUse` w `.claude/settings.json` | zatrzymuje push, `reset --hard`, kasowanie zmian, nadpisywanie gałęzi, `stash clear`, `rebase`, `--no-verify`; od 2026-12-01 wolno `branch -D`, `stash drop`, `worktree remove --force` | usuń wpis `PreToolUse` z `.claude/settings.json` |
 | Izolacja | `.claude/settings.json` (`./zabezpiecz-projekt` ze startera, 2026-11-29) | sandbox dla Basha, odczyt i zapis tylko w projekcie, zakaz terminala/Chrome/pulpitu, sieć: rejestry pakietów | starter: `./edytor`, zakładka Uprawnienia |
 | Bez podpisu Claude | klucz `attribution` w `.claude/settings.json` | commity i PR bez `Co-Authored-By: Claude` i „Generated with Claude Code” | usuń klucz `attribution` |
-| Bramka przed commitem | `.githooks/pre-commit` (włącza ją `git config core.hooksPath .githooks`, robi to każde `./zbuduj`) | zatrzymuje commit z sekretami, z plikiem ponad 5 MB, z niedodanymi plikami kodu albo gdy `./zbuduj sprawdz` nie przechodzi | `git config --unset core.hooksPath` |
+| Bramka przed commitem | `.githooks/pre-commit` (włącza ją `git config core.hooksPath .githooks`, robi to każde `./zbuduj`) | zatrzymuje commit z sekretami, z plikiem ponad 5 MB, z niedodanymi plikami kodu albo gdy `./zbuduj sprawdz` nie przechodzi; przy pliku `.css` w commicie nowy kolor, odstęp albo zaokrąglenie wpisane na sztywno zamiast zmiennej (`narzedzia/style-zmienne.js`, stare miejsca w `narzedzia/style-wyjatki.txt`) | `git config --unset core.hooksPath` |
+| Wersja centrali | `.claude/centrala-wersja` | commit centrali, z którego pochodzi wzór; od niego aktualizacja liczy zmiany | usuń plik (aktualizacje z centrali przestaną działać) |
+| Źródła i licencje | `CLAUDE.md`, część „Źródła i licencje” | tylko open source, europejskie przy podobnych, grafiki z domeny publicznej, bez płatnych usług | usuń linię albo część |
 | Narzędzia do budowania | `narzedzia/Containerfile`, skrypt `zbuduj`; obraz, SDK Androida i biblioteki w `~/.cache/budzet-narzedzia/` | Rust, dx, Java, SDK Androida w kontenerze Podmana zamiast w systemie; kontener bez sieci (poza komendami z „pobierz”), telemetria dx i narzędzi Google wyłączona; komendy z siecią wypisują raport połączeń (`logi/`) | `./zbuduj usun-narzedzia` |
 
 Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
@@ -68,5 +70,6 @@ Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
 ## Zmiany z edytora
 
 - 2026-12-13: aktualizacja z centrali 7fd1a1f → 5f42e77, naniesione proste zmiany: 6 (dla agenta zostały: 5)
+- 2026-12-13: agent naniósł pozostałe 5 (zasady w `CLAUDE.md`, style w bramce, `.gitignore`, `.claude/centrala-wersja`); `/nowy-projekt` pominięty
 
 - 2026-12-05: skill sprawdz-izolacje: ze wzoru do budget-project

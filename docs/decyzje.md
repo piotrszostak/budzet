@@ -364,3 +364,8 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 - Naniesione: `/aktualizuj-projekt` i `/sprawdz-izolacje` podmienione w całości (projekt ich nie zmieniał; aktualizacja liczy pliki na poziomie projektu, raport izolacji w `.izolacja-wynik.md`); w `.gitignore` dopisany `.izolacja-wynik.md`; w `CLAUDE.md` zasada „Gdy coś mam zrobić sam: numerowane kroki…” i propozycje do startera w `.claude/do-startera/` (dopisane do własnej linii projektu o zasadach i skillach, bez dodawania „nigdy do `~/.claude/`”, którego projekt nie miał). (założenie)
 - Pominięte: zmiana w `/nowy-projekt` („zaproponuj `/sprawdz-izolacje` tylko na poziomie Izolacja”) – projekt ma własną, krótszą wersję skilla, która `/sprawdz-izolacje` nie proponuje. Nie wróci przy następnej aktualizacji. (założenie)
 - Ustawienia (`.claude/settings.json`) bez zmian ze strony wzoru. Usunięty `.starter/` (kopie wzoru i formularza ze startu 2026-11-29, start dawno zakończony). (założenie)
+
+## 2026-12-13 – aktualizacja z centrali 7fd1a1f → 97f09e9
+
+- Naniesione: w `CLAUDE.md` część „Źródła i licencje”, kraj pochodzenia na karcie biblioteki, `HANDOVER.md` sam po commicie zadania, nowy element jak najbliższy podobny, propozycje w `.claude/do-centrali/` (z `cel: projekt`) i ustawienia przez „Wgraj do projektu”; w bramce sprawdzanie stylów (projekt używa CSS – wybór użytkownika: całość, bo używamy CSS); komentarz w `.gitignore`; `.claude/starter-wersja` → `.claude/centrala-wersja`. Edytor wcześniej naniósł 6 plików (skille, narzędzie stylów z listą 199 starych miejsc).
+- Pominięte: zmiana nazw w `/nowy-projekt` – projekt ma własną, starszą wersję skilla bez tych zdań; wiersze mapy ze wzoru, których mapa projektu nie ma. Nie wrócą przy następnej aktualizacji. (założenie)

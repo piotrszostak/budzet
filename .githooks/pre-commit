@@ -23,6 +23,16 @@ if git diff --cached -U0 | grep -qE '^\+.*-----BEGIN [A-Z ]*PRIVATE KEY-----'; t
   echo 'Bramka: w zmianach jest prywatny klucz (nagłówek BEGIN ... PRIVATE KEY).' >&2
   exit 1
 fi
+# Style (.css i <style> w .svelte/.vue/.html): kolory, odstępy i zaokrąglenia ze zmiennych w :root.
+# Blokuje tylko nowe miejsca; stare są w narzedzia/style-wyjatki.txt. Bez plików stylów w commicie nic nie robi.
+STYLE=narzedzia/style-zmienne.js
+if [ -f "$STYLE" ] && printf '%s\n' "$staged" | grep -qiE '\.(css|svelte|vue|html?)$'; then
+  if ! command -v node >/dev/null; then
+    echo "Bramka: w commicie są style, a do ich sprawdzenia ($STYLE) potrzebny jest program node, którego tu nie ma." >&2
+    exit 1
+  fi
+  node "$STYLE" --bramka || exit 1
+fi
 left=$(git status --porcelain -- $SPRAWDZANE | grep -v '^[MADRC] ')
 if [ -n "$left" ]; then
   printf 'Bramka: sprawdzenie widzi pliki na dysku, a te zmiany nie są w commicie:\n%s\nDodaj je (git add) albo odłóż (git stash).\n' "$left" >&2
