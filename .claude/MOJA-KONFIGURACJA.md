@@ -65,7 +65,7 @@ Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
 - 2026-11-30: w `CLAUDE.md` („Telefon”): po instalacji APK pytania Google (Play Protect) – zawsze „Nie wysyłaj”.
 - 2026-11-30: w `CLAUDE.md` dwie pułapki: `onscroll` w Dioxusie zacina na telefonie; `touch-action` na każdej przewijanej karcie.
 
-- 2026-12-13: w `CLAUDE.md` tablica zadań (kanban na claude.ai) – adres w „O projekcie”; „dalej” bierze kartę z „W toku” / „Do zrobienia”; Claude przenosi karty i dopisuje nowe. Wyłączenie: usuń adres i zasadę „Tablica zadań”, przywróć „dalej” z `docs/plan-rozwoju.md`.
+- 2026-12-13: w `CLAUDE.md` tablica zadań (kanban na claude.ai) – adres w „O projekcie”; „dalej” bierze kartę z „W toku” / „Do zrobienia”; Claude przenosi karty i dopisuje nowe; czyta tylko część strony z kartami (ok. 3 tys. tokenów zamiast 8–10 tys.). Wyłączenie: usuń adres i zasadę „Tablica zadań”, przywróć „dalej” z `docs/plan-rozwoju.md`.
 
 - 2026-12-01: Claude obsługuje gita poza `git push` (karta: „Sprzątanie i scalanie”). Blokada gita puszcza `branch -D`, `stash drop` i `worktree remove --force`; w `sandbox.excludedCommands` (wpisał użytkownik) `git worktree remove *`, `git worktree prune`, `git merge *`, `git config --remove-section *`. Dalej zablokowane: push, kasowanie niezapisanych zmian, przepisywanie historii, czyszczenie reflogu, omijanie bramki. Wyłączenie: cofnij zmianę w `.claude/hooks/blokada-gita.js` (git) i usuń te cztery wpisy z listy.
 
