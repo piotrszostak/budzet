@@ -359,7 +359,7 @@ mod tests {
             ("Pyszne", "Jedzenie"),
             ("Glovo", "Jedzenie"),
             ("Carrefour Express", "Jedzenie"),
-            ("BP-SZCZEPIN", "Transport"),
+            ("BP-TESTOWO", "Transport"),
             ("Koleo", "Transport"),
             ("Leroy Merlin", "Dom"),
             ("Media Expert", "Dom"),
