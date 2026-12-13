@@ -374,3 +374,10 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 
 - **Wszędzie `budzet`: folder projektu `budget-project` → `budzet` (przenosi użytkownik), identyfikator aplikacji `com.example.Budzet` → `pl.budzet.app` (`[bundle] identifier` w `Dioxus.toml`).** Repozytorium `budzet` i folder danych `budzet` już tak się nazywały. *Odrzucone:* sam folder bez identyfikatora; inna nazwa (zmiana repozytorium i folderu Syncthinga).
 - Skutek: na telefonie nowa aplikacja obok starej; w nowej raz wybrać folder budżetu, starą odinstalować (dane są w folderze Syncthinga, nie w aplikacji).
+
+## 2026-12-13 – zamykanie paneli od dołu ruchem palca w dół (wypytanie)
+
+- **Wszystkie panele wysuwane od dołu (wpis, „+”, kategorie, duble, limity, zaznaczanie, dzień z kalendarza) zamyka ściągnięcie palcem w dół za górny pas: kreskę i tytuł (ok. 48 px).** Listy i pola w środku działają jak dotąd. *Odrzucone:* łapanie za cały panel (koliduje z przewijaniem list i zaznaczaniem tekstu); gest tylko w „+” i wpisie (niespójne – kreska wszędzie wygląda tak samo).
+- Panel jedzie za palcem, zasłona przygasa razem z nim; zamyka się po ⅓ wysokości albo szybkim machnięciu, inaczej wraca. *Odrzucone:* tylko ½ wysokości.
+- Zamknięcie jak zasłona i „Wstecz”: niezapisany tekst w „+” znika, klawiatura chowa się z panelem. *Odrzucone:* tekst czekający do ponownego otwarcia; panel z tekstem, który nie daje się ściągnąć.
+- Panel nad panelem (np. kategorie nad „+”): ściąga się tylko ten na wierzchu. Tylko palec – na laptopie mysz bez zmian (Esc, zasłona). Przy „ogranicz ruch” bez dojazdu. (punkty 6 i 8 – założenie, potwierdzone w streszczeniu)
