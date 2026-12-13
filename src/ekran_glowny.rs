@@ -32,7 +32,10 @@ use crate::ekran_wykresy::{KartaWykresow, PanelDnia};
 use crate::ekran_zaznaczanie::{
     DoCofniecia, PRZYTRZYMANIE, PanelKategoriiZaznaczonych, PasekZaznaczenia,
 };
-use crate::pastylka::{NadLista, OknoKategorii, Pastylka, StanOknaKategorii, WyborKategorii};
+use crate::pastylka::{
+    NadLista, OknoKategorii, Pastylka, StanOknaKategorii, WyborKategorii,
+    use_fokus_po_oknie_kategorii,
+};
 
 const NAZWY_KART: [&str; 3] = ["Limity", "Wpisy", "Podsumowanie"];
 /// Numer karty „Wpisy” – tylko na niej telefon pokazuje pływający „+”.
@@ -964,6 +967,7 @@ fn PanelOtwartegoWpisu(
         )
     });
     let mut wybor_otwarty = use_signal(|| false);
+    let mut pole = use_fokus_po_oknie_kategorii();
     let data_wpisu = zapisany.wpis.data;
     let rozbierz = move || rozbierz_linie(&tekst.read(), data_wpisu, &PamiecKategorii::default());
     let wynik = rozbierz();
@@ -1002,6 +1006,7 @@ fn PanelOtwartegoWpisu(
                 value: "{tekst}",
                 onmounted: move |zdarzenie| async move {
                     let _ = zdarzenie.set_focus(true).await;
+                    pole.set(Some(zdarzenie.data()));
                 },
                 oninput: move |zdarzenie| tekst.set(zdarzenie.value()),
                 onkeydown: move |zdarzenie| match zdarzenie.key() {
@@ -1073,6 +1078,7 @@ fn PanelWpisu(
 ) -> Element {
     let mut tekst = use_signal(String::new);
     let mut wybor_otwarty = use_signal(|| false);
+    let mut pole = use_fokus_po_oknie_kategorii();
     // Kategoria wybrana ręcznie dla danej nazwy; po zmianie nazwy znów zgadujemy.
     let mut wybrana = use_signal(|| None::<(String, String)>);
     let wpis_z_kategoria = move || -> Result<Linia, BladWpisu> {
@@ -1106,6 +1112,7 @@ fn PanelWpisu(
                 value: "{tekst}",
                 onmounted: move |zdarzenie| async move {
                     let _ = zdarzenie.set_focus(true).await;
+                    pole.set(Some(zdarzenie.data()));
                 },
                 oninput: move |zdarzenie| tekst.set(zdarzenie.value()),
                 onkeydown: move |zdarzenie| match zdarzenie.key() {

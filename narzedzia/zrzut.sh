@@ -230,8 +230,8 @@ scenariusz() {
     kliknij 88 647 && sleep 0.5 && zrzut telefon-kategoria-nowa
     wpisz "Zwierzęta" && zrzut telefon-kategoria-nowa-nazwa
     zatwierdz && sleep 0.5 && zrzut telefon-kategoria-nowa-wybrana
-    # Po zamknięciu panelu kategorii pole wpisu nie ma kursora – zapis przyciskiem „Zapisz”.
-    kliknij 187 704 && zrzut telefon-kategoria-nowa-wpis
+    # Po zamknięciu panelu kategorii kursor wraca do pola wpisu – Enter zapisuje wpis.
+    zatwierdz && zrzut telefon-kategoria-nowa-wpis
     ustaw_rozmiar "${KOMPUTER[@]}" && zrzut komputer-kategoria-nowa-wpis
     # „✎ Edytuj kategorie” z wyboru w panelu „+” (telefon).
     ustaw_rozmiar "${TELEFON[@]}"
