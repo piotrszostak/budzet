@@ -1,6 +1,6 @@
 # O projekcie
 
-Budżet domowy jako natywne apki na Androida i Arch Linuksa (Rust + Dioxus, synchronizacja plikiem przez Syncthing). Ustalenia: `docs/decyzje.md`; co dalej: `docs/plan-rozwoju.md`. Skille, hooki i ustawienia Claude'a leżą w `.claude/` i w tym pliku; mapa: `.claude/MOJA-KONFIGURACJA.md`. Źródło paczki usunięte 2026-11-28; jest w historii gita (commit 3af74b5).
+Budżet domowy jako natywne apki na Androida i Arch Linuksa (Rust + Dioxus, synchronizacja plikiem przez Syncthing). Ustalenia: `docs/decyzje.md`; co dalej: tablica zadań (kanban) https://claude.ai/artifact/9Qk53pi5HfSHyPUdfthV2v (slug `4419c23a-2aa8-452b-a9fd-2f7a0f12e10f`), szczegóły zadań w `docs/plan-rozwoju.md`. Skille, hooki i ustawienia Claude'a leżą w `.claude/` i w tym pliku; mapa: `.claude/MOJA-KONFIGURACJA.md`. Źródło paczki usunięte 2026-11-28; jest w historii gita (commit 3af74b5).
 
 Notatka przekazania z `/przekazanie` (poza gitem, wczytuje się sama, gdy istnieje): @HANDOVER.md
 
@@ -75,7 +75,8 @@ Wszystko przez `./zbuduj` (narzędzia w kontenerze Podmana, w systemie tylko `we
 - Gdy coś mam zrobić sam: numerowane kroki, każda komenda gotowa do skopiowania, przycisk z dokładną nazwą i miejscem, na końcu co mam zobaczyć.
 - Opisuj decyzje i kształt rozwiązania; kod pokazuj tylko, gdy poproszę.
 - Polecenie dwuznaczne → jedno zdanie, jak je rozumiesz. Kilka zmian w jednej wiadomości → osobne małe kroki.
-- Samo „dalej” / „kontynuuj” = dokończ przerwany krok, a gdy go nie ma – następny niezrobiony punkt z `docs/plan-rozwoju.md`; zacznij od jednego zdania, co bierzesz. Podpowiedzi wybieram, odpowiadając na nie.
+- Samo „dalej” / „kontynuuj” = dokończ przerwany krok, a gdy go nie ma – kartę z kolumny „W toku” tablicy zadań, potem pierwszą z „Do zrobienia” (wyróżniona ma pierwszeństwo); zacznij od jednego zdania, co bierzesz. Podpowiedzi wybieram, odpowiadając na nie.
+- Tablica zadań (adres w „O projekcie”): czytasz ją `read_artifact` na początku zadania; kolejność i kolumny ustawiam ja przeciąganiem i mają pierwszeństwo przed `docs/plan-rozwoju.md`. Ty zmieniasz ją `edit_version` w danych JSON strony (`<script id="stan">`): przy starcie zadania karta do „W toku” (`"kol":"wtoku"`), po commicie do „Zrobione” z datą w opisie, nowe zadania i błędy dopisujesz jako karty. Moich kart nie usuwasz ani nie przestawiasz bez prośby.
 - Kartą decyzji – do klikania (`AskUserQuestion`; 2–3 opcje ze skutkiem i kosztem, rekomendacja pierwsza; jedna decyzja na wiadomość) pytaj przy każdej decyzji o wyglądzie i działaniu aplikacji, przy nowej bibliotece i przy rzeczach nieodwracalnych albo płatnych. Drobiazgi techniczne rozstrzygaj sam i wymień w raporcie jako założenia.
 - Przed zmianą wyglądu lub działania, która dotyka kilku miejsc: krótki plan bez ścieżek plików i żargonu (co zobaczę na ekranie, kroki, jak sprawdzisz, czego nie ruszasz), start po moim „ok”. Przed większą funkcją najpierw `/wypytaj`.
 - Nowa biblioteka: karta z problemem, 2–3 opcjami (także „napisać samemu”), rozmiarem, licencją, krajem pochodzenia, datą ostatniego wydania z rejestru pakietów i rekomendacją. Instalacja po akceptacji.

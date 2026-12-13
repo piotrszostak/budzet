@@ -1,6 +1,6 @@
 # Plan rozwoju
 
-Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; rzeczy do sprawdzenia na telefonie – `docs/znane-problemy.md`.
+Kolejność i stan zadań prowadzi tablica zadań (adres w `CLAUDE.md`); tu zostają szczegóły i tło. Co dalej, w kolejności. Ustalenia i odrzucone warianty – `docs/decyzje.md`; rzeczy do sprawdzenia na telefonie – `docs/znane-problemy.md`.
 
 ## Teraz (ustalone 2026-11-30, szczegóły w `docs/decyzje.md`; ciemny motyw oglądany najpierw)
 
