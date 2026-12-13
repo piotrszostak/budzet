@@ -2,5 +2,9 @@
 # więc aplikacja nie potrzebuje zgód na pliki (docs/decyzje.md).
 
 # Android: własny manifest z ikoną „Z” i motywem startowym z modułu `android/` (dx nie ma ustawienia ikony).
+# Identyfikator aplikacji (Android: applicationId) – zamiast domyślnego com.example.Budzet (docs/decyzje.md, 2026-12-13).
+[bundle]
+identifier = "pl.budzet.app"
+
 [application]
 android_manifest = "android/manifest-aplikacji/AndroidManifest.xml"

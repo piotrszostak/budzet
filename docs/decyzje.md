@@ -369,3 +369,8 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 
 - Naniesione: w `CLAUDE.md` część „Źródła i licencje”, kraj pochodzenia na karcie biblioteki, `HANDOVER.md` sam po commicie zadania, nowy element jak najbliższy podobny, propozycje w `.claude/do-centrali/` (z `cel: projekt`) i ustawienia przez „Wgraj do projektu”; w bramce sprawdzanie stylów (projekt używa CSS – wybór użytkownika: całość, bo używamy CSS); komentarz w `.gitignore`; `.claude/starter-wersja` → `.claude/centrala-wersja`. Edytor wcześniej naniósł 6 plików (skille, narzędzie stylów z listą 199 starych miejsc).
 - Pominięte: zmiana nazw w `/nowy-projekt` – projekt ma własną, starszą wersję skilla bez tych zdań; wiersze mapy ze wzoru, których mapa projektu nie ma. Nie wrócą przy następnej aktualizacji. (założenie)
+
+## 2026-12-13 – jedna nazwa: budzet
+
+- **Wszędzie `budzet`: folder projektu `budget-project` → `budzet` (przenosi użytkownik), identyfikator aplikacji `com.example.Budzet` → `pl.budzet.app` (`[bundle] identifier` w `Dioxus.toml`).** Repozytorium `budzet` i folder danych `budzet` już tak się nazywały. *Odrzucone:* sam folder bez identyfikatora; inna nazwa (zmiana repozytorium i folderu Syncthinga).
+- Skutek: na telefonie nowa aplikacja obok starej; w nowej raz wybrać folder budżetu, starą odinstalować (dane są w folderze Syncthinga, nie w aplikacji).

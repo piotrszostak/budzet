@@ -133,7 +133,7 @@ fn sciezka_ustawien() -> PathBuf {
     #[cfg(target_os = "android")]
     {
         android::folder_aplikacji()
-            .unwrap_or_else(|| PathBuf::from("/data/data/com.example.Budzet/files"))
+            .unwrap_or_else(|| PathBuf::from("/data/data/pl.budzet.app/files"))
             .join("ustawienia.txt")
     }
     #[cfg(not(target_os = "android"))]
