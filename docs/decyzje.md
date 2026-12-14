@@ -383,3 +383,12 @@ Dawniej „Otwarte, na później”; wszystko niżej jest zrobione (przemianowan
 - Panel jedzie za palcem, zasłona przygasa razem z nim; zamyka się po ⅓ wysokości albo szybkim machnięciu, inaczej wraca. *Odrzucone:* tylko ½ wysokości.
 - Zamknięcie jak zasłona i „Wstecz”: niezapisany tekst w „+” znika, klawiatura chowa się z panelem. *Odrzucone:* tekst czekający do ponownego otwarcia; panel z tekstem, który nie daje się ściągnąć.
 - Panel nad panelem (np. kategorie nad „+”): ściąga się tylko ten na wierzchu. Tylko palec – na laptopie mysz bez zmian (Esc, zasłona). Przy „ogranicz ruch” bez dojazdu. (punkty 6 i 8 – założenie, potwierdzone w streszczeniu)
+
+## 2026-12-14 – odpowiedzi na ocenę projektu (A–G)
+
+- **Transakcja z wyciągu, która po zaokrągleniu daje 0 zł, jest pomijana przy wczytywaniu (liczona w „Pominięto”).** Zmienia wpis „Kwota 0 zł po zaokrągleniu… też trafia”: takiego wpisu nie dało się edytować. Wpisy 0 zł już zapisane w plikach zostają. *Odrzucone:* przyjmowanie 0 przy edycji.
+- **Zwrot (wpływ w kategorii wydatków) zmniejsza wydane w tej kategorii: w limitach, wykresach i „Wydatkach”; nie liczy się do „Wpływów”.** Bilans bez zmian. Szczegóły definicji – w commicie zmiany. *Odrzucone:* zwrot jako zwykły wpływ.
+- **Import CSV z linijkami (2026-11-28) zostaje jako pomysł na tablicy (karta k46), nie jest skreślony.**
+- **Karta podsumowania miesiąca (Wpływy / Wydatki / Bilans) pokazuje kwoty z „zł”, jak reszta aplikacji.**
+- **Podpowiedzi przy polach wpisu: najwyżej jedno krótkie zdanie albo szary tekst w samym polu (placeholder); bez surowych nazw z banku.**
+- **Bramka przerywa, gdy brakuje folderu z przykładowymi wyciągami (inaczej testy ING przechodzą bez sprawdzania), i szuka prywatnych danych w dodawanych zmianach (e-mail, ścieżka domowa, numer rachunku i karty).** Bez nowych narzędzi; sprawdzanie licencji i składni skryptów (`cargo-deny`, `node --check` w bramce) – osobno, gdy będzie potrzeba.
