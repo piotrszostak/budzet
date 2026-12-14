@@ -11,16 +11,16 @@ pub struct PodsumowanieMiesiaca {
 }
 
 pub fn podsumuj_miesiac(wpisy: &[Wpis], rok: i32, miesiac: u32) -> PodsumowanieMiesiaca {
-    let kwoty_miesiaca = wpisy
+    let (mut wplywy_zl, mut wydatki_zl) = (0, 0);
+    for wpis in wpisy
         .iter()
         .filter(|wpis| wpis.data.rok == rok && wpis.data.miesiac == miesiac)
-        .map(|wpis| wpis.kwota_zl);
-    let (mut wplywy_zl, mut wydatki_zl) = (0, 0);
-    for kwota in kwoty_miesiaca {
-        if kwota > 0 {
-            wplywy_zl += kwota;
+    {
+        // Zwrot zmniejsza wydatki zamiast zwiększać wpływy; bilans wychodzi ten sam.
+        if wpis.kwota_zl > 0 && !wpis.czy_zwrot() {
+            wplywy_zl += wpis.kwota_zl;
         } else {
-            wydatki_zl += kwota;
+            wydatki_zl += wpis.kwota_zl;
         }
     }
     PodsumowanieMiesiaca {
@@ -117,6 +117,32 @@ mod tests {
                 wplywy_zl: 6000,
                 wydatki_zl: -370,
                 bilans_zl: 5630,
+            }
+        );
+    }
+
+    #[test]
+    fn zwrot_zmniejsza_wydatki_a_nie_zwieksza_wplywow() {
+        let dzien = Data::new(2026, 11, 10);
+        let w = |kwota_zl: i64, kategoria: &str, data: Data| Wpis {
+            kategoria: kategoria.to_string(),
+            ..wpis(kwota_zl, data)
+        };
+        let wpisy = [
+            w(-300, "Jedzenie", dzien),
+            w(40, "Jedzenie", dzien),
+            w(6000, "Wypłata", dzien),
+            w(500, "Wpływy", dzien),
+            w(100, "Bez kategorii", dzien),
+            // Zwrot z innego miesiąca się nie liczy.
+            w(999, "Jedzenie", Data::new(2026, 10, 10)),
+        ];
+        assert_eq!(
+            podsumuj_miesiac(&wpisy, 2026, 11),
+            PodsumowanieMiesiaca {
+                wplywy_zl: 6600,
+                wydatki_zl: -260,
+                bilans_zl: 6340,
             }
         );
     }

@@ -12,8 +12,8 @@ pub fn wydatki_narastajaco(wpisy: &[Wpis], rok: i32, miesiac: u32, dzisiaj: Data
         .map(|dzien| {
             narastajaco += wpisy
                 .iter()
-                .filter(|wpis| wpis.kwota_zl < 0 && wpis.data == Data::new(rok, miesiac, dzien))
-                .map(|wpis| -wpis.kwota_zl)
+                .filter(|wpis| wpis.data == Data::new(rok, miesiac, dzien))
+                .map(Wpis::wydane_zl)
                 .sum::<i64>();
             narastajaco
         })
@@ -80,6 +80,19 @@ mod tests {
         assert_eq!(
             wydatki_narastajaco(&wpisy, 2026, 4, Data::new(2026, 11, 28)),
             vec![30; 30]
+        );
+    }
+
+    #[test]
+    fn zwrot_zmniejsza_wydatki_narastajaco() {
+        let zwrot = Wpis {
+            kategoria: "Jedzenie".to_string(),
+            ..wpis(10, Data::new(2026, 4, 2))
+        };
+        let wpisy = [wpis(-30, Data::new(2026, 4, 1)), zwrot];
+        assert_eq!(
+            wydatki_narastajaco(&wpisy, 2026, 4, Data::new(2026, 4, 3)),
+            vec![30, 20, 20]
         );
     }
 
