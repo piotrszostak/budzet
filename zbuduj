@@ -20,6 +20,8 @@ main() {
         git config core.hooksPath .githooks
     fi
     KOMENDA="${1:-}"
+    opcje_przykladow
+    [[ "$KOMENDA" == sprawdz ]] && wymagaj_przykladow
     case "$KOMENDA" in
         odbuduj-narzedzia | aktualizuj-narzedzia | usun-narzedzia | "") ;;
         *) "${PODMAN[@]}" image exists "$OBRAZ" || zbuduj_obraz ;;
@@ -31,7 +33,7 @@ main() {
         android-pobierz)   zbuduj_android z_siecia ;;
         android-pobierz-sdk) przygotuj_android ;;
         pobierz)           z_siecia cargo fetch ;;
-        sprawdz)           bez_sieci bash -c 'cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test' ;;
+        sprawdz)           bez_sieci bash -c 'export BUDZET_WYMAGAJ_PRZYKLADOW=1 && cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test' ;;
         testuj)            bez_sieci cargo test --lib -- "${@:2}" ;;
         formatuj)          bez_sieci cargo fmt ;;
         konsola)           bez_sieci bash ;;
@@ -117,7 +119,31 @@ usun_narzedzia() {
 }
 
 bez_sieci() {
-    w_kontenerze --network=none -e CARGO_NET_OFFLINE=true -- "$@"
+    w_kontenerze --network=none -e CARGO_NET_OFFLINE=true "${OPCJE_PRZYKLADOW[@]}" -- "$@"
+}
+
+# Zmyślone wyciągi (przyklady/wyciagi/) leżą tylko na dysku, poza gitem, więc w worktree ich nie ma:
+# wtedy kontener dostaje do odczytu folder z głównego katalogu repozytorium (BUDZET_PRZYKLADY czyta makro testów).
+opcje_przykladow() {
+    OPCJE_PRZYKLADOW=()
+    [[ -d przyklady/wyciagi ]] && return 0
+    local glowny
+    glowny="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+    if [[ -d "$glowny/przyklady/wyciagi" ]]; then
+        OPCJE_PRZYKLADOW=(-v "$glowny/przyklady/wyciagi:/przyklady:ro" -e BUDZET_PRZYKLADY=/przyklady)
+    fi
+}
+
+# Bez przykładów testy wyciągów kończą się na zielono bez sprawdzania – bramka (sprawdz) wtedy staje.
+wymagaj_przykladow() {
+    [[ -d przyklady/wyciagi || ${#OPCJE_PRZYKLADOW[@]} -gt 0 ]] && return 0
+    cat >&2 <<'TEKST'
+Bramka: brak zmyślonych wyciągów w przyklady/wyciagi/ (pliki tylko na dysku, poza gitem).
+Bez nich testy wyciągów kończą się na zielono, choć niczego nie sprawdzają.
+Włóż folder przyklady/wyciagi/ do głównego katalogu repozytorium
+(w worktree ./zbuduj sam bierze go stamtąd). Łagodne testy bez przykładów: ./zbuduj testuj
+TEKST
+    exit 1
 }
 
 z_siecia() {
