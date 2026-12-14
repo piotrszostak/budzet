@@ -1291,6 +1291,9 @@ fn tekst_pominietych(wynik: &WynikWczytania) -> Option<String> {
     if wynik.inna_waluta > 0 {
         pominiete.push(format!("{} w innej walucie", wynik.inna_waluta));
     }
+    if wynik.za_zero_zl > 0 {
+        pominiete.push(format!("{} za 0 zł", wynik.za_zero_zl));
+    }
     let mut czesci = Vec::new();
     if !pominiete.is_empty() {
         czesci.push(format!("Pominięto: {}", pominiete.join(", ")));
@@ -1625,6 +1628,7 @@ mod tests {
             w_toku,
             inna_waluta,
             wlasne_przelewy: wlasne,
+            za_zero_zl: 0,
         }
     }
 
@@ -1670,5 +1674,21 @@ mod tests {
             Some("Pominięto: 1 przelew własny, 2 w innej walucie · 1 już był")
         );
         assert_eq!(tekst_pominietych(&wynik(3, 0, 0, 0, 0)), None);
+        let za_zero = |n| WynikWczytania {
+            za_zero_zl: n,
+            ..wynik(1, 0, 0, 0, 0)
+        };
+        assert_eq!(
+            tekst_pominietych(&za_zero(1)).as_deref(),
+            Some("Pominięto: 1 za 0 zł")
+        );
+        assert_eq!(
+            tekst_pominietych(&WynikWczytania {
+                za_zero_zl: 3,
+                ..wynik(1, 2, 5, 0, 0)
+            })
+            .as_deref(),
+            Some("Pominięto: 5 w toku, 3 za 0 zł · 2 już były")
+        );
     }
 }
