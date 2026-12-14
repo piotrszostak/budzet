@@ -109,7 +109,10 @@ object FolderAndroida {
     fun zapisz(kontekst: Context, drzewo: String, sciezka: String, tekst: String): String? =
         bezpiecznie { pisz(kontekst, drzewo, sciezka, tekst.toByteArray(Charsets.UTF_8), "wt") }
 
-    /** Zastępuje całą zawartość pliku dokładnymi bajtami podanymi jako Base64. */
+    /**
+     * Zastępuje całą zawartość pliku dokładnymi bajtami podanymi jako Base64, w miejscu.
+     * Ochronę przed przerwaniem (pełna kopia obok) robi Rust: src/zapis_przez_kopie.rs.
+     */
     @JvmStatic
     fun zapiszBajty(kontekst: Context, drzewo: String, sciezka: String, base64: String): String? =
         bezpiecznie { pisz(kontekst, drzewo, sciezka, Base64.decode(base64, Base64.NO_WRAP), "wt") }

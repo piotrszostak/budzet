@@ -10,6 +10,7 @@ use crate::plik_danych::{
     wymagana_wersja,
 };
 use crate::scalanie::PlikUrzadzenia;
+use crate::zapis_przez_kopie::dokoncz_przerwany_zapis;
 
 const ROZSZERZENIE: &str = ".txt";
 
@@ -125,6 +126,12 @@ pub fn wczytaj_folder(folder: &dyn Folder) -> io::Result<WczytanyFolder> {
     Ok(wczytany)
 }
 
+/// Odtwarza plik tego urządzenia, gdy jego zapis od nowa (podbicie wersji) został
+/// przerwany – zanim ktokolwiek go przeczyta. Plików innych urządzeń nie rusza.
+pub fn dokoncz_zapis_urzadzenia(folder: &dyn Folder, urzadzenie: &str) -> io::Result<()> {
+    dokoncz_przerwany_zapis(folder, &format!("{urzadzenie}{ROZSZERZENIE}")).map(|_| ())
+}
+
 /// Dopisuje zmiany na końcu pliku urządzenia; nowy plik zaczyna od nagłówka.
 /// Gdy zmiany wymagają nowszej wersji formatu niż nagłówek pliku, plik jest
 /// zapisywany od nowa z nowym nagłówkiem (stare linijki zostają bez zmian).
@@ -135,6 +142,7 @@ pub fn dopisz(folder: &dyn Folder, urzadzenie: &str, zmiany: &[Zmiana]) -> io::R
             "brak folderu budżetu",
         ));
     }
+    dokoncz_zapis_urzadzenia(folder, urzadzenie)?;
     let sciezka = format!("{urzadzenie}{ROZSZERZENIE}");
     let dotychczas = match folder.czytaj(&sciezka) {
         Ok(bajty) => bajty,
@@ -467,6 +475,34 @@ mod tests {
         let dane = crate::scalanie::scal(&wczytany.pliki);
         let id: Vec<&str> = dane.wpisy.iter().map(|w| w.id.as_str()).collect();
         assert_eq!(id, vec!["a", "b"]);
+    }
+
+    #[test]
+    fn przerwane_podbicie_naglowka_jest_dokonczone_przed_nastepnym_dopisaniem() {
+        use crate::zapis_przez_kopie::atrapa::FolderWPamieci;
+        let stary = format!("budzet 1\n{}\n", linijka(&wpis("a", "biedra", 1)));
+        let folder = FolderWPamieci::z_plikami(&[("laptop.txt", stary.as_bytes())]);
+        // Drugie nadpisanie (oryginału) przerwane w połowie – jak zabita aplikacja.
+        folder.przerwij_nadpisanie.set(Some(2));
+        assert!(dopisz(&folder, "laptop", &[wyciag("b", 2)]).is_err());
+        let pelny = folder.tresc(".laptop.txt.gotowy.tmp").unwrap();
+
+        folder.przerwij_nadpisanie.set(None);
+        dokoncz_zapis_urzadzenia(&folder, "laptop").unwrap();
+        assert_eq!(folder.tresc("laptop.txt").unwrap(), pelny);
+        assert_eq!(folder.nazwy(), ["laptop.txt"]);
+
+        // To samo robi samo dopisanie, zanim przeczyta plik.
+        let folder = FolderWPamieci::z_plikami(&[("laptop.txt", stary.as_bytes())]);
+        folder.przerwij_nadpisanie.set(Some(2));
+        assert!(dopisz(&folder, "laptop", &[wyciag("b", 2)]).is_err());
+        folder.przerwij_nadpisanie.set(None);
+        dopisz(&folder, "laptop", &[wpis("c", "paczkomat", 3)]).unwrap();
+        let mut oczekiwany = pelny.clone();
+        oczekiwany
+            .extend_from_slice(format!("{}\n", linijka(&wpis("c", "paczkomat", 3))).as_bytes());
+        assert_eq!(folder.tresc("laptop.txt").unwrap(), oczekiwany);
+        assert_eq!(folder.nazwy(), ["laptop.txt"]);
     }
 
     #[test]

@@ -224,8 +224,14 @@ impl Folder for FolderAndroida {
         self.zmiana("dopisz", &[sciezka, &String::from_utf8_lossy(bajty)])
     }
 
-    /// Dokładne bajty (Base64), żeby plik z banku w cp1250 nie przeszedł przez tekst UTF-8.
+    /// SAF nie podmienia pliku zmianą nazwy, a nadpisanie w miejscu przerwane w połowie
+    /// zostawia ucięty plik – więc przez pełną kopię obok (`zapis_przez_kopie`).
     fn zapisz(&self, sciezka: &str, bajty: &[u8]) -> io::Result<()> {
+        budzet::zapis_przez_kopie::zapisz_przez_kopie(self, sciezka, bajty)
+    }
+
+    /// Dokładne bajty (Base64), żeby plik z banku w cp1250 nie przeszedł przez tekst UTF-8.
+    fn nadpisz(&self, sciezka: &str, bajty: &[u8]) -> io::Result<()> {
         self.zmiana("zapiszBajty", &[sciezka, &budzet::base64::do_base64(bajty)])
     }
 

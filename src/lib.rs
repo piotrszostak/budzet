@@ -28,4 +28,5 @@ pub mod wyciag_ing;
 pub mod wyciag_revolut;
 pub mod wykres_narastajaco;
 pub mod wykresy;
+pub mod zapis_przez_kopie;
 pub mod zestaw_kategorii;
