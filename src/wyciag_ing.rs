@@ -547,7 +547,7 @@ mod tests {
         let przyklad = przyklad_albo_pomin!("ing.csv");
         let zepsuty = zamien(
             &przyklad,
-            b"\" Na wakacje\";'11111122223333444455556666 ';",
+            b"\" Na wakacje\";'11111122223333444455556666 ';", // prywatne-ok: zmyślony numer
             b"\" Na wakacje\"\n",
         );
         assert_eq!(
