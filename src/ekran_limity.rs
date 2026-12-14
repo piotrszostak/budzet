@@ -255,7 +255,6 @@ fn PanelLimitow(
             if !bledne.read().is_empty() {
                 div { class: "limit-blad", "Wpisz pełne złote, np. 500, albo zostaw puste." }
             }
-            div { class: "wskazowka", "Puste pole = bez limitu." }
             div { class: "limit-przyciski",
                 button { onclick: move |_| on_zamknij.call(()), "Anuluj" }
                 button { class: "limit-glowny", onclick: move |_| zapisz(), "Zapisz" }

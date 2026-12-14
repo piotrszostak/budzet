@@ -81,7 +81,7 @@ fn WyborFolderu(on_wybrany: EventHandler<String>) -> Element {
         .unwrap_or_else(|| PathBuf::from("/"));
     rsx! {
         h2 { "Gdzie trzymać dane?" }
-        p { "Wskaż folder Syncthinga, który widzi też drugie urządzenie. Na drugim urządzeniu wybierz ten sam folder." }
+        p { "Wskaż folder Syncthinga, ten sam na obu urządzeniach." }
         label { class: "przycisk-folderu",
             "Wybierz folder"
             input {

@@ -90,7 +90,7 @@ pub fn PanelDubli(
                     RamkaWpisu { etykieta: "Wpisane ręcznie", zapisany: reczny.clone(), dzisiaj }
                     RamkaWpisu { etykieta: "Z banku", zapisany: z_wyciagu.clone(), dzisiaj }
                     p { class: "wskazowka",
-                        "„Ten sam” zostawi jeden wpis: kwota i data z banku, nazwa, kategoria i komentarz z ręcznego."
+                        "„Ten sam” połączy je w jeden wpis z kwotą i datą z banku."
                     }
                     div { class: "dubel-przyciski",
                         button { class: "dubel-rozne", onclick: move |_| on_rozne.call(()), "Różne" }
