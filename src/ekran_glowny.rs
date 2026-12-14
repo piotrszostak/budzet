@@ -12,9 +12,7 @@ use budzet::plik_danych::{Czas, Zmiana};
 use budzet::podsumowanie::{podsumuj_miesiac, zapis_kwoty, zapis_kwoty_wiersza};
 use budzet::scalanie::ZapisanyWpis;
 use budzet::szybki_wpis::{BladWpisu, Linia, Wpis, linijka_wpisu, rozbierz_linie};
-use budzet::wczytanie_wyciagu::{
-    WynikWczytania, komentarz_z_notatki, opis_z_banku, surowa_nazwa, uprosc_nazwe,
-};
+use budzet::wczytanie_wyciagu::{WynikWczytania, komentarz_z_notatki, opis_z_banku};
 use budzet::wyciag::{BladWyciagu, OdczytanyWyciag};
 use std::collections::HashSet;
 use std::rc::Rc;
@@ -981,25 +979,11 @@ fn PanelOtwartegoWpisu(
     let data_wpisu = zapisany.wpis.data;
     let rozbierz = move || rozbierz_linie(&tekst.read(), data_wpisu, &PamiecKategorii::default());
     let wynik = rozbierz();
-    let surowa = zapisany
-        .wyciag
-        .as_ref()
-        .and(zapisany.notatka.as_deref())
-        .map(surowa_nazwa);
     let opis_banku = zapisany
         .notatka
         .as_deref()
         .filter(|_| z_wyciagu)
         .map(opis_z_banku);
-    let wskazowka = match surowa {
-        Some(surowa) => format!(
-            "Kategoria trafi do wszystkich wpisów z banku „{}”, nazwa – do wpisów „{surowa}”, także wcześniejszych; kwota, data i komentarz – tylko do tego.",
-            Some(uprosc_nazwe(surowa))
-                .filter(|uproszczona| !uproszczona.is_empty())
-                .unwrap_or_else(|| surowa.to_string())
-        ),
-        None => "Kwota, nazwa, komentarz – jak przy nowym wpisie.".to_string(),
-    };
     let zapisz = move || {
         if let Ok(linia) = rozbierz() {
             on_zapisz.call(linia);
@@ -1011,6 +995,7 @@ fn PanelOtwartegoWpisu(
             input {
                 class: "pole",
                 "aria-label": "Wpis: kwota, nazwa, komentarz",
+                placeholder: "np. 39, sklep, zakupy na weekend",
                 autocomplete: "off",
                 "enterkeyhint": "done",
                 value: "{tekst}",
@@ -1053,8 +1038,8 @@ fn PanelOtwartegoWpisu(
             }
             if let Some(opis) = opis_banku {
                 p { class: "notatka", "Z banku: {opis}" }
+                div { class: "wskazowka", "Kategoria i nazwa zmienią się też w podobnych wpisach z banku." }
             }
-            div { class: "wskazowka", "{wskazowka}" }
             div { class: "przyciski-wpisu",
                 button {
                     class: "usun-wpis",

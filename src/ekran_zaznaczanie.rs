@@ -195,7 +195,7 @@ pub fn PanelKategoriiZaznaczonych(
             div { class: "uchwyt" }
             h4 { {tytul_kategorii(liczba)} }
             WyborKategorii { on_wybierz: move |kategoria| on_wybierz.call(kategoria) }
-            div { class: "wskazowka", "Kategoria zapamięta się dla nazw tych wpisów, jak przy zmianie jednego." }
+            div { class: "wskazowka", "Aplikacja zapamięta tę kategorię dla tych nazw." }
         }
     }
 }

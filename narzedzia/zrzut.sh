@@ -96,7 +96,7 @@ scenariusz() {
     # Drugie dotknięcie już tylko stawia kursor (tu za kwotą), więc można dopisać cyfrę.
     kliknij 748 409 && zrzut komputer-limity-zaznaczone
     kliknij 748 409 && wpisz "5"
-    kliknij 711 549 && sleep 0.5
+    kliknij 711 521 && sleep 0.5
     sprawdz_limit Transport 600 && sprawdz_limit Dom 2000 && sprawdz_limit Kawiarnie 120 && sprawdz_limit Rozrywka 2005
     # Wpis z „telefonu” przyniesiony przez synchronizację przy otwartej aplikacji: widać go po ≤5 s.
     # Do tego dwa wpisy z wyciągu z tą samą nazwą z banku (opis w notatce).
@@ -121,9 +121,9 @@ scenariusz() {
     zatwierdz
     zrzut komputer-nazwa-poprawiona
     # Kategoria z pastylki w panelu wpisu: wybór, zapis od razu, panel zostaje otwarty.
-    kliknij 300 337 && kliknij 114 514 && zrzut komputer-wpis-kategoria-wybor
-    # Panel wpisu z banku jest wyższy (opis z banku): pastylka y≈514, rząd wyboru y≈468, „Dom” x≈287.
-    kliknij 287 468 && zrzut komputer-wpis-kategoria-zmieniona
+    kliknij 300 337 && kliknij 114 533 && zrzut komputer-wpis-kategoria-wybor
+    # Panel wpisu z banku jest wyższy (opis z banku): pastylka y≈533, rząd wyboru y≈488, „Dom” x≈287.
+    kliknij 287 488 && zrzut komputer-wpis-kategoria-zmieniona
     kliknij 500 20
     # Plik wrzucony do „Wyciągi” wczytuje się sam (≤5 s) i trafia do „Wyciągi/Wczytane”;
     # plik, który nie jest wyciągiem, zostaje na miejscu z komunikatem.
