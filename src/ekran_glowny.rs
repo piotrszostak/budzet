@@ -7,7 +7,7 @@ use budzet::kategorie::{KATEGORIE, PamiecKategorii};
 use budzet::kopie::zrob_kopie_dnia;
 use budzet::limity::Limity;
 use budzet::lista::{kategorie_miesiaca, komentarz_w_wierszu, wpisy_listy};
-use budzet::magazyn::{dopisz, wczytaj_folder};
+use budzet::magazyn::{dokoncz_zapis_urzadzenia, dopisz, wczytaj_folder};
 use budzet::plik_danych::{Czas, Zmiana};
 use budzet::podsumowanie::{podsumuj_miesiac, zapis_kwoty, zapis_kwoty_wiersza};
 use budzet::scalanie::ZapisanyWpis;
@@ -1530,6 +1530,9 @@ fn otworz_budzet(
     mut komunikaty: Signal<Vec<String>>,
 ) -> Budzet {
     let mut nowe_komunikaty = Vec::new();
+    // Przerwany zapis pliku tego urządzenia – przed odczytem i kopią dnia; błąd wyjdzie
+    // przy pierwszym dopisaniu, które próbuje tego samego.
+    let _ = dokoncz_zapis_urzadzenia(folder, urzadzenie);
     let pliki = match wczytaj_folder(folder) {
         Ok(wczytany) => {
             nowe_komunikaty.extend(wczytany.problemy.iter().map(|problem| problem.komunikat()));

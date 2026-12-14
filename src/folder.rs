@@ -24,6 +24,11 @@ pub trait Folder {
     fn dopisz(&self, sciezka: &str, bajty: &[u8]) -> io::Result<()>;
     /// Zastępuje całą zawartość pliku, zakładając go, gdy go nie ma.
     fn zapisz(&self, sciezka: &str, bajty: &[u8]) -> io::Result<()>;
+    /// Zastępuje zawartość pliku w miejscu, bez ochrony przed przerwaniem; podstawa dla
+    /// [`crate::zapis_przez_kopie`]. Domyślnie to samo co `zapisz`.
+    fn nadpisz(&self, sciezka: &str, bajty: &[u8]) -> io::Result<()> {
+        self.zapisz(sciezka, bajty)
+    }
     /// Zakłada folder (razem z brakującymi nadrzędnymi).
     fn utworz_folder(&self, sciezka: &str) -> io::Result<()>;
     /// Usuwa plik albo folder z całą zawartością.
