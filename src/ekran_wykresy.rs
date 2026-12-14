@@ -51,7 +51,7 @@ pub fn KartaWykresow(
     if kategorie.suma_zl == 0 {
         return rsx! {
             div { class: "karta wykr-pusto",
-                h3 { "Wykresy" }
+                h3 { "Podsumowanie" }
                 span { class: "wykr-pusto-ik", "aria-hidden": "true", dangerous_inner_html: IKONA_KALENDARZA }
                 p { "Brak wydatków w tym miesiącu." }
                 p { class: "wskazowka", "Wykresy pojawią się po pierwszym wydatku." }

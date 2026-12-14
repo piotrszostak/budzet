@@ -1265,7 +1265,7 @@ fn komunikat_wyciagu(blad: &BladWyciagu) -> String {
 }
 
 fn tekst_wczytania(wynik: &WynikWczytania) -> String {
-    let bank = wynik.bank.nazwa();
+    let bank = wynik.bank.nazwa_dopelniacz();
     match wynik.dodane {
         0 => format!("Z wyciągu {bank} nic nowego"),
         n => format!(
@@ -1297,7 +1297,7 @@ fn tekst_pominietych(wynik: &WynikWczytania) -> Option<String> {
     }
     if wynik.juz_byly > 0 {
         let n = wynik.juz_byly;
-        czesci.push(format!("{n} już {}", odmiana(n, "był", "były", "było")));
+        czesci.push(format!("{n} już {}", odmiana(n, "była", "były", "było")));
     }
     (!czesci.is_empty()).then(|| czesci.join(" · "))
 }
@@ -1667,8 +1667,32 @@ mod tests {
         );
         assert_eq!(
             tekst_pominietych(&wynik(2, 1, 0, 2, 1)).as_deref(),
-            Some("Pominięto: 1 przelew własny, 2 w innej walucie · 1 już był")
+            Some("Pominięto: 1 przelew własny, 2 w innej walucie · 1 już była")
+        );
+        assert_eq!(
+            tekst_pominietych(&wynik(2, 3, 0, 0, 0)).as_deref(),
+            Some("3 już były")
+        );
+        assert_eq!(
+            tekst_pominietych(&wynik(2, 5, 0, 0, 0)).as_deref(),
+            Some("5 już było")
         );
         assert_eq!(tekst_pominietych(&wynik(3, 0, 0, 0, 0)), None);
+    }
+
+    #[test]
+    fn tekst_paska_z_bankiem_w_dopelniaczu() {
+        let revolut = |dodane, juz_byly| WynikWczytania {
+            bank: Bank::Revolut,
+            ..wynik(dodane, juz_byly, 0, 0, 0)
+        };
+        assert_eq!(
+            tekst_wczytania(&revolut(3, 0)),
+            "Wczytano 3 transakcje z Revoluta"
+        );
+        assert_eq!(
+            tekst_wczytania(&revolut(0, 2)),
+            "Z wyciągu Revoluta nic nowego"
+        );
     }
 }
