@@ -2,7 +2,7 @@
 //! np. „39, sklep” albo „39, sklep, zakupy na weekend, 12.11”.
 
 use crate::data::Data;
-use crate::kategorie::PamiecKategorii;
+use crate::kategorie::{PamiecKategorii, czy_kategoria_wplywow};
 
 /// Wpis odczytany z linijki. Kwota w pełnych złotych: wydatek ujemny, wpływ dodatni.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -12,6 +12,23 @@ pub struct Wpis {
     /// Nazwa kategorii z gotowego zestawu, np. „Jedzenie” albo „Bez kategorii”.
     pub kategoria: String,
     pub data: Data,
+}
+
+impl Wpis {
+    /// Zwrot: wpływ w kategorii wydatków (np. +40 w „Jedzenie”). Odejmuje się od wydanych,
+    /// a nie dolicza do wpływów; na liście wpisów zostaje zwykłym wpływem z plusem.
+    pub fn czy_zwrot(&self) -> bool {
+        self.kwota_zl > 0 && !czy_kategoria_wplywow(&self.kategoria)
+    }
+
+    /// Ile wpis dokłada do wydanych: wydatek dodatnio, zwrot ujemnie, wpływ zero.
+    pub fn wydane_zl(&self) -> i64 {
+        if self.kwota_zl < 0 || self.czy_zwrot() {
+            -self.kwota_zl
+        } else {
+            0
+        }
+    }
 }
 
 /// Odczytana linijka: wpis i komentarz (trafia do notatki wpisu).
@@ -134,6 +151,34 @@ mod tests {
         miesiac: 11,
         dzien: 28,
     };
+
+    fn wpis_w(kwota_zl: i64, kategoria: &str) -> Wpis {
+        Wpis {
+            kwota_zl,
+            nazwa: "x".into(),
+            kategoria: kategoria.into(),
+            data: DZISIAJ,
+        }
+    }
+
+    #[test]
+    fn zwrot_to_wplyw_w_kategorii_wydatkow() {
+        assert!(wpis_w(40, "Jedzenie").czy_zwrot());
+        assert!(wpis_w(15, "Zwierzęta").czy_zwrot());
+        assert!(!wpis_w(-40, "Jedzenie").czy_zwrot());
+        assert!(!wpis_w(6000, "Wypłata").czy_zwrot());
+        assert!(!wpis_w(6000, "Wpływy").czy_zwrot());
+        assert!(!wpis_w(100, "Bez kategorii").czy_zwrot());
+    }
+
+    #[test]
+    fn wydane_to_wydatek_dodatnio_zwrot_ujemnie_a_wplyw_zero() {
+        assert_eq!(wpis_w(-40, "Jedzenie").wydane_zl(), 40);
+        assert_eq!(wpis_w(-40, "Bez kategorii").wydane_zl(), 40);
+        assert_eq!(wpis_w(15, "Jedzenie").wydane_zl(), -15);
+        assert_eq!(wpis_w(6000, "Wypłata").wydane_zl(), 0);
+        assert_eq!(wpis_w(100, "Bez kategorii").wydane_zl(), 0);
+    }
 
     #[test]
     fn linijka_wpisu_rozbiera_sie_z_powrotem() {

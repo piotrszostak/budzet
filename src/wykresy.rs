@@ -1,5 +1,7 @@
 //! Dane do wykresów miesiąca: kategorie (pierścień i paski), kalendarz, największe wydatki.
-//! Liczone są tylko wydatki (kwoty ujemne); wpływy są pomijane. Kwoty wydane są tu dodatnie.
+//! Wpływy są pomijane. Kategorie i średnia liczą wydatki minus zwroty (`Wpis::czy_zwrot`);
+//! kalendarz, wydatki dnia i największe wydatki – same wydatki, jak lista w panelu dnia.
+//! Kwoty wydane są tu dodatnie.
 
 use crate::data::{Data, dni_w_miesiacu};
 use crate::szybki_wpis::Wpis;
@@ -21,16 +23,18 @@ pub struct WydatkiWedlugKategorii {
 
 pub fn wydatki_wedlug_kategorii(wpisy: &[Wpis], rok: i32, miesiac: u32) -> WydatkiWedlugKategorii {
     let mut kategorie: Vec<KategoriaWydatkow> = Vec::new();
-    for wpis in wydatki_miesiaca(wpisy, rok, miesiac) {
+    for wpis in wydatki_i_zwroty_miesiaca(wpisy, rok, miesiac) {
         match kategorie.iter_mut().find(|k| k.kategoria == wpis.kategoria) {
-            Some(kategoria) => kategoria.wydane_zl -= wpis.kwota_zl,
+            Some(kategoria) => kategoria.wydane_zl += wpis.wydane_zl(),
             None => kategorie.push(KategoriaWydatkow {
                 kategoria: wpis.kategoria.clone(),
-                wydane_zl: -wpis.kwota_zl,
+                wydane_zl: wpis.wydane_zl(),
                 procent: 0,
             }),
         }
     }
+    // Kategoria, w której zwroty pokryły wydatki, nie ma czego pokazać na wykresie.
+    kategorie.retain(|kategoria| kategoria.wydane_zl > 0);
     kategorie.sort_by_key(|kategoria| std::cmp::Reverse(kategoria.wydane_zl));
     let suma_zl = kategorie.iter().map(|k| k.wydane_zl).sum();
     let procenty = procenty_do_stu(&kategorie.iter().map(|k| k.wydane_zl).collect::<Vec<_>>());
@@ -100,6 +104,17 @@ fn wydatki_miesiaca(wpisy: &[Wpis], rok: i32, miesiac: u32) -> impl Iterator<Ite
     })
 }
 
+/// Wydatki i zwroty miesiąca, bez wpływów – do sum „wydane po zwrotach”.
+fn wydatki_i_zwroty_miesiaca(
+    wpisy: &[Wpis],
+    rok: i32,
+    miesiac: u32,
+) -> impl Iterator<Item = &Wpis> {
+    wpisy.iter().filter(move |wpis| {
+        wpis.wydane_zl() != 0 && wpis.data.rok == rok && wpis.data.miesiac == miesiac
+    })
+}
+
 /// Średnio wydane dziennie w miesiącu (pełne złote, połówki w górę): w bieżącym miesiącu
 /// przez dni do dziś, w minionym przez wszystkie dni; przyszły miesiąc – `None`.
 pub fn srednia_dzienna(wpisy: &[Wpis], rok: i32, miesiac: u32, dzisiaj: Data) -> Option<i64> {
@@ -108,9 +123,10 @@ pub fn srednia_dzienna(wpisy: &[Wpis], rok: i32, miesiac: u32, dzisiaj: Data) ->
         std::cmp::Ordering::Equal => dzisiaj.dzien,
         std::cmp::Ordering::Less => dni_w_miesiacu(rok, miesiac),
     } as i64;
-    let wydane_zl: i64 = wydatki_miesiaca(wpisy, rok, miesiac)
-        .map(|wpis| -wpis.kwota_zl)
-        .sum();
+    let wydane_zl: i64 = wydatki_i_zwroty_miesiaca(wpisy, rok, miesiac)
+        .map(Wpis::wydane_zl)
+        .sum::<i64>()
+        .max(0);
     Some((2 * wydane_zl + dni) / (2 * dni))
 }
 
@@ -187,6 +203,58 @@ mod tests {
                 ],
             }
         );
+    }
+
+    #[test]
+    fn zwroty_odejmuja_sie_od_kategorii_a_kategoria_bez_wydatkow_po_zwrocie_znika() {
+        let listopad = Data::new(2026, 11, 5);
+        let wpisy = [
+            wpis(-300, "biedra", "Jedzenie", listopad),
+            wpis(100, "zwrot", "Jedzenie", listopad),
+            wpis(-50, "kino", "Rozrywka", listopad),
+            wpis(50, "zwrot", "Rozrywka", listopad),
+            wpis(-200, "bilet", "Transport", listopad),
+            wpis(77, "zwrot", "Transport", Data::new(2026, 10, 5)),
+        ];
+        assert_eq!(
+            wydatki_wedlug_kategorii(&wpisy, 2026, 11),
+            WydatkiWedlugKategorii {
+                suma_zl: 400,
+                kategorie: vec![kat("Jedzenie", 200, 50), kat("Transport", 200, 50)],
+            }
+        );
+    }
+
+    #[test]
+    fn zwrot_nie_jest_wydatkiem_dnia_kalendarza_ani_najwiekszym() {
+        let dzien = Data::new(2026, 11, 10);
+        let wpisy = [
+            wpis(-20, "kawa", "Kawiarnie", dzien),
+            wpis(500, "zwrot", "Dom", dzien),
+        ];
+        let nazwy: Vec<&str> = wydatki_dnia(&wpisy, dzien)
+            .iter()
+            .map(|wpis| wpis.nazwa.as_str())
+            .collect();
+        assert_eq!(nazwy, ["kawa"]);
+        let najwieksze: Vec<&str> = najwieksze_wydatki(&wpisy, 2026, 11, 3)
+            .iter()
+            .map(|wpis| wpis.nazwa.as_str())
+            .collect();
+        assert_eq!(najwieksze, ["kawa"]);
+        assert_eq!(kalendarz_miesiaca(&wpisy, 2026, 11).wydane_dnia_zl[9], 20);
+    }
+
+    #[test]
+    fn srednia_dzienna_po_zwrotach_nie_ponizej_zera() {
+        let wpisy = [
+            wpis(-100, "a", "Jedzenie", Data::new(2026, 12, 1)),
+            wpis(40, "zwrot", "Jedzenie", Data::new(2026, 12, 2)),
+        ];
+        let dzisiaj = Data::new(2026, 12, 2);
+        assert_eq!(srednia_dzienna(&wpisy, 2026, 12, dzisiaj), Some(30));
+        let wiecej_zwrotu = [wpis(40, "zwrot", "Jedzenie", Data::new(2026, 12, 2))];
+        assert_eq!(srednia_dzienna(&wiecej_zwrotu, 2026, 12, dzisiaj), Some(0));
     }
 
     #[test]

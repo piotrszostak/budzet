@@ -18,6 +18,14 @@ pub const KATEGORIE: [&str; 8] = [
     BEZ_KATEGORII,
 ];
 
+/// Kategorie wpływów: wpływ w nich to wpływ, a w każdej innej – zwrot wydatku.
+/// „Wpływy” to kategoria ze starszych plików danych; wpływ bez kategorii też zostaje wpływem.
+const KATEGORIE_WPLYWOW: [&str; 3] = ["Wypłata", "Wpływy", BEZ_KATEGORII];
+
+pub fn czy_kategoria_wplywow(kategoria: &str) -> bool {
+    KATEGORIE_WPLYWOW.contains(&kategoria)
+}
+
 /// Gotowe słowa na start, pisane bez polskich liter (nazwa jest z nich odzierana przed porównaniem).
 /// Kilka słów rozdzielonych spacją musi wystąpić w nazwie kolejno („dr max”); w nazwie
 /// mogą je rozdzielać dowolne znaki niebędące literą ani cyfrą („Dr.Max”, „Super-Pharm”).

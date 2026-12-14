@@ -64,7 +64,7 @@ pub enum StanLimitu {
 pub struct StanKategorii {
     pub kategoria: String,
     pub limit_zl: i64,
-    /// Suma wydatków tej kategorii w miesiącu jako liczba dodatnia; wpływy się nie liczą.
+    /// Wydatki tej kategorii w miesiącu minus zwroty, jako liczba dodatnia (najmniej 0).
     pub wydane_zl: i64,
     /// Limit minus wydane; ujemne po przekroczeniu.
     pub zostalo_zl: i64,
@@ -120,10 +120,10 @@ pub fn policz_limity(
                     wpis.kategoria == *kategoria
                         && wpis.data.rok == rok
                         && wpis.data.miesiac == miesiac
-                        && wpis.kwota_zl < 0
                 })
-                .map(|wpis| -wpis.kwota_zl)
-                .sum();
+                .map(Wpis::wydane_zl)
+                .sum::<i64>()
+                .max(0);
             let tempo_dzis_zl = limit_zl * minione_dni / dni_miesiaca;
             // Kwoty są całe, więc „ponad tempo w dół” to to samo co „ponad dokładne tempo”.
             let stan = if wydane_zl > limit_zl {
@@ -174,14 +174,15 @@ pub fn propozycje_limitow(wpisy: &[Wpis], rok: i32, miesiac: u32) -> HashMap<Str
         return HashMap::new();
     }
     let mut wydane: HashMap<String, i64> = HashMap::new();
-    for wpis in wpisy.iter().filter(|wpis| wpis.kwota_zl < 0) {
+    for wpis in wpisy {
         if (od..ogladany).contains(&numer(wpis.data.rok, wpis.data.miesiac)) {
-            *wydane.entry(wpis.kategoria.clone()).or_default() -= wpis.kwota_zl;
+            *wydane.entry(wpis.kategoria.clone()).or_default() += wpis.wydane_zl();
         }
     }
     let krok = ZAOKRAGLENIE_ZL * miesiecy;
     wydane
         .into_iter()
+        .filter(|(_, suma_zl)| *suma_zl > 0)
         .map(|(kategoria, suma_zl)| (kategoria, (suma_zl + krok - 1) / krok * ZAOKRAGLENIE_ZL))
         .collect()
 }
@@ -294,11 +295,44 @@ mod tests {
     }
 
     #[test]
+    fn zwrot_zmniejsza_wydane_tylko_w_swoim_miesiacu_i_nie_ponizej_zera() {
+        let mut limity = tylko("Jedzenie", 1000);
+        limity.ustaw("Kawiarnie", 100);
+        let wpisy = [
+            wpis(-200, "Jedzenie", Data::new(2026, 11, 3)),
+            wpis(50, "Jedzenie", Data::new(2026, 11, 10)),
+            // Zwrot z innego miesiąca się nie liczy.
+            wpis(70, "Jedzenie", Data::new(2026, 10, 30)),
+            // Zwrot większy niż wydatki: wydane 0, a zostało nie ponad limit.
+            wpis(-20, "Kawiarnie", Data::new(2026, 11, 4)),
+            wpis(30, "Kawiarnie", Data::new(2026, 11, 5)),
+        ];
+        let stan = policz_limity(&limity, &wpisy, 2026, 11, Data::new(2026, 11, 28));
+        assert_eq!(stan.kategorie[0].wydane_zl, 150);
+        assert_eq!(stan.kategorie[0].zostalo_zl, 850);
+        assert_eq!(stan.kategorie[1].wydane_zl, 0);
+        assert_eq!(stan.kategorie[1].zostalo_zl, 100);
+        assert_eq!(stan.zostalo_zl, 950);
+    }
+
+    #[test]
+    fn propozycja_liczy_wydatki_po_zwrotach() {
+        let wpisy = [
+            wpis(-300, "Jedzenie", Data::new(2026, 11, 10)),
+            wpis(100, "Jedzenie", Data::new(2026, 11, 12)),
+            wpis(-50, "Kawiarnie", Data::new(2026, 11, 3)),
+            wpis(50, "Kawiarnie", Data::new(2026, 11, 4)),
+        ];
+        // Jedzenie: 200 → 200; Kawiarnie: 0 → bez propozycji.
+        assert_eq!(propozycje(&wpisy, 2026, 12), vec![("Jedzenie".into(), 200)]);
+    }
+
+    #[test]
     fn wydane_to_tylko_wydatki_tej_kategorii_w_tym_miesiacu() {
         let wpisy = [
             wpis(-120, "Jedzenie", Data::new(2026, 11, 3)),
             wpis(-80, "Jedzenie", Data::new(2026, 11, 28)),
-            wpis(50, "Jedzenie", Data::new(2026, 11, 10)),
+            wpis(6000, "Wypłata", Data::new(2026, 11, 10)),
             wpis(-300, "Transport", Data::new(2026, 11, 5)),
             wpis(-999, "Jedzenie", Data::new(2026, 10, 31)),
             wpis(-999, "Jedzenie", Data::new(2025, 11, 15)),
