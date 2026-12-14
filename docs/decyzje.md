@@ -392,3 +392,4 @@ Dawniej „Otwarte, na później”; wszystko niżej jest zrobione (przemianowan
 - **Karta podsumowania miesiąca (Wpływy / Wydatki / Bilans) pokazuje kwoty z „zł”, jak reszta aplikacji.**
 - **Podpowiedzi przy polach wpisu: najwyżej jedno krótkie zdanie albo szary tekst w samym polu (placeholder); bez surowych nazw z banku.**
 - **Bramka przerywa, gdy brakuje folderu z przykładowymi wyciągami (inaczej testy ING przechodzą bez sprawdzania), i szuka prywatnych danych w dodawanych zmianach (e-mail, ścieżka domowa, numer rachunku i karty).** Bez nowych narzędzi; sprawdzanie licencji i składni skryptów (`cargo-deny`, `node --check` w bramce) – osobno, gdy będzie potrzeba.
+- **Prywatny e-mail jako autor commitów zostaje (wybór użytkownika).** Zasada „na GitHuba nic prywatnego” dotyczy treści plików, nie adresu autora. *Odrzucone:* zastępczy adres GitHuba (noreply).
