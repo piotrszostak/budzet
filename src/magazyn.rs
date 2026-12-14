@@ -6,7 +6,8 @@ use std::io;
 use crate::folder::Folder;
 
 use crate::plik_danych::{
-    BladPliku, Zmiana, linijka, naglowek, odczytaj, wersja_naglowka, wymagana_wersja,
+    BladPliku, Zmiana, linijka, naglowek, odczytaj, wersja_naglowka, wyglada_na_plik_budzetu,
+    wymagana_wersja,
 };
 use crate::scalanie::PlikUrzadzenia;
 
@@ -15,8 +16,18 @@ const ROZSZERZENIE: &str = ".txt";
 /// Coś w folderze, co aplikacja pominęła – do pokazania użytkownikowi.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Problem {
-    BlednaLinijka { plik: String, numer: usize },
-    NowszaWersja { plik: String },
+    BlednaLinijka {
+        plik: String,
+        numer: usize,
+    },
+    NowszaWersja {
+        plik: String,
+    },
+    /// Plik budżetu, którego nie da się przeczytać w całości (błąd odczytu,
+    /// zepsute kodowanie albo brak nagłówka przy linijkach zmian).
+    NieczytelnyPlik {
+        plik: String,
+    },
 }
 
 impl Problem {
@@ -30,6 +41,9 @@ impl Problem {
                     "{plik}: zapisany nowszą wersją aplikacji – pominięty, zaktualizuj aplikację"
                 )
             }
+            Problem::NieczytelnyPlik { plik } => {
+                format!("{plik}: nie da się odczytać pliku – jego wpisy są pominięte")
+            }
         }
     }
 }
@@ -41,7 +55,8 @@ pub struct WczytanyFolder {
 }
 
 /// Czyta wszystkie pliki `*.txt` z nagłówkiem budżetu leżące bezpośrednio w folderze.
-/// Pliki bez nagłówka (np. cudze notatki) są pomijane bez komunikatu.
+/// Pliki niewyglądające na budżet (cudze notatki, puste) są pomijane bez komunikatu;
+/// plik budżetu, którego nie da się przeczytać, daje `Problem::NieczytelnyPlik`.
 pub fn wczytaj_folder(folder: &dyn Folder) -> io::Result<WczytanyFolder> {
     let mut nazwy: Vec<String> = folder
         .lista("")?
@@ -57,11 +72,27 @@ pub fn wczytaj_folder(folder: &dyn Folder) -> io::Result<WczytanyFolder> {
 
     let mut wczytany = WczytanyFolder::default();
     for nazwa in nazwy {
-        let Ok(tekst) = folder.czytaj(&nazwa).map(String::from_utf8) else {
-            continue;
+        let bajty = match folder.czytaj(&nazwa) {
+            Ok(bajty) => bajty,
+            // Zniknął między listą a odczytem (np. Syncthing podmienił plik) – nie ma czego zgłaszać.
+            Err(blad) if blad.kind() == io::ErrorKind::NotFound => continue,
+            Err(_) => {
+                wczytany
+                    .problemy
+                    .push(Problem::NieczytelnyPlik { plik: nazwa });
+                continue;
+            }
         };
-        let Ok(tekst) = tekst else {
-            continue;
+        let tekst = match String::from_utf8(bajty) {
+            Ok(tekst) => tekst,
+            Err(blad) => {
+                if wyglada_na_plik_budzetu(&String::from_utf8_lossy(blad.as_bytes())) {
+                    wczytany
+                        .problemy
+                        .push(Problem::NieczytelnyPlik { plik: nazwa });
+                }
+                continue;
+            }
         };
         let urzadzenie = nazwa.trim_end_matches(ROZSZERZENIE).to_string();
         match odczytaj(&tekst) {
@@ -82,7 +113,13 @@ pub fn wczytaj_folder(folder: &dyn Folder) -> io::Result<WczytanyFolder> {
                     .problemy
                     .push(Problem::NowszaWersja { plik: nazwa });
             }
-            Err(BladPliku::BrakNaglowka) => {}
+            // Cudza notatka albo pusty plik (świeżo założony, Syncthing w trakcie) – bez komunikatu.
+            Err(BladPliku::BrakNaglowka) if !wyglada_na_plik_budzetu(&tekst) => {}
+            Err(BladPliku::BrakNaglowka) => {
+                wczytany
+                    .problemy
+                    .push(Problem::NieczytelnyPlik { plik: nazwa });
+            }
         }
     }
     Ok(wczytany)
@@ -352,6 +389,60 @@ mod tests {
             "budzet 1\n\
              wpis a 2026-11-28 -39 \"biedra\" \"Jedzenie\" @1970-01-01T00:00:01.000Z\n"
         );
+    }
+
+    #[test]
+    fn plik_budzetu_nie_utf8_jako_problem() {
+        let folder = FolderTestowy::nowy("nie-utf8");
+        fs::write(
+            folder.0.join("telefon.txt"),
+            b"budzet 1\nwpis a 2026-11-28 -39 \"bi\xffedra\" \"Jedzenie\" @1970-01-01T00:00:01.000Z\n",
+        )
+        .unwrap();
+        let wczytany = wczytaj_folder(&folder.0).unwrap();
+        assert!(wczytany.pliki.is_empty());
+        assert_eq!(
+            wczytany.problemy,
+            vec![Problem::NieczytelnyPlik {
+                plik: "telefon.txt".into()
+            }]
+        );
+        assert_eq!(
+            wczytany.problemy[0].komunikat(),
+            "telefon.txt: nie da się odczytać pliku – jego wpisy są pominięte"
+        );
+    }
+
+    #[test]
+    fn plik_budzetu_bez_naglowka_jako_problem() {
+        let folder = FolderTestowy::nowy("bez-naglowka");
+        // Np. nagłówek zepsuty w edytorze, a linijki zmian zostały.
+        fs::write(
+            folder.0.join("telefon.txt"),
+            "budzt 1\nwpis a 2026-11-28 -39 \"biedra\" \"Jedzenie\" @1970-01-01T00:00:01.000Z\n",
+        )
+        .unwrap();
+        let wczytany = wczytaj_folder(&folder.0).unwrap();
+        assert!(wczytany.pliki.is_empty());
+        assert_eq!(
+            wczytany.problemy,
+            vec![Problem::NieczytelnyPlik {
+                plik: "telefon.txt".into()
+            }]
+        );
+    }
+
+    #[test]
+    fn pusty_plik_i_obce_pliki_bez_komunikatu() {
+        let folder = FolderTestowy::nowy("pusty");
+        // Pusty plik: świeżo założony przez inne urządzenie albo Syncthing w trakcie.
+        fs::write(folder.0.join("telefon.txt"), "").unwrap();
+        fs::write(folder.0.join("notatki.txt"), "lista zakupów\n").unwrap();
+        // Cudza notatka w innym kodowaniu (Windows-1250).
+        fs::write(folder.0.join("stare.txt"), b"lista zakup\xf3w\n").unwrap();
+        let wczytany = wczytaj_folder(&folder.0).unwrap();
+        assert!(wczytany.pliki.is_empty());
+        assert!(wczytany.problemy.is_empty());
     }
 
     #[test]
