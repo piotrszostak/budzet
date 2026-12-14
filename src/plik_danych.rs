@@ -178,6 +178,15 @@ pub fn wersja_naglowka(tekst: &str) -> Option<u32> {
         .ok()
 }
 
+/// Czy tekst wygląda na plik budżetu (nagłówek albo choć jedna linijka zmiany),
+/// a nie na cudzą notatkę leżącą w folderze.
+pub fn wyglada_na_plik_budzetu(tekst: &str) -> bool {
+    wersja_naglowka(tekst).is_some()
+        || tekst
+            .lines()
+            .any(|tresc| odczytaj_linijke(tresc.trim()).is_some())
+}
+
 /// Najniższa wersja formatu, w której da się zapisać te zmiany.
 pub fn wymagana_wersja(zmiany: &[Zmiana]) -> u32 {
     zmiany
