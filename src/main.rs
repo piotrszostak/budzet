@@ -18,7 +18,6 @@ use std::rc::Rc;
 
 use budzet::folder::Folder;
 
-use budzet::data::Data;
 use budzet::ustawienia::Ustawienia;
 use dioxus::prelude::*;
 
@@ -85,7 +84,7 @@ fn App() -> Element {
         document::Title { "Budżet" }
         document::Meta { name: "viewport", content: "width=device-width, initial-scale=1" }
         if let Some(folder) = folder {
-            ekran_glowny::EkranGlowny { key: "{folder}", dzisiaj: dzisiaj(), folder, urzadzenie }
+            ekran_glowny::EkranGlowny { key: "{folder}", folder, urzadzenie }
         } else {
             ekran_folderu::EkranFolderu {
                 poprzedni: ustawienia.read().folder.as_deref().and_then(nazwa_do_pokazania),
@@ -160,8 +159,4 @@ fn domyslna_nazwa_urzadzenia() -> String {
             .filter(|nazwa| !nazwa.is_empty())
             .unwrap_or_else(|| "laptop".to_string())
     }
-}
-
-fn dzisiaj() -> Data {
-    budzet::czas_lokalny::dzisiaj()
 }

@@ -1,5 +1,5 @@
 use budzet::budzet::{Budzet, DecyzjaDubla};
-use budzet::czas_lokalny::teraz;
+use budzet::czas_lokalny::{self, teraz};
 use budzet::data::Data;
 use budzet::duble::MozliwyDubel;
 use budzet::folder_wyciagow::{nowe_pliki, odloz_wczytany, przygotuj};
@@ -104,10 +104,14 @@ const PRZESUWANIE_KART: &str = r#"
 "#;
 
 #[component]
-pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element {
+pub fn EkranGlowny(folder: String, urzadzenie: String) -> Element {
     let folder = use_signal(|| crate::otworz_folder(&folder));
     let mut komunikaty = use_signal(Vec::<String>::new);
-    let budzet = use_signal(|| otworz_budzet(&**folder.peek(), &urzadzenie, dzisiaj, komunikaty));
+    // „Dziś” liczone od nowa przy każdym odświeżeniu (`use_odswiezanie`), nie tylko przy starcie.
+    let dzis = use_signal(czas_lokalny::dzisiaj);
+    let dzisiaj = dzis();
+    let budzet =
+        use_signal(|| otworz_budzet(&**folder.peek(), &urzadzenie, *dzis.peek(), komunikaty));
     let zestaw_kategorii = use_memo(move || budzet.read().kategorie().clone());
     use_context_provider(|| zestaw_kategorii);
     let mut okno_kategorii = use_signal(|| None::<OknoKategorii>);
@@ -166,8 +170,8 @@ pub fn EkranGlowny(dzisiaj: Data, folder: String, urzadzenie: String) -> Element
             usuniety.set(None);
         }
     });
-    use_odswiezanie(folder, budzet, komunikaty, wczytany);
     let mut miesiac = use_signal(|| dzisiaj.przesun_miesiac(0));
+    use_odswiezanie(folder, budzet, komunikaty, wczytany, dzis, miesiac);
     use_udostepnione(folder, budzet, komunikaty, wczytany, blad_pliku, miesiac);
     #[cfg(target_os = "android")]
     use_hook(crate::wstecz::wstecz_chowa_panele);
@@ -1319,11 +1323,15 @@ pub(crate) fn odmiana(
 
 /// Wpisy z innych urządzeń, które przyniósł Syncthing: folder czytany od nowa co 5 s
 /// i przy każdym powrocie do aplikacji; ekran zmienia się tylko, gdy coś doszło.
+/// Przy tym samym sygnale sprawdzana jest data: aplikacja wisząca w tle przez noc
+/// dostaje nowy dzień (kopia dnia, „Dziś”, tempo limitów).
 fn use_odswiezanie(
     folder: Signal<Rc<dyn Folder>>,
     mut budzet: Signal<Budzet>,
-    komunikaty: Signal<Vec<String>>,
+    mut komunikaty: Signal<Vec<String>>,
     wczytany: Signal<Option<WynikWczytania>>,
+    mut dzis: Signal<Data>,
+    mut miesiac: Signal<Data>,
 ) {
     use_hook(move || {
         let mut sygnaly = document::eval(
@@ -1342,6 +1350,27 @@ fn use_odswiezanie(
             let mut pominiete = HashSet::new();
             wczytaj_folder_wyciagow(budzet, folder, komunikaty, wczytany, &mut pominiete);
             while sygnaly.recv::<bool>().await.is_ok() {
+                let nowy_dzien = czas_lokalny::dzisiaj();
+                let poprzedni_dzien = *dzis.peek();
+                if nowy_dzien != poprzedni_dzien {
+                    let mut nowy = budzet.peek().clone();
+                    let bez_limitow = nowy.czy_bez_limitow();
+                    let problemy = przygotuj_dzien(&**folder.peek(), &mut nowy, nowy_dzien);
+                    if bez_limitow && !nowy.czy_bez_limitow() {
+                        budzet.set(nowy);
+                    }
+                    for problem in problemy {
+                        if !komunikaty.peek().contains(&problem) {
+                            komunikaty.write().push(problem);
+                        }
+                    }
+                    let ogladany = *miesiac.peek();
+                    let po_zmianie = miesiac_po_zmianie_dnia(ogladany, poprzedni_dzien, nowy_dzien);
+                    if po_zmianie != ogladany {
+                        miesiac.set(po_zmianie);
+                    }
+                    dzis.set(nowy_dzien);
+                }
                 // Niedostępny folder pokazuje pasek przy pierwszej próbie zapisu; tu bez komunikatu.
                 let Ok(z_folderu) = wczytaj_folder(&**folder.peek()) else {
                     continue;
@@ -1542,11 +1571,20 @@ fn otworz_budzet(
     };
     // Folder na pliki z banku; gdy się nie da, po prostu nic się z niego nie wczyta.
     let _ = przygotuj(folder);
-    if zrob_kopie_dnia(folder, dzisiaj).is_err() {
-        nowe_komunikaty
-            .push("Nie udało się zrobić dzisiejszej kopii zapasowej w „Kopie”.".to_string());
-    }
     let mut budzet = Budzet::nowy(urzadzenie, pliki);
+    nowe_komunikaty.extend(przygotuj_dzien(folder, &mut budzet, dzisiaj));
+    komunikaty.set(nowe_komunikaty);
+    budzet
+}
+
+/// To, co należy się każdemu nowemu dniu – przy otwarciu i gdy dzień zmieni się
+/// przy otwartej aplikacji: kopia dnia, a w budżecie bez limitów domyślne limity
+/// od bieżącego miesiąca. Zwraca komunikaty o problemach.
+fn przygotuj_dzien(folder: &dyn Folder, budzet: &mut Budzet, dzisiaj: Data) -> Vec<String> {
+    let mut problemy = Vec::new();
+    if zrob_kopie_dnia(folder, dzisiaj).is_err() {
+        problemy.push("Nie udało się zrobić dzisiejszej kopii zapasowej w „Kopie”.".to_string());
+    }
     if budzet.czy_bez_limitow() {
         let domyslne = Limity::domyslne();
         let mut kopia = budzet.clone();
@@ -1558,12 +1596,21 @@ fn otworz_budzet(
                 kopia.ustaw_limit(dzisiaj.rok, dzisiaj.miesiac, kategoria, kwota, czas)
             })
             .collect();
-        if dopisz(folder, urzadzenie, &zmiany).is_ok() {
-            budzet = kopia;
+        if dopisz(folder, budzet.urzadzenie(), &zmiany).is_ok() {
+            *budzet = kopia;
         }
     }
-    komunikaty.set(nowe_komunikaty);
-    budzet
+    problemy
+}
+
+/// Oglądany miesiąc po zmianie dnia: kto patrzył na bieżący miesiąc, przechodzi
+/// na nowy bieżący; inny oglądany miesiąc zostaje.
+fn miesiac_po_zmianie_dnia(ogladany: Data, poprzedni_dzien: Data, dzis: Data) -> Data {
+    if ogladany == poprzedni_dzien.przesun_miesiac(0) {
+        dzis.przesun_miesiac(0)
+    } else {
+        ogladany
+    }
 }
 
 const BRAK_FOLDERU: &str =
@@ -1626,6 +1673,33 @@ mod tests {
             inna_waluta,
             wlasne_przelewy: wlasne,
         }
+    }
+
+    #[test]
+    fn nowy_miesiac_przenosi_tylko_widok_biezacego_miesiaca() {
+        let wczoraj = Data::new(2026, 11, 30);
+        let dzis = Data::new(2026, 12, 1);
+        let listopad = Data::new(2026, 11, 1);
+        let pazdziernik = Data::new(2026, 10, 1);
+        assert_eq!(
+            miesiac_po_zmianie_dnia(listopad, wczoraj, dzis),
+            Data::new(2026, 12, 1)
+        );
+        assert_eq!(
+            miesiac_po_zmianie_dnia(pazdziernik, wczoraj, dzis),
+            pazdziernik
+        );
+        // Ten sam miesiąc: widok bez zmian.
+        let grudzien = Data::new(2026, 12, 1);
+        assert_eq!(
+            miesiac_po_zmianie_dnia(grudzien, Data::new(2026, 12, 14), Data::new(2026, 12, 15)),
+            grudzien
+        );
+        // Przełom roku.
+        assert_eq!(
+            miesiac_po_zmianie_dnia(grudzien, Data::new(2026, 12, 31), Data::new(2027, 1, 1)),
+            Data::new(2027, 1, 1)
+        );
     }
 
     #[test]
