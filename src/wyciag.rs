@@ -17,6 +17,14 @@ impl Bank {
             Bank::Revolut => "Revolut",
         }
     }
+
+    /// Nazwa w dopełniaczu do tekstów na ekranie („z Revoluta”; ING się nie odmienia).
+    pub fn nazwa_dopelniacz(self) -> &'static str {
+        match self {
+            Bank::Ing => "ING",
+            Bank::Revolut => "Revoluta",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
