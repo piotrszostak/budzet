@@ -446,6 +446,30 @@ mod tests {
     }
 
     #[test]
+    fn kopia_konfliktu_syncthinga_nie_dubluje_wpisow() {
+        let folder = FolderTestowy::nowy("konflikt");
+        dopisz(
+            &folder.0,
+            "telefon",
+            &[wpis("a", "biedra", 1000), wpis("b", "kawa", 2000)],
+        )
+        .unwrap();
+        fs::copy(
+            folder.0.join("telefon.txt"),
+            folder
+                .0
+                .join("telefon.sync-conflict-20261201-120000-ABCDEFG.txt"),
+        )
+        .unwrap();
+        let wczytany = wczytaj_folder(&folder.0).unwrap();
+        assert_eq!(wczytany.pliki.len(), 2);
+        assert!(wczytany.problemy.is_empty());
+        let dane = crate::scalanie::scal(&wczytany.pliki);
+        let id: Vec<&str> = dane.wpisy.iter().map(|w| w.id.as_str()).collect();
+        assert_eq!(id, vec!["a", "b"]);
+    }
+
+    #[test]
     fn brak_folderu_to_blad() {
         let folder = FolderTestowy::nowy("brak");
         let brak = folder.0.join("nie-ma");
