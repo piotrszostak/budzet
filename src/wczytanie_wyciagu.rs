@@ -24,6 +24,8 @@ pub struct WynikWczytania {
     pub w_toku: usize,
     pub inna_waluta: usize,
     pub wlasne_przelewy: usize,
+    /// Kwota po zaokrągleniu do złotego daje 0 (np. 0,30 zł); takiego wpisu nie da się poprawić.
+    pub za_zero_zl: usize,
 }
 
 /// Oddziela części notatki wpisu z wyciągu: surowa nazwa · tytuł · dokładna kwota.
@@ -454,6 +456,7 @@ impl Budzet {
             w_toku: 0,
             inna_waluta: 0,
             wlasne_przelewy: 0,
+            za_zero_zl: 0,
         };
         let czas = self.nastepny_czas(teraz);
         let dane = self.dane();
@@ -487,6 +490,12 @@ impl Budzet {
                 wynik.juz_byly += 1;
                 continue;
             }
+            // Po sprawdzeniu „już były”: wpis 0 zł zapisany przez starszą wersję liczy się tam.
+            let kwota_zl = zaokraglij_do_zlotego(transakcja.kwota_gr);
+            if kwota_zl == 0 {
+                wynik.za_zero_zl += 1;
+                continue;
+            }
             let surowa = surowa_z_transakcji(transakcja);
             let nazwa = match dane.nazwy_z_banku.get(surowa) {
                 Some(poprawiona) => poprawiona.clone(),
@@ -504,7 +513,7 @@ impl Budzet {
             zmiany.push(Zmiana::Wpis {
                 id: id_wpisu,
                 wpis: Wpis {
-                    kwota_zl: zaokraglij_do_zlotego(transakcja.kwota_gr),
+                    kwota_zl,
                     nazwa,
                     kategoria,
                     data: transakcja.data,
@@ -625,13 +634,61 @@ mod tests {
     #[test]
     fn kwota_do_pelnego_zlotego_polowki_od_zera() {
         let mut budzet = bez("pc");
-        let transakcje = [-3949, -3950, -3999, 3950, 3949, -49]
+        let transakcje = [-3949, -3950, -3999, 3950, 3949, -50]
             .into_iter()
             .enumerate()
             .map(|(i, gr)| z_numerem(&i.to_string(), gr, "ZABKA ZA123 K.1 WROCLAW"))
             .collect();
         budzet.wczytaj_wyciag(&wyciag(Bank::Ing, transakcje), "a.csv", Czas(1));
-        assert_eq!(kwoty(&budzet), vec![-39, -40, -40, 40, 39, 0]);
+        assert_eq!(kwoty(&budzet), vec![-39, -40, -40, 40, 39, -1]);
+    }
+
+    fn grosze() -> Vec<Transakcja> {
+        vec![
+            z_numerem("1", -30, "ING BANK SLASKI"),
+            z_numerem("2", -1200, "Kawiarnia Ziarno"),
+            z_numerem("3", 49, "Odsetki"),
+        ]
+    }
+
+    #[test]
+    fn kwota_zero_po_zaokragleniu_pominieta_i_liczona_osobno() {
+        let mut budzet = bez("pc");
+        let (_, wynik) = budzet.wczytaj_wyciag(&wyciag(Bank::Ing, grosze()), "a.csv", Czas(1));
+        assert_eq!(kwoty(&budzet), vec![-12]);
+        assert_eq!((wynik.dodane, wynik.za_zero_zl, wynik.juz_byly), (1, 2, 0));
+        assert_eq!(budzet.dane().wyciagi[0].liczba_wpisow, 1);
+    }
+
+    #[test]
+    fn kwota_zero_przy_drugim_wczytaniu_dalej_pominieta_a_nie_juz_byla() {
+        let mut budzet = bez("pc");
+        budzet.wczytaj_wyciag(&wyciag(Bank::Ing, grosze()), "a.csv", Czas(1));
+        let (_, drugi) = budzet.wczytaj_wyciag(&wyciag(Bank::Ing, grosze()), "a.csv", Czas(2));
+        assert_eq!(kwoty(&budzet), vec![-12]);
+        assert_eq!((drugi.dodane, drugi.za_zero_zl, drugi.juz_byly), (0, 2, 1));
+    }
+
+    #[test]
+    fn wpis_zero_zl_zapisany_wczesniej_zostaje_i_liczy_sie_jako_juz_byl() {
+        // Starsze wersje dopisywały 0 zł z wyciągu; taki wpis zostaje bez zmian.
+        let mut stary = bez("pc");
+        let zero = Zmiana::Wpis {
+            id: id_wpisu(Bank::Ing, &grosze()[0], 1),
+            wpis: Wpis {
+                kwota_zl: 0,
+                nazwa: "ING".into(),
+                kategoria: String::new(),
+                data: Data::new(2026, 11, 25),
+            },
+            notatka: None,
+            wyciag: None,
+            czas: Czas(1),
+        };
+        stary.zastosuj(vec![zero]);
+        let (_, wynik) = stary.wczytaj_wyciag(&wyciag(Bank::Ing, grosze()), "a.csv", Czas(2));
+        assert_eq!(kwoty(&stary), vec![0, -12]);
+        assert_eq!((wynik.dodane, wynik.za_zero_zl, wynik.juz_byly), (1, 1, 1));
     }
 
     // --- pomijane ---
@@ -942,12 +999,12 @@ mod tests {
         let mut budzet = bez("pc");
         let grosze = Transakcja {
             tytul: "".into(),
-            ..z_numerem("1", -5, "Kiosk")
+            ..z_numerem("1", -105, "Kiosk")
         };
         budzet.wczytaj_wyciag(&wyciag(Bank::Ing, vec![grosze]), "a", Czas(1));
         assert_eq!(
             budzet.wpisy()[0].notatka.as_deref(),
-            Some("Kiosk · −0,05 zł")
+            Some("Kiosk · −1,05 zł")
         );
     }
 
