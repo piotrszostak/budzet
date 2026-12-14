@@ -40,7 +40,7 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 - Błędne linijki nie zapisują się; pod polem komunikat, co poprawić (brak przecinka, zła kwota, grosze, zła data, za dużo przecinków). Kwota ujemna „-39” to błąd – wydatek to po prostu „39”. (założenie)
 - Po zapisie wpisu z innego miesiąca ekran przełącza się na jego miesiąc; strzałki ‹ › zmieniają miesiąc. (założenie, z przeglądu kodu)
 - Na Linuksie bez domyślnego menu Dioxusa „Window / Edit”. (założenie)
-- „Dziś” liczone w UTC: między północą a 1:00–2:00 czasu polskiego apka uważa, że jest jeszcze wczoraj. Do poprawy przy zapisie danych (wymaga strefy czasowej). (założenie, znane ograniczenie)
+- ~~„Dziś” liczone w UTC: między północą a 1:00–2:00 czasu polskiego apka uważa, że jest jeszcze wczoraj.~~ – nieaktualne: od 2026-11-28 lokalna data przez `localtime_r` (niżej, „wypytanie o zapis do pliku”).
 - Podgląd ekranów: wirtualny ekran w kontenerze (`./zbuduj zrzut`). *Odrzucone:* oglądanie tylko przez użytkownika.
 
 ## 2026-11-28 – wypytanie o wygląd (makiety)
@@ -103,7 +103,7 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 - **Bez serwera w domu: dwa urządzenia otwierają jeden plik synchronizowany przez Syncthing.** *Odrzucone:* serwer z dostępem przez Tailscale.
 
 - **Wpisy cykliczne jako „zaplanowane”: wyszarzone na liście, liczą się tylko do prognozy („w limitach zostało”, „ok. X zł dziennie”); stają się prawdziwym wpisem, gdy wyciąg przyniesie pasującą transakcję, albo po potwierdzeniu jednym dotknięciem.** Nie dublują się z wyciągami. Szczegóły do wypytania przy budowie, po wyciągach z banku. *Odrzucone:* dopisywanie samo w swoim dniu, brak wpisów cyklicznych.
-- **ING: wczytujemy wyciąg MT940 (stały, opisany układ pól); Revolut: CSV.** Wyciągi ING mają dowolne okresy, nie miesiące. *Odrzucone:* PDF (wyciąganie tekstu, nowa biblioteka, psuje się przy zmianie wyglądu), PDF i MT940 razem.
+- ~~**ING: wczytujemy wyciąg MT940 (stały, opisany układ pól); Revolut: CSV.**~~ – zastąpione 2026-11-28 przez CSV „Lista transakcji” z ING (niżej, „wypytanie o wdrożenie wyciągów”). Wyciągi ING mają dowolne okresy, nie miesiące. *Odrzucone:* PDF (wyciąganie tekstu, nowa biblioteka, psuje się przy zmianie wyglądu), PDF i MT940 razem.
 - **Luka między wyciągami tego samego banku → pasek „Brak wyciągu ING za 19–24.11”.** Zaplanowany wpis z dni luki nie jest uznawany za brakujący. *Odrzucone:* bez ostrzeżenia.
 
 ## 2026-11-28 – wypytanie o zapis do pliku
@@ -123,7 +123,9 @@ Format wpisu: **data – decyzja.** Powód. *Odrzucone:* inne opcje. Moje zało�
 
 - ~~2026-11-28, Android – wdrożenie~~ (zastąpione, niżej): bez zgody ekran „Dostęp do plików” z przyciskiem do ustawień Androida; po powrocie aplikacja sprawdza zgodę sama. Lista folderów startuje od `/storage/emulated/0`, ukryte foldery pominięte. Na Linuksie ta sama lista jako „albo przeglądaj foldery tutaj” (okno systemowe wymaga xdg-desktop-portal). Uprawnienia w `Dioxus.toml`; ustawienia urządzenia w prywatnym folderze aplikacji. Android 10 bez obsługi zapisu (szablon dx nie pozwala ustawić `requestLegacyExternalStorage`). (założenie)
 
-## Otwarte, na później
+## 2026-11-28 – folder na Androidzie (SAF) i synchronizacja na żywo
+
+Dawniej „Otwarte, na później”; wszystko niżej jest zrobione (przemianowane 2026-12-14 przy ocenie projektu).
 
 - **2026-11-28, Android: folder budżetu wybierany w systemowym oknie wyboru folderu Androida (SAF), bez zgód na pliki.** Powód: użytkownik na telefonie nie znalazł swojego folderu na liście w aplikacji i wybrał folder główny, więc dane trafiły poza Syncthinga; chce narzędzia Androida i żadnych pytań o zgody. Aplikacja zapamiętuje stałe prawo do wybranego folderu, a odczyt, dopisywanie i kopie idą przez Androida (moduł Kotlina w `android/`, dołączany przez `manganis::ffi`). *Odrzucone:* dalsza lista w aplikacji ze zgodą „Dostęp do wszystkich plików”; udostępnianie pliku do aplikacji (to tylko jednorazowy odczyt, bez stałego zapisu).
 - 2026-11-28, SAF – wdrożenie: ustawienie `folder` to ścieżka na Linuksie albo adres `content://…` na Androidzie (format pliku ustawień ten sam). Stara ścieżka z poprzedniej wersji na Androidzie → ekran wyboru bez komunikatu o błędzie. Wspólny „folder” w bibliotece (`folder.rs`) obsługuje zapis i kopie na obu systemach. W module Androida wyłączone wyciąganie adnotacji, bo wymagało pobrania lint-gradle (budowanie bez sieci). `manganis` jako bezpośrednia zależność tylko dla Androida, ta sama wersja co w dioxus. (założenie)
