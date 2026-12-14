@@ -164,7 +164,10 @@ fn Suma(
                 span { class: "podsum-ik", "aria-hidden": "true", dangerous_inner_html: ikona }
                 "{etykieta}"
             }
-            strong { class: klasa, "{kwota}" }
+            strong { class: klasa,
+                "{kwota}"
+                span { class: "podsum-zl", "\u{a0}zł" }
+            }
         }
     }
 }
