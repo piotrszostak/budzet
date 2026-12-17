@@ -71,6 +71,8 @@ Ogólne zasady, skille i automaty: `~/.claude/MOJA-KONFIGURACJA.md`.
 
 ## Zmiany z edytora
 
+- 2026-12-17: aktualizacja z centrali 97f09e9 → 9ec884a, naniesione proste zmiany: 1 (dla agenta zostały: 3)
+
 - 2026-12-16: aktualizacja z centrali 97f09e9 → c69a011, naniesione proste zmiany: 1 (dla agenta zostały: 2)
 
 - 2026-12-13: aktualizacja z centrali 7fd1a1f → 5f42e77, naniesione proste zmiany: 6 (dla agenta zostały: 5)
